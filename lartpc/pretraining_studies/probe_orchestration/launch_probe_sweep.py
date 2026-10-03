@@ -12,6 +12,15 @@ duplicates; rerun after each sync to pick up new snapshots.
 Usage:
   python3 launch_probe_sweep.py --repo <REPO> [--dry-run] [--max-submit N]
       [--runs P05B.1 P05C.5 ...] [--budget-opts "epoch=1 eval_epoch=1"]
+      [--families p05 p1a p5b p5e p5a] [--label-version precomplete]
+
+Walks sonata/<family>/<run>/snapshot for every family (p05, p1a, p5b, p5e,
+p5a). --label-version (default "precomplete") is appended to every probe as
+data.{train,val}.label_version=... : since 2026-08-19 the shared MC tree is a
+MIXTURE of pre/post A2-label-expansion files (STATUS_AND_HANDOFF.md 3c-bis),
+and "precomplete" restores the frozen July protocol exactly. Pass
+"expanded" for the second (expanded-label) protocol, which also needs its
+own save root (--save-root) so the two curves never collide.
 
 The default budget-opts are a PLACEHOLDER until the calibration step in
 ORCHESTRATION.md freezes them — pass the frozen values explicitly.
@@ -72,15 +81,32 @@ def main():
                          "(set from the calibration step!)")
     ap.add_argument("--max-submit", type=int, default=50)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--families", nargs="*", default=["p05", "p1a", "p5b", "p5e", "p5a"],
+                    help="sonata/<family> directories to walk")
+    ap.add_argument("--label-version", default="precomplete",
+                    choices=["asis", "precomplete", "expanded"],
+                    help="LArTPCDataset.label_version for train+val (see module doc)")
+    ap.add_argument("--save-root", default=None,
+                    help="probe output root relative to repo (default exp/probes for "
+                         "precomplete/asis, exp/probes_expanded for expanded)")
     args = ap.parse_args()
+    if args.save_root is None:
+        args.save_root = "exp/probes_expanded" if args.label_version == "expanded" else "exp/probes"
+    protocol_tokens = [f"data.train.label_version={args.label_version}",
+                       f"data.val.label_version={args.label_version}"]
 
     here = os.path.dirname(os.path.abspath(__file__))
     sbatch_script = os.path.join(here, "submit_probe_tufts.sbatch")
     budget_tokens = args.budget_opts.split()
 
     pending, skipped = [], 0
-    for snap_dir in sorted(glob.glob(os.path.join(args.repo, "sonata/p05/*/snapshot"))):
+    snap_dirs = []
+    for fam in args.families:
+        snap_dirs += glob.glob(os.path.join(args.repo, f"sonata/{fam}/*/snapshot"))
+    for snap_dir in sorted(snap_dirs):
         run_id = os.path.basename(os.path.dirname(snap_dir))
+        if run_id == "smoke":
+            continue
         if args.runs and run_id not in args.runs:
             continue
         try:
@@ -97,7 +123,7 @@ def main():
             if not m:
                 continue
             img = int(m.group(2))
-            save_rel = f"exp/probes/{run_id}/img{img:09d}"
+            save_rel = f"{args.save_root}/{run_id}/img{img:09d}"
             probe_dir = os.path.join(args.repo, save_rel)
             if os.path.exists(os.path.join(probe_dir, ".submitted")):
                 skipped += 1
@@ -113,7 +139,7 @@ def main():
             break
         cmd = ["sbatch", "--parsable",
                f"--job-name=probe_{run_id.split('-')[0]}_{img//1000}k",
-               sbatch_script, cfg, snap, save_rel] + budget_tokens + extra
+               sbatch_script, cfg, snap, save_rel] + budget_tokens + protocol_tokens + extra
         if args.dry_run:
             print("DRY:", " ".join(cmd))
             continue
@@ -121,7 +147,7 @@ def main():
         os.makedirs(probe_dir, exist_ok=True)
         jobid = subprocess.check_output(cmd, cwd=here, text=True).strip()
         with open(os.path.join(probe_dir, ".submitted"), "w") as f:
-            f.write(f"{jobid}\n{snap}\n{cfg}\n{' '.join(budget_tokens + extra)}\n")
+            f.write(f"{jobid}\n{snap}\n{cfg}\n{' '.join(budget_tokens + protocol_tokens + extra)}\n")
         print(f"submitted {run_id} img={img:,}: job {jobid}")
         n += 1
 
