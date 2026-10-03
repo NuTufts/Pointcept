@@ -614,12 +614,16 @@ class LArTPCDataset(DefaultDataset):
         None) under the configured ``label_version``."""
         td = f['/entry_0/triplet_data']
         out = {}
-        if self.label_version == "precomplete":
+        # getattr: a dataset pickled by an older __init__ (e.g. a DDP/worker
+        # process re-importing this file while a job was starting) must keep
+        # behaving as the legacy "asis" loader.
+        label_version = getattr(self, "label_version", "asis")
+        if label_version == "precomplete":
             for k in self._A2_KEYS:
                 src = f"{k}_precomplete" if f"{k}_precomplete" in td else k
                 out[k] = td[src][:]
             out["label_completed"] = None
-        elif self.label_version == "expanded":
+        elif label_version == "expanded":
             if "label_completed" in td:
                 for k in self._A2_KEYS:
                     out[k] = td[k][:]
@@ -641,9 +645,10 @@ class LArTPCDataset(DefaultDataset):
         hasmatch=1. Runs on the full event BEFORE any scaling/cropping (the
         guards are in raw tick/wire units). Nothing is written to disk."""
         from scipy.spatial import cKDTree
-        radius = float(self.expansion_params["radius"])
-        drow = int(self.expansion_params["drow"])
-        dwire = int(self.expansion_params["dwire"])
+        params = getattr(self, "expansion_params", dict(radius=0.5, drow=2, dwire=2))
+        radius = float(params["radius"])
+        drow = int(params["drow"])
+        dwire = int(params["dwire"])
         out = {k: np.array(td[k][:]) for k in self._A2_KEYS}
         tid = out["trackid"].astype(np.int64)
         status = np.full(len(tid), 255, np.uint8)

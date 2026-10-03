@@ -41,8 +41,8 @@ if [ "${1:-}" = "--avail" ]; then
     exit 0
 fi
 
-# cell -> config, run dir, train list, val list
-declare -A CFG RUN TRAIN VAL
+# cell -> config, run dir, train list, val list, extra --options tokens
+declare -A CFG RUN TRAIN VAL EXTRA
 CFG[P1A.3]=pretrain-sonata-p1a3-extbnb-full-detsym
 RUN[P1A.3]=sonata/p1a/P1A.3-extbnb_full-s0
 TRAIN[P1A.3]=h5list_v3_extbnb_only_train_415680_tufts.txt
@@ -62,6 +62,11 @@ CFG[P5B.2]=pretrain-sonata-p5b2-mix-clean-detsym
 RUN[P5B.2]=sonata/p5b/P5B.2-mix_clean-s0
 TRAIN[P5B.2]=h5list_v3_mix1to1_train_tufts.txt
 VAL[P5B.2]=h5list_v3_combined_val_tufts.txt
+# P5B.2's MC half is true_points_only (hasmatch): since 2026-08-19 the shared
+# MC tree is a MIXTURE of pre/post A2-expansion files (STATUS_AND_HANDOFF.md
+# 3c-bis), so pin the pre-expansion definition the first 9 epochs trained on.
+# (EXTBNB files have no truth keys -> the option is a no-op there.)
+EXTRA[P5B.2]="data.train.label_version=precomplete data.val.label_version=precomplete"
 
 CELLS=("$@")
 [ ${#CELLS[@]} -eq 0 ] && CELLS=(P1A.3 P1A.4 P1A.4b P5B.2)
@@ -80,12 +85,12 @@ for CELL in "${CELLS[@]}"; do
     DEP=""; CHAIN=""
     for i in $(seq 1 "$N_LINKS"); do
         if [ "$DRY_RUN" = "1" ]; then
-            echo "[dry-run] sbatch --export=$EXP --exclude=$EXCLUDE --job-name=p05_${CELL}_${i} $DEP submit_pretrain_tufts.sbatch $CONFIG $RUNDIR"
+            echo "[dry-run] sbatch --export=$EXP --exclude=$EXCLUDE --job-name=p05_${CELL}_${i} $DEP submit_pretrain_tufts.sbatch $CONFIG $RUNDIR ${EXTRA[$CELL]:-}"
             continue
         fi
         JID=$(sbatch --parsable --export="$EXP" --exclude="$EXCLUDE" \
             --job-name="p05_${CELL}_${i}" $DEP \
-            submit_pretrain_tufts.sbatch "$CONFIG" "$RUNDIR")
+            submit_pretrain_tufts.sbatch "$CONFIG" "$RUNDIR" ${EXTRA[$CELL]:-})
         CHAIN="${CHAIN:+$CHAIN -> }$JID"
         DEP="--dependency=afterany:$JID"
     done

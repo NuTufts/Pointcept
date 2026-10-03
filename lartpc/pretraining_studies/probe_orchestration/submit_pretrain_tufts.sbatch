@@ -35,6 +35,13 @@ TRAIN_LIST=${TRAIN_LIST:-lartpc/filelists/h5list_v3_mix1to1_train_tufts.txt}
 VAL_LIST=${VAL_LIST:-lartpc/filelists/h5list_v3_combined_val_tufts.txt}
 
 CONFIG=${1:?config}; RUN_DIR=${2:?run dir (save_path)}; shift 2
+# RESUME=0 starts a FRESH run in RUN_DIR (e.g. the expanded-protocol
+# supervised ceiling); default resumes from RUN_DIR/model/model_last.pth.
+if [ "${RESUME:-1}" = "1" ]; then
+    RESUME_OPTS="resume=True weight=${RUN_DIR}/model/model_last.pth"
+else
+    RESUME_OPTS=""
+fi
 
 module load modtree/deprecated
 module load apptainer/1.2.4-suid
@@ -49,8 +56,7 @@ cd ${REPO} && export PYTHONPATH=${REPO}:\${PYTHONPATH:-}
 export WANDB_MODE=${WANDB_MODE:-online}
 exec python3 tools/train.py --config-file ${CONFIG} --num-gpus 4 --options \
     save_path=${RUN_DIR} \
-    resume=True \
-    weight=${RUN_DIR}/model/model_last.pth \
+    ${RESUME_OPTS} \
     data.train.data_list_file=${REPO}/${TRAIN_LIST} \
     data.val.data_list_file=${REPO}/${VAL_LIST} \
     $*
