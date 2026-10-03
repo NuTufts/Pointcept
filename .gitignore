@@ -29,3 +29,7 @@ Dockerfile
 !lartpc/**/*.py
 !lartpc_tests/**/*.py
 !tools/**/*.py
+
+# Quarantine for files pulled back from Isambard (see isambard/pull_repair_files.sh)
+data_repair/
+

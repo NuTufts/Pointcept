@@ -108,6 +108,133 @@ wire-projections (needs WP7); P05A.4 class-balanced ceiling; P5E XL column
 (next allocation); P6 emergence suite (§6.5 of the experiment plan — pure
 analysis over the growing checkpoint array).
 
+## 3b. Tufts completion tracking (post-handoff; §2 above is preserved as
+## the allocation-end snapshot — update THIS section as runs finish)
+
+Pretraining resumed on Tufts H200 nodes (4 GPUs/node, batch 48 = 12/GPU,
+`probe_orchestration/submit_pretrain_tufts.sbatch`, chained 48 h jobs).
+
+**COMPLETED at Tufts (full configured budget, full snapshot ladder):**
+
+| run | finished | note |
+|---|---|---|
+| P5B.3-mix_larmatch-s0 | 2026-08-05 | resumed first (PI decision: lm-filtered mixture is the flagship space for physics-facing domain studies) |
+| P5B.1-mix_raw-s0 | 2026-08-06 | ghost-mismodeling instrument for the domain studies |
+| P1A.2-mc_ghosts-s0 | 2026-08-10 | 36/36 epochs |
+| P1A.1-mc_clean-s0 | 2026-08-11 | 36/36; two pax009 GPU-fault crashes en route (see node note), finished on the excluded relaunch |
+| P5E.L0-mc_lm_416k-s0 | 2026-08-14 | 36/36; full-C grid anchor |
+| P5E.M1-mc_lm_416k-s0 | 2026-08-15 | 36/36 |
+| P5E.M2-mc_lm_104k-s0 | 2026-08-17 | 144/144 |
+| P5E.S1-mc_lm_416k-s0 | 2026-08-21 | 36/36; first attempt died on the corrupted h5 files (§3c), clean after repair |
+| P5E.S2-mc_lm_104k-s0 | 2026-08-22 | 144/144 |
+| P5E.S3-mc_lm_26k-s0 | 2026-08-24 | 576/576 |
+| P5E.S4-mc_lm_6k5-s0 | 2026-08-26 | 2304/2304 |
+
+**P5E SCALING GRID COMPLETE (2026-08-26)** — all 12 cells verified
+(final epoch reached to the last iteration, `model_last.pth` epoch field
+matches the configured budget, snapshot ladders full): the seven full-C
+cells above (15 snapshots each, last anchor img13824000 = MATCHED_BUDGET)
+plus the C/4 tier finished on Isambard (L1, M3, S5, S6, S7 — 9/9 epochs,
+9 snapshots each, last anchor img3072000). Width × unique-data × compute
+fits (loss and probe vs width/data/compute) are now unblocked; per §4
+gotcha 7 use within-grid comparisons only.
+
+Node note (2026-08-09): pax009 (H200) produced repeated `CUDA illegal
+instruction` faults at random iterations (two P1A.1 crashes; identical
+code clean on pax011) — likely a flaky GPU. Consider `--exclude=pax009`
+until the node is fixed.
+
+**Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
+
+| run | progress | remaining | node-days |
+|---|---|---|---|
+| P1A.3-extbnb_full | 17/36 | 7.9M img | 3.4 |
+| P1A.4-extbnb_larmatch | 16/36 | 8.3M | 3.6 |
+| P1A.4b-mc_larmatch | 18/36 | 7.5M | 3.3 |
+| P5B.2-mix_clean | 9/18 | 7.5M | 3.3 |
+| P5A rows x6 (1m/1e, 2m/2e, 3m/3e) | 28-29% | ~10.6M each | 4.6 each (27.7) |
+
+Launchers: `probe_orchestration/launch_p1a_resumes.sh` (the four cells
+above; per-cell filelists, subset args, `--avail` to check free H200 GPUs,
+DRY_RUN=1 to preview) and `launch_p5e_resumes.sh` (pattern for P5A).
+v8 legacy (73% at handoff) has NO run dir at Tufts — it was not in the
+preservation sync and is deprecated anyway (retroactively an asymmetric
+mixture after the lm_score fix); resuming it would need a fresh pull.
+
+Extensive domain-shift analyses on the ~45% snapshots are documented in
+`domain_shift/README.md` (tier decomposition, cross-model, point-level
+CLT, DCTR closure); wandb note: resumes log online to
+`pointcept_p1_pretrain` (the first two Tufts segments were offline and
+were synced retroactively).
+
+## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
+
+A label-completion production (owner twongj01, concurrent `lf-slicer-*`
+jobs) is rewriting the `v3_larmatch` MC tree IN PLACE: as of 2026-08-19,
+215,643/415,680 train-list files modified since 08-15 (~100 files/hour
+ongoing), with a SCHEMA change — new `triplet_data` keys
+`hasmatch_precomplete` (the original hasmatch) and `label_completed`;
+`hasmatch` itself is recomputed.
+
+Consequences:
+- P5E.S1 crashed twice (ep 28) reading files mid-rewrite.
+- Production declared COMPLETE 2026-08-19; full integrity check of all
+  421,680 MC files run same day (`lartpc/filelists/check_h5_integrity.py`,
+  job 2646652): **5 files permanently broken** (3 truncated, 2 corrupted
+  heap — all interrupted rewrites), all in the TRAIN list only (val and
+  diag1k clean); 219,791 files (52.12%) carry the new `label_completed`
+  key, matching the modified-file count exactly. Broken paths:
+  `lartpc/filelists/h5_integrity_broken.txt` (Tufts) and
+  `h5_integrity_broken_isambard.txt` (squashfs paths for retrieval).
+- RESOLVED 2026-08-21: all 5 files re-verified healthy and now carry
+  `label_completed`, i.e. they were RE-PRODUCED by the slicer (not
+  restored from Isambard, whose copies predate the completion) — so the
+  MC tree is intact AND schema-uniform. S1-S4 subsequently ran clean.
+  The Isambard pull path remains available if ever needed:
+  `isambard/pull_repair_files.sh` + `install_repair_files.sh`.
+- The list files are unchanged but their CONTENT is not frozen anymore:
+  runs/probes/domain-shift results that touch truth (`hasmatch` cleaning,
+  ssnet labels) are pre-change measurements; post-change reruns are a new
+  dataset version. Treat pre/post checkpoints accordingly. Pre-change
+  bytes survive only in the Isambard squashfs shards.
+
+### 3c-bis. Expansion also hit the probe VAL split (found 2026-10-03)
+
+The 219,791 expanded files are exactly the nue / pi0filter / chargedpiplus
+samples of the LANTERN enriched subsample, and they were rewritten IN
+PLACE in the tree the Tufts probe split points at. The "val and diag1k
+clean" line above refers to BROKEN files only. Expanded-in-place overlap:
+
+| list | files | expanded |
+|---|---|---|
+| `h5list_v3_mc_only_train_tufts.txt` | 415,680 | 216,645 (52.1%) |
+| `h5list_v3_mc_only_val_tufts.txt` | 5,000 | 2,656 (53.1%) |
+| `h5list_v3_mc_diag1k_tufts.txt` | 1,000 | 490 (49.0%) |
+
+Expansion rewrites `trackid/pid/origin/hasmatch` (originals kept as
+`*_precomplete`; provenance in `label_completed`: 0 original, 1 adopted,
+255 unlabeled) and leaves `ssnet_label` untouched (adopted points keep
+ssnet 0). Every probe / ceiling config is `label_mode="ssnet"` +
+`true_points_only=True` (hasmatch) + `drop_cosmics` (origin), so after
+2026-08-19 the adopted periphery points enter the probe INPUT as
+ignore-labelled points on ~half the files, train and val alike. The 33
+July probes and the P05A.1 ceiling are pre-change measurements.
+
+Affected paused pretraining: P5B.2 only (its MC half uses
+`true_points_only`). P1A.3/.4 carry no truth; P1A.4b and the P5A m-rows
+filter on `lm_score`, which is untouched. P5E S1-S4 and M2 crossed the
+change with origin-based cosmic dropping (adopted cosmic periphery points
+are now also dropped) -- small, documented, not corrected.
+
+Resolution: `LArTPCDataset(label_version="precomplete")` (added
+2026-10-03) reads the `*_precomplete` keys when present and restores the
+frozen protocol exactly, with no data processing. ALL backlog probes and
+the P5B.2 resume use it. The expanded labels are a SECOND protocol
+(`label_version="expanded"`), run as a bounded study on reference
+checkpoints with its own re-measured ceiling -- see
+`docs/label_expansion_handoff_for_semseg_probe.md` for the data and
+`lartpc/pretraining_studies/label_expansion_probe_plan.md` for the plan.
+
 ## 4. Gotchas (each cost real time once — don't repeat them)
 
 1. Isambard ssh (if the archive needs re-pulling): clifton cert ~12 h;

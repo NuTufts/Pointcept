@@ -179,6 +179,34 @@ The support-overlap prediction is confirmed dramatically
   out-of-time t0 dilution hides it; the t0-taggable
   anode/cathode-piercing subsample is the designed follow-up.
 
+## P5B.3-space results (2026-08-01; PI-directed pivot to the lm-filtered
+## flagship for physics-facing studies)
+
+Full battery + point level + point-DCTR at the P5B.3 img6144000 anchor
+(`results/P5B.3_*`). Compared to P5B.1's space:
+
+- Event tiers replicate (tier0~=tier1 ~100x; asymmetric-clean 462x;
+  native lmclean 152x). P5B.3 resolves its NATIVE lm-filtered view
+  slightly more sharply than P5B.1 does (152x vs 135x) -- capacity went
+  to real-deposit structure.
+- Point-level local gap on the lm-filtered view is identical in both
+  spaces (linear AUC 0.584): the local shift is a property of the data,
+  not the instrument.
+- Point-DCTR is even better conditioned (ESS 0.82-0.98 over d=8..128,
+  closure 0.47-0.49) and the physics-profile corrections are FAR
+  stronger than in P5B.1 space: pixY vs x |resid| 5.05 -> 1.98 (-61%;
+  P5B.1 space was -9%), vs y 5.02 -> 0.98 (-80%). The lm-filtered view
+  exposes LARGER raw charge-profile discrepancies (ghosts were diluting
+  them) and the embedding weights now correct most of the
+  drift-axis (x) profile -- the drift-physics-sensitivity result.
+  Caveats: pixY/lm means overshoot slightly (+118%/+151% of small gaps);
+  plane ratios (tiny gaps ~0.005) are not improved.
+
+Conclusion: adopt P5B.3 as the flagship space for physics-facing domain
+studies (tracks/nu/2-photon systematics); keep P5B.1 as the
+ghost-mismodeling instrument. Pending adjudication: P5B.3-vs-P5B.1
+linear-probe comparison (pion/proton IoU) at matched snapshots.
+
 ## Conventions / gotchas
 
 - Use the *run's own config* for extraction (asinh runs need their asinh
