@@ -139,6 +139,11 @@ plus the C/4 tier finished on Isambard (L1, M3, S5, S6, S7 — 9/9 epochs,
 fits (loss and probe vs width/data/compute) are now unblocked; per §4
 gotcha 7 use within-grid comparisons only.
 
+Node note (2026-10-04): pax007 (A100-80G) killed 5 probes in <25 s with
+"CUDA-capable device(s) is/are busy or unavailable" (one bad GPU; other
+probes on the node ran fine) — `submit_probe_tufts.sbatch` now excludes it;
+the pacer requeues probes whose job died.
+
 Node note (2026-08-09): pax009 (H200) produced repeated `CUDA illegal
 instruction` faults at random iterations (two P1A.1 crashes; identical
 code clean on pax011) — likely a flaky GPU. Consider `--exclude=pax009`

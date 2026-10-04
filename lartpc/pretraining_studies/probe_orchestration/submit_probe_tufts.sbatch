@@ -13,6 +13,9 @@
                                    # 2026-07-16): batch 64 fits 40G and 80G variants;
                                    # do NOT mix archs (L40S/H100) within a comparison.
 #SBATCH --time=08:00:00
+#SBATCH --exclude=pax007           # 2026-10-03/04: 5 probes died there in <25 s with
+                                   # "CUDA-capable device(s) is/are busy or unavailable"
+                                   # (one bad GPU; other probes on pax007 ran fine)
 #SBATCH --cpus-per-task=16         # probe configs use num_worker=14
 #SBATCH --mem=48G
 #SBATCH --output=logs/p05probe.%j.log

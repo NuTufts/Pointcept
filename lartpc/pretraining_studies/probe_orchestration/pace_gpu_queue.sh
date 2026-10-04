@@ -30,6 +30,21 @@ run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }
 # jobid name state reason  (gpu partition only)
 Q=$(squeue -u "$USER" -h -p gpu -o "%i %j %t %r")
 
+# ---- requeue dead probes ----------------------------------------------------
+# A probe dir with .submitted, no .done and its job gone from the queue died
+# (e.g. the pax007 bad-GPU failures). Drop the marker so the launcher
+# resubmits it; keep a note of the dead job id in .failed for triage.
+for marker in "$REPO"/exp/probes/*/img*/.submitted; do
+    [ -e "$marker" ] || continue
+    d=$(dirname "$marker"); [ -e "$d/.done" ] && continue
+    jid=$(head -1 "$marker")
+    echo "$Q" | awk -v j="$jid" '$1==j' | grep -q . && continue
+    st=$(sacct -j "$jid" -X -n -o State 2>/dev/null | head -1 | tr -d ' ')
+    case "$st" in RUNNING|PENDING|COMPLETING|"") continue;; esac
+    echo "$(date -Is) probe $(basename "$(dirname "$d")")/$(basename "$d") job $jid $st -> requeue"
+    run sh -c "echo '$jid $st $(date -Is)' >> '$d/.failed' && rm -f '$marker'"
+done
+
 # ---- pretraining chains -------------------------------------------------
 active_cells=$(echo "$Q" | awk '$2 ~ /^p05_/ && ($3=="R" || ($3=="PD" && $4!="Dependency" && $4!="JobHeldUser"))' | wc -l)
 if [ "$active_cells" -lt "$MAX_CELLS" ]; then
