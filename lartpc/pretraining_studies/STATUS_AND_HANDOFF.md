@@ -233,7 +233,8 @@ are now also dropped) -- small, documented, not corrected.
 
 Resolution: `LArTPCDataset(label_version="precomplete")` (added
 2026-10-03) reads the `*_precomplete` keys when present and restores the
-frozen protocol exactly, with no data processing. ALL backlog probes and
+frozen protocol exactly, with no data processing (regression 2026-10-04: B.1
+img1536000 re-probed at 0.5070 vs July 0.5072). ALL backlog probes and
 the P5B.2 resume use it. The expanded labels are a SECOND protocol
 (`label_version="expanded"`), run as a bounded study on reference
 checkpoints with its own re-measured ceiling -- see

@@ -89,3 +89,8 @@ correlation between protocols; metrics split on original vs adopted points.
   the sweep is paced by `probe_orchestration/pace_gpu_queue.sbatch`
   (1 pretraining cell + 8 probes). B.5 probes run clean under
   `precomplete` (img24000: 0.31 mIoU at 50/65 evals, ~2.5 h each).
+- 2026-10-04 00:15: REGRESSION PASSED. B.1 img1536000 re-probed under
+  `precomplete` (job 4842879, pax049): best mIoU/mAcc/allAcc
+  0.5070/0.6720/0.8269 vs the July 0.5072/0.6739/0.8266 — the frozen
+  protocol is restored; the full backlog is released to the pacer.
+  pax007 has a bad GPU (5 probes died in <25 s); excluded from probes.
