@@ -65,6 +65,11 @@ def main():
             os.path.join(args.repo, "exp/probes/*/img*/train.log"))):
         probe_dir = os.path.dirname(log)
         run_id = os.path.basename(os.path.dirname(probe_dir))
+        # only sweep probes: <run_id>/img<N>/ ; skip calibration/, regression/,
+        # snapshot_test/ and anything else that isn't a ladder point
+        if run_id in ("calibration", "regression", "snapshot_test") \
+                or not re.fullmatch(r"img\d+", os.path.basename(probe_dir)):
+            continue
         img = int(os.path.basename(probe_dir)[3:])
         best, final = parse_probe_log(log)
         done = os.path.exists(os.path.join(probe_dir, ".done"))

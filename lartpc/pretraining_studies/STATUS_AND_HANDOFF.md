@@ -256,3 +256,10 @@ checkpoints with its own re-measured ceiling -- see
 8. The registry syncs to `exp/registry_isambard.csv` at Tufts (alias known
    to `check_transfer.py`); keep appending new Tufts runs to the Tufts
    registry rather than editing the Isambard snapshot.
+9. Jobs run the LIVE repo code (not a frozen copy): DDP `spawn` and
+   dataloader workers re-import `pointcept/` from disk when they start.
+   Editing `pointcept/datasets/lartpc.py` while a job was in its first
+   minutes killed P1A.4b link 1 on 2026-10-03 (workers unpickled a dataset
+   built by the old `__init__` into the new class). Edit loaders only
+   when no job is starting, keep new attributes `getattr`-guarded, and
+   expect chained links to self-heal from `model_last.pth`.
