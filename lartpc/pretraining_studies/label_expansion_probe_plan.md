@@ -85,3 +85,7 @@ correlation between protocols; metrics split on original vs adopted points.
   H200s (`exp/registry_tufts.csv` has the job ids). Remaining frozen
   backlog (~365 probes) to be released after the regression probe
   reproduces the July number. Expanded-protocol probes wait for P05A.1x.
+- 2026-10-03 22:00: gpu partition caps a user at 12 GPUs (QOS normal), so
+  the sweep is paced by `probe_orchestration/pace_gpu_queue.sbatch`
+  (1 pretraining cell + 8 probes). B.5 probes run clean under
+  `precomplete` (img24000: 0.31 mIoU at 50/65 evals, ~2.5 h each).

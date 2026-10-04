@@ -263,3 +263,13 @@ checkpoints with its own re-measured ceiling -- see
    built by the old `__init__` into the new class). Edit loaders only
    when no job is starting, keep new attributes `getattr`-guarded, and
    expect chained links to self-heal from `model_last.pth`.
+10. The gpu partition's `normal` QOS caps each user at **12 GPUs**
+    (`sacctmgr show qos normal`: gres/gpu=12). 1-GPU probes backfill
+    into every freed slot and starve the 4-GPU pretraining chains, so
+    `probe_orchestration/pace_gpu_queue.sbatch` (job name `gpu_pacer`,
+    self-resubmitting 1-CPU batch job) enforces MAX_CELLS=1 pretraining
+    chain + MAX_PROBE=8 probes: chain heads are submitted on hold and
+    released in order (P1A.4b, P1A.3, P1A.4, P5B.2, P05A.1x); probes are
+    released/submitted to fill the quota. Throughput at this split:
+    ~8 probes / 2.5 h = ~75 probes/day; ~3.5 node-days per cell.
+    `scancel -n gpu_pacer` stops pacing (held jobs stay held).
