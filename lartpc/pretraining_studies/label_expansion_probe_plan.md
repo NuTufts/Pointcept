@@ -1,0 +1,87 @@
+# Label expansion (A2 completion) and the semseg probe — plan and state
+
+Written 2026-10-03 (Tufts). Companion to `STATUS_AND_HANDOFF.md` §3c-bis and
+`docs/label_expansion_handoff_for_semseg_probe.md` (the data/algorithm
+handoff from the kpv2 repository). Update the STATE section as items land.
+
+## 1. The problem in one paragraph
+
+The downstream-reconstruction work found the simch truth labels thin (about
+55% of the local charge cloud) and expanded them: unlabeled points within
+0.5 cm and |Δrow|≤2, |Δwire|≤2 (all planes) of a labeled point adopt that
+point's `trackid/pid/origin` and get `hasmatch=1`. This was done IN PLACE
+on 219,791 files of the shared `v3_larmatch` MC tree — which overlaps the
+frozen probe split: 52.1% of the probe train list, 53.1% of the probe val
+list, 49.0% of diag1k. Originals survive as `*_precomplete`; `label_completed`
+marks provenance; `ssnet_label` was not rewritten. Every probe and ceiling
+config is `label_mode="ssnet"` + `true_points_only` (hasmatch) +
+`drop_cosmics` (origin), so since 2026-08-19 adopted periphery points enter
+the probe INPUT (ignore-labelled) on about half the files, train and val.
+The July probes and the P05A.1 ceiling (0.8576) are pre-change measurements.
+
+## 2. Decision: two protocols, never mixed
+
+| protocol | `LArTPCDataset.label_version` | purpose | ceiling |
+|---|---|---|---|
+| **frozen** (July) | `precomplete` | the whole probe backlog; every SSL-vs-SSL comparison in the paper; comparable to the 33 July probes | P05A.1 = 0.8576 (pion 0.773, proton 0.933) |
+| **expanded** | `expanded` | bounded study: is the variant ranking robust to the label definition the downstream reconstruction is trained on? | P05A.1x (new run, same recipe) |
+
+`precomplete` reads the `*_precomplete` keys when present and the plain
+keys otherwise, so it restores the pre-expansion bytes exactly on every file
+with no data processing (verified: identical arrays on unexpanded files,
+original hasmatch counts on expanded ones).
+
+`expanded` uses the on-disk expansion where it exists and otherwise expands
+ON THE FLY in the loader (in-memory port of `complete_labels.py`, verified
+bit-exact against the stored arrays on three files, 0.1–0.3 s per event
+before any crop/voxelization). Adopted points get the majority ssnet class
+of the original points sharing their adopted `trackid` (ssnet 8-class
+protocol preserved; no pid-mode switch, which would change the class set
+and hit the pid-0→class-8 mapping bug). `label_completed` is exported per
+point so metrics can be split original vs adopted.
+
+Why on-the-fly instead of the handoff's suggested out-of-place copies: the
+loader port is exact, the shared volumes are at 98%, and copies would need
+new file lists for the 2,344 unexpanded val files and ~199k train files
+(~2.6 TB). Nothing is written to the shared tree. Cost: roughly +30 min per
+expanded-protocol probe from the dataloader; irrelevant for the frozen
+protocol.
+
+The kpv2 expanded val copies (1,500 files, 17 in common with our val list)
+and the enriched train list (no generic BNB-ν) are NOT used: different split,
+different composition.
+
+## 3. Mechanics
+
+- Frozen-protocol sweep (default): `launch_probe_sweep.py --budget-opts
+  "epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"`
+  now walks all families (p05/p1a/p5b/p5e/p5a) and appends
+  `data.{train,val}.label_version=precomplete` to every probe; outputs
+  under `exp/probes/<run>/img*/` as before.
+- Expanded-protocol sweep: add `--label-version expanded` (outputs go to
+  `exp/probes_expanded/` so the curves never collide) and restrict with
+  `--runs` to the reference set below.
+- Regression check: `exp/probes/regression/P05B.1_img1536000_precomplete`
+  re-runs the July B.1 img1536000 probe (0.5072) under `precomplete`.
+- Pretraining resumes: only P5B.2 depends on hasmatch; its launcher entry
+  passes `label_version=precomplete` so epochs 10–18 match 1–9.
+- Ceiling: `configs/lartpc/p05/supervised-ceiling-p05a1x-mc-noghost-expanded-tufts.py`
+  → `sonata/p05/P05A.1x-mc_noghost_expanded-s0`, 4×H200 via
+  `submit_pretrain_tufts.sbatch` with `RESUME=0` (then a resume link).
+
+## 4. Expanded-protocol reference set (~42 probes)
+
+Final snapshot + img1536000 + img768000 (or the nearest ladder points) of:
+B.1, B.5, C.5 (Wave A anchors); P1A.1, P1A.2, P1A.3, P1A.4, P1A.4b (the
+2×2 table); P5B.1, P5B.3 (mixtures); P5E.L0, P5E.M1, P5E.S1 (width column).
+Report: mIoU, pion, proton under both protocols side by side; the rank
+correlation between protocols; metrics split on original vs adopted points.
+
+## 5. STATE (update here)
+
+- 2026-10-03: loader option, launcher, ceiling config committed. Frozen
+  sweep started with B.5/B.6 (22 probes) + regression probe on A100s.
+  P1A.4b / P1A.3 / P1A.4 / P5B.2 resumes and the P05A.1x ceiling queued on
+  H200s (`exp/registry_tufts.csv` has the job ids). Remaining frozen
+  backlog (~365 probes) to be released after the regression probe
+  reproduces the July number. Expanded-protocol probes wait for P05A.1x.
