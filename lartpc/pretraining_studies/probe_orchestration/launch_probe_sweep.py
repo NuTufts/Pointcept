@@ -130,7 +130,10 @@ def main():
                 continue
             pending.append((run_id, img, cfg, snap, save_rel, extra))
 
-    pending.sort(key=lambda t: (t[0], t[1]))
+    # Submission order = handoff §3 P1 priority: Wave A/asinh (p05) ->
+    # P1A core table -> P5E scaling grid -> P5B mixtures -> P5A rows.
+    fam_rank = {"P05": 0, "P1A": 1, "P5E": 2, "P5B": 3, "P5A": 4}
+    pending.sort(key=lambda t: (fam_rank.get(t[0].split(".")[0], 9), t[0], t[1]))
     print(f"{len(pending)} pending probes ({skipped} already submitted)")
     n = 0
     for run_id, img, cfg, snap, save_rel, extra in pending:
