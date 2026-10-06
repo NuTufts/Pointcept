@@ -26,9 +26,13 @@ CHAINS=${CHAINS:-"P1A.4b P1A.3 P1A.4 P5B.2 P05A.1x"}
 BUDGET=${BUDGET:-"epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"}
 DRY_RUN=${DRY_RUN:-0}
 run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }
+# Every SLURM query is time-limited and a failed query aborts the pass: on
+# 2026-10-06 ~01:19 the volume hit its quota, 6 probes died and the pacer
+# stalled for 8 h (0 GPU jobs running by morning).
+SQ="timeout 120 squeue"; SA="timeout 60 sacct"
 
 # jobid name state reason  (gpu partition only)
-Q=$(squeue -u "$USER" -h -p gpu -o "%i %j %t %r")
+Q=$($SQ -u "$USER" -h -p gpu -o "%i %j %t %r") || { echo "$(date -Is) squeue failed/timed out; skipping pass"; exit 1; }
 
 # ---- requeue dead probes ----------------------------------------------------
 # A probe dir with .submitted, no .done and its job gone from the queue died
@@ -39,7 +43,7 @@ for marker in "$REPO"/exp/probes/*/img*/.submitted; do
     d=$(dirname "$marker"); [ -e "$d/.done" ] && continue
     jid=$(head -1 "$marker")
     echo "$Q" | awk -v j="$jid" '$1==j' | grep -q . && continue
-    st=$(sacct -j "$jid" -X -n -o State 2>/dev/null | head -1 | tr -d ' ')
+    st=$($SA -j "$jid" -X -n -o State 2>/dev/null | head -1 | tr -d ' ')
     case "$st" in RUNNING|PENDING|COMPLETING|"") continue;; esac
     echo "$(date -Is) probe $(basename "$(dirname "$d")")/$(basename "$d") job $jid $st -> requeue"
     run sh -c "echo '$jid $st $(date -Is)' >> '$d/.failed' && rm -f '$marker'"
