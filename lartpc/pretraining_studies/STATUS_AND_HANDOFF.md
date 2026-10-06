@@ -290,3 +290,8 @@ checkpoints with its own re-measured ceiling -- see
     deletes `model/*.pth`. Heads are needed for the P0.2 bootstrap-CI
     per-event evaluation; nothing else reads the probe checkpoints.
     `extract_probe_head.py --all` is idempotent for bulk/catch-up runs.
+12. Pretraining runs ONLY on H200 (PI decision 2026-10-06): hardware-
+    dependent random effects have been seen at inference, so moving a
+    resume to A100 for throughput would confound the comparison; cross-
+    architecture behaviour needs its own study first. When the H200 nodes
+    are saturated by other groups, leave the chains queued.
