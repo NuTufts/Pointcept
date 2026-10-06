@@ -279,3 +279,14 @@ checkpoints with its own re-measured ceiling -- see
     released/submitted to fill the quota. Throughput at this split:
     ~8 probes / 2.5 h = ~75 probes/day; ~3.5 node-days per cell.
     `scancel -n gpu_pacer` stops pacing (held jobs stay held).
+11. Probe runs save THREE full-model checkpoints (epoch_1 / model_best /
+    model_last, 787 MB each: the frozen backbone is embedded) -- 190
+    probes = 456 GB, which filled wongjiradlabnu on 2026-10-06 01:19 and
+    killed 6 running probes mid-write. The only new content is the
+    9,864-parameter linear head. `submit_probe_tufts.sbatch` now runs
+    `extract_probe_head.py` after a successful probe (heads ->
+    `/cluster/tufts/wongjiradlab/twongj01/probe_heads/<run>/<img>/head_{best,last}.pth`,
+    one line per head in `probe_heads/extracted_heads.txt`) and then
+    deletes `model/*.pth`. Heads are needed for the P0.2 bootstrap-CI
+    per-event evaluation; nothing else reads the probe checkpoints.
+    `extract_probe_head.py --all` is idempotent for bulk/catch-up runs.

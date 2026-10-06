@@ -94,3 +94,7 @@ correlation between protocols; metrics split on original vs adopted points.
   0.5070/0.6720/0.8269 vs the July 0.5072/0.6739/0.8266 — the frozen
   protocol is restored; the full backlog is released to the pacer.
   pax007 has a bad GPU (5 probes died in <25 s); excluded from probes.
+- 2026-10-06: disk-full incident (probe checkpoints, see handoff gotcha 11);
+  6 P5E.L0 probes + 1 pax050 timeout requeued by the pacer; probe jobs now
+  keep only the linear head. P1A.4b at ep 29/36, link 4 waiting on H200
+  availability (all 32 H200 GPUs in use by other groups since 23:36 on 10-05).
