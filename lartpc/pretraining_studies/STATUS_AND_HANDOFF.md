@@ -129,6 +129,7 @@ Pretraining resumed on Tufts H200 nodes (4 GPUs/node, batch 48 = 12/GPU,
 | P5E.S2-mc_lm_104k-s0 | 2026-08-22 | 144/144 |
 | P5E.S3-mc_lm_26k-s0 | 2026-08-24 | 576/576 |
 | P5E.S4-mc_lm_6k5-s0 | 2026-08-26 | 2304/2304 |
+| P1A.4b-mc_larmatch-s0 | 2026-10-08 | 36/36; resumed 2026-10-03 from ep18 (5 chained 24 h H200 links, link 1 lost to the loader-edit race, link 4 waited ~21 h for H200 nodes); probe curve complete, plateau 0.575-0.579 from 6.1M images |
 
 **P5E SCALING GRID COMPLETE (2026-08-26)** — all 12 cells verified
 (final epoch reached to the last iteration, `model_last.pth` epoch field
@@ -155,7 +156,6 @@ until the node is fixed.
 |---|---|---|---|
 | P1A.3-extbnb_full | 17/36 | 7.9M img | 3.4 |
 | P1A.4-extbnb_larmatch | 16/36 | 8.3M | 3.6 |
-| P1A.4b-mc_larmatch | 18/36 | 7.5M | 3.3 |
 | P5B.2-mix_clean | 9/18 | 7.5M | 3.3 |
 | P5A rows x6 (1m/1e, 2m/2e, 3m/3e) | 28-29% | ~10.6M each | 4.6 each (27.7) |
 
