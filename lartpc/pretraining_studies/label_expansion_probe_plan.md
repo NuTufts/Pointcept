@@ -98,3 +98,11 @@ correlation between protocols; metrics split on original vs adopted points.
   6 P5E.L0 probes + 1 pax050 timeout requeued by the pacer; probe jobs now
   keep only the linear head. P1A.4b at ep 29/36, link 4 waiting on H200
   availability (all 32 H200 GPUs in use by other groups since 23:36 on 10-05).
+- 2026-10-09: S-width LR sweep at C/4 is strongly LR-sensitive (S6 1e-4
+  0.445, S5 2e-4 0.481, S7 4e-4 0.529; peak not bracketed). PI priority:
+  extend the sweep BEFORE fitting any scaling law -- P5E.S8 (8e-4) and
+  P5E.S9 (1.6e-3) launched as fresh C/4 cells ahead of the paused resumes
+  (`launch_s_lr_extension.sh`; pacer MAX_CELLS=2, CHAINS order S8 S9
+  P1A.3 P1A.4 P5B.2 P05A.1x). Post-diction target: SP+Adam predicts the S
+  optimum near 4x the L optimum (~8e-4). muP demonstration (base width =
+  L, S/M sweeps at C/4) is the step after; see session notes 2026-10-09.

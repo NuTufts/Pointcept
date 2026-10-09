@@ -1474,7 +1474,14 @@ for tag, width in (("s", WIDTH_S), ("m", WIDTH_M)):
          f"P5E {W}-width, full data, C/4 compute tier (9 epochs, own schedule).",
          EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **width)
 
-for n, (lrtag, lr) in ((6, ("lr1", 1.0e-4)), (7, ("lr4", 4.0e-4))):
+# S-width LR sweep at C/4 (the 2e-4 point is P5E.S5). S6/S7 (2026-07) gave
+# probe mIoU 0.445 / 0.481 / 0.529 at 1e-4 / 2e-4 / 4e-4 -- monotone, peak
+# not bracketed. S8/S9 (added 2026-10-09) extend to 8e-4 / 1.6e-3: under
+# standard parameterization + Adam the hidden-layer optimum scales ~1/width,
+# so S (0.25x) should peak near 4x the L optimum (~8e-4 if L's is 2e-4) --
+# a post-diction test against the existing L runs before any muP work.
+for n, (lrtag, lr) in ((6, ("lr1", 1.0e-4)), (7, ("lr4", 4.0e-4)),
+                       (8, ("lr8", 8.0e-4)), (9, ("lr16", 1.6e-3))):
     _p5e(f"P5E.S{n}-mc_lm_416k_c4_{lrtag}-s0",
          f"pretrain-sonata-p5e-s{n}-mc-lm-416k-c4-{lrtag}.py",
          f"P5E S-width LR-sweep point (lr={lr}) at C/4: bounds the fixed-LR\n"

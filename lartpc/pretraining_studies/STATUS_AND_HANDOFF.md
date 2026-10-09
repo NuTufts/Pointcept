@@ -150,6 +150,14 @@ instruction` faults at random iterations (two P1A.1 crashes; identical
 code clean on pax011) — likely a flaky GPU. Consider `--exclude=pax009`
 until the node is fixed.
 
+**Queued ahead of the resumes (PI priority 2026-10-09):** P5E.S8 (lr 8e-4)
+and P5E.S9 (lr 1.6e-3), S-width C/4 LR-sweep extension cells
+(`probe_orchestration/launch_s_lr_extension.sh`, ~19 h each on 4xH200),
+because the S6/S5/S7 probes (0.445/0.481/0.529 at 1e-4/2e-4/4e-4) show the
+frozen 2e-4 is far from the S optimum; the width trend cannot be fitted
+until the LR confound is bounded. P1A.3 keeps running; its later links are
+held until the S cells have started.
+
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
 | run | progress | remaining | node-days |

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Launch the S-width LR-sweep EXTENSION cells (P5E.S8 lr=8e-4, P5E.S9
+# lr=1.6e-3; C/4 budget = 9 epochs of the 416k MC+LArMatch list, S width)
+# as FRESH runs on 4 H200 GPUs, submitted ON HOLD so the GPU pacer releases
+# them in CHAINS order (PI priority 2026-10-09: these go ahead of the
+# paused P1A/P5B resumes -- do not kill running chains, hold their heads).
+#
+#   ./launch_s_lr_extension.sh            # S8 and S9
+#   ./launch_s_lr_extension.sh S9         # subset
+#   DRY_RUN=1 ./launch_s_lr_extension.sh  # print only
+#
+# Each cell: link 1 fresh (RESUME=0), link 2 resume (afterany) for safety --
+# S5 at C/4 took ~18.6 h on 4 GH200, so one 24 h link normally suffices.
+# Wall per cell ~19 h on 4xH200; probes continue in the remaining cap.
+set -eu
+cd "$(dirname "$0")"
+FL=lartpc/filelists
+EXCLUDE=${EXCLUDE:-pax009}
+N_LINKS=${N_LINKS:-2}
+DRY_RUN=${DRY_RUN:-0}
+REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept}
+
+declare -A CFG RUN
+CFG[S8]=pretrain-sonata-p5e-s8-mc-lm-416k-c4-lr8;   RUN[S8]=sonata/p5e/P5E.S8-mc_lm_416k_c4_lr8-s0
+CFG[S9]=pretrain-sonata-p5e-s9-mc-lm-416k-c4-lr16;  RUN[S9]=sonata/p5e/P5E.S9-mc_lm_416k_c4_lr16-s0
+
+CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(S8 S9)
+EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
+mkdir -p logs
+for CELL in "${CELLS[@]}"; do
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9)"; exit 1; }
+    CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
+    [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
+    [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }
+    DEP=""; CHAIN=""
+    for i in $(seq 1 "$N_LINKS"); do
+        if [ "$i" = 1 ]; then E="$EXP,RESUME=0"; HOLD="--hold"; else E="$EXP"; HOLD=""; fi
+        if [ "$DRY_RUN" = "1" ]; then
+            echo "[dry-run] sbatch $HOLD --export=$E --exclude=$EXCLUDE --job-name=p05_P5E.${CELL}_${i} $DEP submit_pretrain_tufts.sbatch $CONFIG $RUNDIR"; continue
+        fi
+        JID=$(sbatch --parsable $HOLD --export="$E" --exclude="$EXCLUDE" \
+            --job-name="p05_P5E.${CELL}_${i}" $DEP submit_pretrain_tufts.sbatch "$CONFIG" "$RUNDIR")
+        CHAIN="${CHAIN:+$CHAIN -> }$JID"; DEP="--dependency=afterany:$JID"
+    done
+    [ "$DRY_RUN" = "1" ] || { echo "P5E.$CELL: $CHAIN (head on hold; pacer releases it)"; \
+        echo "P5E.${CELL}-$(basename ${RUN[$CELL]} | cut -d- -f2-),$CONFIG,,${CHAIN%% *},held,$(date -Is),$RUNDIR,S-width LR-sweep extension (fresh C/4 run; links $CHAIN; PI priority over paused resumes)" >> "$REPO/exp/registry_tufts.csv"; }
+done
