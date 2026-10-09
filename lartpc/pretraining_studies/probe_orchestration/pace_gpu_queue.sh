@@ -22,6 +22,7 @@ cd "$(dirname "$0")"
 REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept}
 MAX_CELLS=${MAX_CELLS:-1}
 MAX_PROBE=${MAX_PROBE:-8}
+QOS_CAP=${QOS_CAP:-12}           # gres/gpu per user on the gpu partition (QOS normal)
 CHAINS=${CHAINS:-"P1A.4b P1A.3 P1A.4 P5B.2 P05A.1x"}
 BUDGET=${BUDGET:-"epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"}
 DRY_RUN=${DRY_RUN:-0}
@@ -31,8 +32,16 @@ run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }
 # stalled for 8 h (0 GPU jobs running by morning).
 SQ="timeout 120 squeue"; SA="timeout 60 sacct"
 
-# jobid name state reason  (gpu partition only)
-Q=$($SQ -u "$USER" -h -p gpu -o "%i %j %t %r") || { echo "$(date -Is) squeue failed/timed out; skipping pass"; exit 1; }
+# jobid name state reason ngpus  (gpu partition only)
+Q=$($SQ -u "$USER" -h -p gpu -o "%i %j %t %r %b" | sed -E 's/gres\/gpu(:[a-z0-9_]+)?:?([0-9]+)$/\2/; s/ N\/A$/ 0/') \
+    || { echo "$(date -Is) squeue failed/timed out; skipping pass"; exit 1; }
+# GPUs held by this user's OTHER jobs (e.g. kp2inf arrays) count against the
+# same QOS cap (found 2026-10-09: 7 external GPUs starved the P1A.3 chain).
+other_gpus=$(echo "$Q" | awk '$3=="R" && $2 !~ /^(probe_|p05_)/ {s+=$5} END{print s+0}')
+# A chain link that is eligible but waiting on the cap gets priority: hold
+# every pending probe and submit none until it starts (1-GPU probes would
+# otherwise backfill every freed slot and the 4-GPU link never fits).
+cell_waiting=$(echo "$Q" | awk '$2 ~ /^p05_/ && $3=="PD" && $4!="Dependency" && $4!="JobHeldUser"' | wc -l)
 
 # ---- requeue dead probes ----------------------------------------------------
 # A probe dir with .submitted, no .done and its job gone from the queue died
@@ -65,7 +74,19 @@ fi
 
 # ---- probes ---------------------------------------------------------------
 active_probes=$(echo "$Q" | awk '$2 ~ /^probe_/ && ($3=="R" || ($3=="PD" && $4!="JobHeldUser"))' | wc -l)
-deficit=$((MAX_PROBE - active_probes))
+probe_target=$((QOS_CAP - 4*MAX_CELLS - other_gpus))
+[ "$probe_target" -gt "$MAX_PROBE" ] && probe_target=$MAX_PROBE
+[ "$probe_target" -lt 0 ] && probe_target=0
+if [ "$cell_waiting" -gt 0 ]; then
+    pend=$(echo "$Q" | awk '$2 ~ /^probe_/ && $3=="PD" && $4!="JobHeldUser" {print $1}')
+    if [ -n "$pend" ]; then
+        echo "$(date -Is) chain link waiting on the GPU cap (other_gpus=$other_gpus): holding pending probes $(echo $pend | tr '\n' ' ')"
+        run scontrol hold $pend
+    fi
+    deficit=0
+else
+    deficit=$((probe_target - active_probes))
+fi
 if [ "$deficit" -gt 0 ]; then
     held=$(echo "$Q" | awk '$2 ~ /^probe_/ && $3=="PD" && $4=="JobHeldUser" {print $1}' | sort -n | head -n "$deficit")
     for j in $held; do
@@ -81,4 +102,4 @@ if [ "$deficit" -gt 0 ]; then
         fi
     fi
 fi
-echo "$(date -Is) status: cells_active=$active_cells probes_active=$active_probes gpu_jobs_running=$(echo "$Q" | awk '$3=="R"' | wc -l)"
+echo "$(date -Is) status: cells_active=$active_cells cell_waiting=$cell_waiting probes_active=$active_probes probe_target=$probe_target other_gpus=$other_gpus gpu_jobs_running=$(echo "$Q" | awk '$3=="R"' | wc -l)"
