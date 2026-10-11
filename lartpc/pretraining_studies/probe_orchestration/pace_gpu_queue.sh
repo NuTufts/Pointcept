@@ -26,7 +26,7 @@ QOS_CAP=${QOS_CAP:-12}           # gres/gpu per user on the gpu partition (QOS n
 # Release order. 2026-10-09 PI priority: the S-width LR-sweep extension
 # (P5E.S8 8e-4, P5E.S9 1.6e-3; fresh C/4 cells, ~19 h each) goes ahead of
 # the paused resumes to settle the scaling-law fit plan. P1A.4b is done.
-CHAINS=${CHAINS:-"P5E.S8 P5E.S9 P1A.3 P1A.4 P5B.2 P05A.1x"}
+CHAINS=${CHAINS:-"P5E.S10 P5E.S11 P1A.3 P1A.4 P5B.2 P05A.1x"}
 BUDGET=${BUDGET:-"epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"}
 DRY_RUN=${DRY_RUN:-0}
 run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }

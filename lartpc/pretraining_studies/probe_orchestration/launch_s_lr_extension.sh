@@ -1,11 +1,11 @@
 #!/bin/bash
 # Launch the S-width LR-sweep EXTENSION cells (P5E.S8 lr=8e-4, P5E.S9
-# lr=1.6e-3; C/4 budget = 9 epochs of the 416k MC+LArMatch list, S width)
+# lr=1.6e-3, P5E.S10 lr=3.2e-3, P5E.S11 lr=6.4e-3; C/4 budget = 9 epochs of the 416k MC+LArMatch list, S width)
 # as FRESH runs on 4 H200 GPUs, submitted ON HOLD so the GPU pacer releases
 # them in CHAINS order (PI priority 2026-10-09: these go ahead of the
 # paused P1A/P5B resumes -- do not kill running chains, hold their heads).
 #
-#   ./launch_s_lr_extension.sh            # S8 and S9
+#   ./launch_s_lr_extension.sh            # S10 and S11 (S8/S9 ran 2026-10-10/11)
 #   ./launch_s_lr_extension.sh S9         # subset
 #   DRY_RUN=1 ./launch_s_lr_extension.sh  # print only
 #
@@ -23,12 +23,14 @@ REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard
 declare -A CFG RUN
 CFG[S8]=pretrain-sonata-p5e-s8-mc-lm-416k-c4-lr8;   RUN[S8]=sonata/p5e/P5E.S8-mc_lm_416k_c4_lr8-s0
 CFG[S9]=pretrain-sonata-p5e-s9-mc-lm-416k-c4-lr16;  RUN[S9]=sonata/p5e/P5E.S9-mc_lm_416k_c4_lr16-s0
+CFG[S10]=pretrain-sonata-p5e-s10-mc-lm-416k-c4-lr32; RUN[S10]=sonata/p5e/P5E.S10-mc_lm_416k_c4_lr32-s0
+CFG[S11]=pretrain-sonata-p5e-s11-mc-lm-416k-c4-lr64; RUN[S11]=sonata/p5e/P5E.S11-mc_lm_416k_c4_lr64-s0
 
-CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(S8 S9)
+CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(S10 S11)
 EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
-    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9)"; exit 1; }
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11)"; exit 1; }
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }

@@ -157,6 +157,14 @@ because the S6/S5/S7 probes (0.445/0.481/0.529 at 1e-4/2e-4/4e-4) show the
 frozen 2e-4 is far from the S optimum; the width trend cannot be fitted
 until the LR confound is bounded. P1A.3 keeps running; its later links are
 held until the S cells have started.
+*2026-10-11 update:* S8 and S9 both completed cleanly (15.0 h / 15.6 h on
+4xH200) and are fully probed: best mIoU at 3.07M images 0.546 / 0.562
+(S6/S5/S7: 0.445/0.481/0.529) with epoch-9 train loss 4.25 / 4.18
+(S7 4.24) -- still monotone in LR at 8x the L LR, so the S optimum is NOT
+bracketed and the SP "4x" post-diction already under-predicts it. P5E.S10
+(3.2e-3, jobs 5098622->5098623) and P5E.S11 (6.4e-3, 5098624->5098625)
+queued held, first in pacer CHAINS; P1A.3 link 4 (4842820, ~10 h of work
+left) put on hold so S10 takes its cell; P1A.4 link 1 is running.
 
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 

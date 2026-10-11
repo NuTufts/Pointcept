@@ -106,3 +106,11 @@ correlation between protocols; metrics split on original vs adopted points.
   P1A.3 P1A.4 P5B.2 P05A.1x). Post-diction target: SP+Adam predicts the S
   optimum near 4x the L optimum (~8e-4). muP demonstration (base width =
   L, S/M sweeps at C/4) is the step after; see session notes 2026-10-09.
+- 2026-10-11: S8/S9 done and probed: best mIoU 0.546 (8e-4) / 0.562
+  (1.6e-3) at 3.07M images, epoch-9 loss 4.25 / 4.18 -- probe AND loss
+  still improving at 8x the L LR; optimum not bracketed. S10 (3.2e-3) and
+  S11 (6.4e-3) queued held ahead of the resumes (pacer CHAINS S10 S11
+  P1A.3 P1A.4 P5B.2 P05A.1x; P1A.3 link 4 held so S10 gets its cell).
+  Consequence for the fit: L's 2e-4 may itself be below the L optimum, so
+  the muP demonstration should treat the L anchor's LR as untested, not
+  as the base-width optimum. Probe backlog is empty (444 done).

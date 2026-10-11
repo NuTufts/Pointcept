@@ -1480,8 +1480,11 @@ for tag, width in (("s", WIDTH_S), ("m", WIDTH_M)):
 # standard parameterization + Adam the hidden-layer optimum scales ~1/width,
 # so S (0.25x) should peak near 4x the L optimum (~8e-4 if L's is 2e-4) --
 # a post-diction test against the existing L runs before any muP work.
+# S8/S9 (2026-10-11): 0.546 / 0.556 -- still monotone at 1.6e-3 (8x the L
+# LR), lowest loss too. S10/S11 extend to 3.2e-3 / 6.4e-3 to bracket it.
 for n, (lrtag, lr) in ((6, ("lr1", 1.0e-4)), (7, ("lr4", 4.0e-4)),
-                       (8, ("lr8", 8.0e-4)), (9, ("lr16", 1.6e-3))):
+                       (8, ("lr8", 8.0e-4)), (9, ("lr16", 1.6e-3)),
+                       (10, ("lr32", 3.2e-3)), (11, ("lr64", 6.4e-3))):
     _p5e(f"P5E.S{n}-mc_lm_416k_c4_{lrtag}-s0",
          f"pretrain-sonata-p5e-s{n}-mc-lm-416k-c4-{lrtag}.py",
          f"P5E S-width LR-sweep point (lr={lr}) at C/4: bounds the fixed-LR\n"
