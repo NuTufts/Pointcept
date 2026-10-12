@@ -1,0 +1,65 @@
+# P5E scaling grid — results table (updated 2026-10-12)
+
+Frozen linear-probe protocol (`label_version=precomplete`, A100, 1 epoch,
+lr 1e-3); "probe" = best val mIoU of the probe at the run's final snapshot
+(single seed; neighbouring cells differ by ~0.01, bootstrap CI pending).
+"loss" = epoch-mean Sonata train loss of the last epoch. Supervised ceiling
+P05A.1 = 0.858. Images: 1 image = 1 crop; full C = 36 epochs x 415,680 =
+14.96M (last snapshot 13.82M); C/4 = 9 epochs = 3.07M with its own
+OneCycle schedule. Width S=(16..160) 14.3M params, M=(24..256) 28.1M,
+L=(48..512) 98.4M (as logged, Sonata student+teacher).
+
+## Full compute C, lr 2e-4
+
+| cell | width | unique files | probe @13.8M | probe @3.07M (mid-schedule) | loss |
+|---|---|---|---|---|---|
+| P5E.L0 | L | 416k | **0.678** | 0.620 | 3.85 |
+| P5E.M1 | M | 416k | 0.609 | 0.538 | 4.01 |
+| P5E.M2 | M | 104k | 0.607 | 0.536 | 4.02 |
+| P5E.S1 | S | 416k | 0.563 | 0.498 | 4.10 |
+| P5E.S2 | S | 104k | 0.572 | 0.511 | 4.10 |
+| P5E.S3 | S | 26k | 0.566 | 0.502 | 4.08 |
+| P5E.S4 | S | 6.5k | 0.539 | 0.476 | 4.10 |
+
+## C/4 tier (own 9-epoch schedule), 416k files
+
+| cell | width | lr | probe @3.07M | loss |
+|---|---|---|---|---|
+| P5E.L1 | L | 2e-4 | **0.609** | 4.14 |
+| P5E.M3 | M | 2e-4 | 0.543 | 4.26 |
+| P5E.S6 | S | 1e-4 | 0.445 | 4.66 |
+| P5E.S5 | S | 2e-4 | 0.481 | 4.40 |
+| P5E.S7 | S | 4e-4 | 0.529 | 4.24 |
+| P5E.S8 | S | 8e-4 | 0.546 | 4.25 |
+| P5E.S9 | S | 1.6e-3 | **0.562** | **4.18** |
+| P5E.S10 | S | 3.2e-3 | 0.554 | 4.21 |
+| P5E.S11 | S | 6.4e-3 | held, not run | |
+
+## P5A (older composition: drop_cosmics off; L width; paused on Isambard 2026-07-21)
+
+Mid-schedule snapshots at 3.07M images of full-C schedules; not comparable
+to the C/4 tier (different composition, un-annealed schedule).
+
+| cell | data | unique files | progress | probe @3.07M |
+|---|---|---|---|---|
+| P5A.1m | MC | 104k | 42/144 ep | 0.555 |
+| P5A.1e | EXTBNB | 104k | 41/144 ep | 0.552 |
+| P5A.2m | MC | 26k | 170/576 ep | 0.557 |
+| P5A.2e | EXTBNB | 26k | 167/576 ep | 0.554 |
+| P5A.3m | MC | 6.5k | 671/2304 ep | 0.554 |
+| P5A.3e | EXTBNB | 6.5k | 668/2304 ep | 0.554 |
+
+## Reading
+
+- Width dominates at fixed lr 2e-4: S 0.563 < M 0.609 < L 0.678 (full C);
+  S 0.481 < M 0.543 < L 0.609 (C/4). The C/4 -> C gain is ~0.07 at every
+  width.
+- Unique-file count barely matters down to 26k (S: 0.563/0.572/0.566;
+  M: 0.609/0.607); only 6.5k drops (0.539). Same in P5A.
+- The fixed lr is the confound: S tuned (1.6e-3) reaches 0.562 at C/4,
+  i.e. the untuned C/4 width gap S->L (0.128) shrinks to 0.047, and tuned
+  S at C/4 matches untuned S at full C (0.563). M and L have not been
+  LR-tuned; L's 2e-4 is likely also below its optimum (SP predicts the S
+  optimum at ~4x L's, observed >= 8x), so no width-scaling fit should be
+  made from the 2e-4 column alone. Next: muP demonstration / L C/4 at
+  4e-4 (see STATUS_AND_HANDOFF.md 2026-10-12 note).
