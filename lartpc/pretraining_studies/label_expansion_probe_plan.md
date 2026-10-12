@@ -119,3 +119,9 @@ correlation between protocols; metrics split on original vs adopted points.
   2e-4). S11 (6.4e-3) kept held, moved last in CHAINS; P1A.3 link 4 next.
   Caveat: the peak-to-neighbour gaps (0.008-0.016) are single-seed; the
   P0.2 bootstrap CI on the probe heads is now the natural next analysis.
+- 2026-10-12 (later): relative muP (base = SP S width) implemented and
+  coord-checked; P5E.M4 and P5E.L2 (C/4, base_lr 1.6e-3 transferred)
+  queued first in the pacer CHAINS. Their probes need
+  `model.backbone.backbone.mup_base_head_dim=8` (in PROBE_MAP). Decision
+  rule: if M4 > M3 (0.543) and L2 > L1 (0.609) with loss agreeing, the
+  transfer works and the tuned full-C grid proceeds at transferred rates.

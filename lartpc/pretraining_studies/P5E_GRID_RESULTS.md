@@ -34,6 +34,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.S9 | S | 1.6e-3 | **0.562** | **4.18** |
 | P5E.S10 | S | 3.2e-3 | 0.554 | 4.21 |
 | P5E.S11 | S | 6.4e-3 | held, not run | |
+| P5E.M4 | M | muP from S base (1.6e-3) | queued 2026-10-12 | |
+| P5E.L2 | L | muP from S base (1.6e-3) | queued 2026-10-12 | |
 
 ## P5A (older composition: drop_cosmics off; L width; paused on Isambard 2026-07-21)
 

@@ -174,6 +174,22 @@ it only if the basin shape matters); P1A.3 link 4 is next. Note: a
 finished cell's spare resume link sits PD(Resources) and counts as an
 active cell until it runs its 1-minute no-op -- cancel it once link 1
 has written epoch_9.pth (done for S10).
+*2026-10-12 muP check queued (PI: "queue those up with priority"):*
+relative muP implemented (`pointcept/utils/mup.py`, backbone
+`mup_base_head_dim`, Sonata `mup_rel`, optimizer/scheduler group
+splitting; commit ee72499) with the SP S width as the base, so the
+S-tuned base_lr 1.6e-3 transfers by rule (hidden/output matrices lr/m_in,
+init rescaled, attention d_base^-1/2*d_base/d_head). Verified: at S width
+the model/optimizer are byte-identical to SP; GPU coord check
+(`tools/mup_relative_check.py`, job 5121739) shows head-embedding RMS
+after 7 steps at lr 1.6e-3 of 11 / 16 / 58 for S/M/L under SP vs
+11 / 8.7 / 8.7 under muP. Cells: P5E.M4 (jobs 5121763-65, ~1.5 d) and
+P5E.L2 (5121766-69, ~2.5 d), C/4, vs M3 / L1 at 2e-4. Pacer CHAINS now
+M4 L2 P1A.3 P1A.4 P5B.2 P05A.1x S11; P1A.4 link 2 held so L2 takes the
+slot when link 1 times out (P1A.3 link 4 was already running, ~10 h left).
+Probes for M4/L2 pass `model.backbone.backbone.mup_base_head_dim=8`
+(PROBE_MAP). Plan after these: tuned S/M/L full-C grid (~14 node-days),
+second seeds (~3.5), XL at C/4 (~7) -- see session notes 2026-10-12.
 
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
