@@ -114,3 +114,8 @@ correlation between protocols; metrics split on original vs adopted points.
   Consequence for the fit: L's 2e-4 may itself be below the L optimum, so
   the muP demonstration should treat the L anchor's LR as untested, not
   as the base-width optimum. Probe backlog is empty (444 done).
+- 2026-10-12: S10 (3.2e-3) done and probed: best 0.554, loss 4.21 -- below
+  S9 (0.562, 4.18). S-width C/4 LR optimum bracketed at ~1.6e-3 (8x L's
+  2e-4). S11 (6.4e-3) kept held, moved last in CHAINS; P1A.3 link 4 next.
+  Caveat: the peak-to-neighbour gaps (0.008-0.016) are single-seed; the
+  P0.2 bootstrap CI on the probe heads is now the natural next analysis.

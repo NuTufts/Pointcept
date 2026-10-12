@@ -165,6 +165,15 @@ bracketed and the SP "4x" post-diction already under-predicts it. P5E.S10
 (3.2e-3, jobs 5098622->5098623) and P5E.S11 (6.4e-3, 5098624->5098625)
 queued held, first in pacer CHAINS; P1A.3 link 4 (4842820, ~10 h of work
 left) put on hold so S10 takes its cell; P1A.4 link 1 is running.
+*2026-10-12 update:* S10 (3.2e-3) completed cleanly (15.1 h) and is fully
+probed: best mIoU 0.554 at 3.07M, epoch-9 loss 4.21 -- below S9 on both
+metrics, so the S optimum at C/4 is bracketed at ~1.6e-3 (8e-4 0.546 <
+1.6e-3 0.562 > 3.2e-3 0.554; loss 4.25 / 4.18 / 4.21), i.e. ~8x the L
+LR. S11 (6.4e-3) left HELD and moved to the end of the pacer CHAINS (run
+it only if the basin shape matters); P1A.3 link 4 is next. Note: a
+finished cell's spare resume link sits PD(Resources) and counts as an
+active cell until it runs its 1-minute no-op -- cancel it once link 1
+has written epoch_9.pth (done for S10).
 
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
