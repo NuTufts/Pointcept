@@ -5,7 +5,7 @@
 # them in CHAINS order (PI priority 2026-10-09: these go ahead of the
 # paused P1A/P5B resumes -- do not kill running chains, hold their heads).
 #
-#   ./launch_s_lr_extension.sh            # S10 and S11 (S8/S9 ran 2026-10-10/11)
+#   ./launch_s_lr_extension.sh            # M4 and L2 (muP check; S8-S10 ran 2026-10-10..12)
 #   ./launch_s_lr_extension.sh S9         # subset
 #   DRY_RUN=1 ./launch_s_lr_extension.sh  # print only
 #
@@ -25,17 +25,22 @@ CFG[S8]=pretrain-sonata-p5e-s8-mc-lm-416k-c4-lr8;   RUN[S8]=sonata/p5e/P5E.S8-mc
 CFG[S9]=pretrain-sonata-p5e-s9-mc-lm-416k-c4-lr16;  RUN[S9]=sonata/p5e/P5E.S9-mc_lm_416k_c4_lr16-s0
 CFG[S10]=pretrain-sonata-p5e-s10-mc-lm-416k-c4-lr32; RUN[S10]=sonata/p5e/P5E.S10-mc_lm_416k_c4_lr32-s0
 CFG[S11]=pretrain-sonata-p5e-s11-mc-lm-416k-c4-lr64; RUN[S11]=sonata/p5e/P5E.S11-mc_lm_416k_c4_lr64-s0
+# relative-muP transfer check cells (2026-10-12): M ~1.5 d, L ~2.5 d on 4xH200
+CFG[M4]=pretrain-sonata-p5e-m4-mc-lm-416k-c4-mup;  RUN[M4]=sonata/p5e/P5E.M4-mc_lm_416k_c4_mup-s0
+CFG[L2]=pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup;  RUN[L2]=sonata/p5e/P5E.L2-mc_lm_416k_c4_mup-s0
+declare -A LINKS; LINKS[M4]=3; LINKS[L2]=4
 
-CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(S10 S11)
+CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(M4 L2)
 EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
-    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11)"; exit 1; }
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11 M4 L2)"; exit 1; }
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }
     DEP=""; CHAIN=""
-    for i in $(seq 1 "$N_LINKS"); do
+    NL=${LINKS[$CELL]:-$N_LINKS}
+    for i in $(seq 1 "$NL"); do
         if [ "$i" = 1 ]; then E="$EXP,RESUME=0"; HOLD="--hold"; else E="$EXP"; HOLD=""; fi
         if [ "$DRY_RUN" = "1" ]; then
             echo "[dry-run] sbatch $HOLD --export=$E --exclude=$EXCLUDE --job-name=p05_P5E.${CELL}_${i} $DEP submit_pretrain_tufts.sbatch $CONFIG $RUNDIR"; continue
@@ -45,5 +50,5 @@ for CELL in "${CELLS[@]}"; do
         CHAIN="${CHAIN:+$CHAIN -> }$JID"; DEP="--dependency=afterany:$JID"
     done
     [ "$DRY_RUN" = "1" ] || { echo "P5E.$CELL: $CHAIN (head on hold; pacer releases it)"; \
-        echo "P5E.${CELL}-$(basename ${RUN[$CELL]} | cut -d- -f2-),$CONFIG,,${CHAIN%% *},held,$(date -Is),$RUNDIR,S-width LR-sweep extension (fresh C/4 run; links $CHAIN; PI priority over paused resumes)" >> "$REPO/exp/registry_tufts.csv"; }
+        echo "P5E.${CELL}-$(basename ${RUN[$CELL]} | cut -d- -f2-),$CONFIG,,${CHAIN%% *},held,$(date -Is),$RUNDIR,fresh C/4 cell (links $CHAIN; PI priority over paused resumes)" >> "$REPO/exp/registry_tufts.csv"; }
 done

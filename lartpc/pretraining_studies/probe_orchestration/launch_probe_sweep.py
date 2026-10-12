@@ -52,6 +52,13 @@ PROBE_MAP = [
     # P5B mixture backbones: same base/scaling — standard MC probe.
     ("P5B", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
     # P5E scaling grid: width-matched probes (checkpoint dims must match).
+    # Relative-muP cells: the backbone was trained with the relative
+    # attention scale (d_base^-1/2 * d_base/d_head, d_base=8), so the probe
+    # must build it the same way (matters for L: d_head=16; M: no-op).
+    ("P5E.M4", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.L2", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.S", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py", []),
     ("P5E.M", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py", []),
     ("P5E.L", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),

@@ -555,4 +555,13 @@ class CosineScheduler(object):
 def build_scheduler(cfg, optimizer):
     cfg = copy.deepcopy(cfg)
     cfg.optimizer = optimizer
+    # Relative muP: build_optimizer split the config's param groups into
+    # sub-groups (one per lr multiplier). A list-valued max_lr was written
+    # per ORIGINAL group, so map it through mup_src and scale by the mult.
+    groups = optimizer.param_groups
+    if (isinstance(cfg.get("max_lr", None), (list, tuple))
+            and len(cfg.max_lr) != len(groups)
+            and all("mup_src" in g for g in groups)):
+        cfg.max_lr = [float(cfg.max_lr[g["mup_src"]]) * g["mup_lr_mult"]
+                      for g in groups]
     return SCHEDULERS.build(cfg=cfg)

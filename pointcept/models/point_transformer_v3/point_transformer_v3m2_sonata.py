@@ -86,13 +86,20 @@ class SerializedAttention(PointModule):
         upcast_softmax=True,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
     ):
         super().__init__()
         assert channels % num_heads == 0
         self.channels = channels
         self.num_heads = num_heads
         head_dim = channels // num_heads
-        if mup_enabled:
+        if mup_base_head_dim is not None:
+            # Relative muP (base width = a trained SP model with head_dim
+            # mup_base_head_dim): SP scale at the base, times d_base/d_head
+            # so logits stay O(1) as head_dim grows. Equals SP when
+            # head_dim == mup_base_head_dim.
+            self.scale = (mup_base_head_dim ** -0.5) * (mup_base_head_dim / head_dim)
+        elif mup_enabled:
             # muP: use 1/d_head instead of 1/sqrt(d_head) to keep attention
             # logits O(1) regardless of width
             self.scale = 1.0 / head_dim
@@ -356,6 +363,7 @@ class Block(PointModule):
         upcast_softmax=True,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
     ):
         super().__init__()
         self.channels = channels
@@ -394,6 +402,7 @@ class Block(PointModule):
             upcast_softmax=upcast_softmax,
             flash_backend=flash_backend,
             mup_enabled=mup_enabled,
+            mup_base_head_dim=mup_base_head_dim,
         )
         self.norm2 = PointSequential(norm_layer(channels))
         self.ls2 = PointSequential(
@@ -665,6 +674,7 @@ class PointTransformerV3(PointModule):
         freeze_encoder=False,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
         mup_base_width=None,
     ):
         super().__init__()
@@ -675,6 +685,7 @@ class PointTransformerV3(PointModule):
         self.freeze_encoder = freeze_encoder
         self.mup_enabled = mup_enabled
         self.mup_base_width = mup_base_width
+        self.mup_base_head_dim = mup_base_head_dim
 
         assert self.num_stages == len(stride) + 1
         assert self.num_stages == len(enc_depths)
@@ -744,6 +755,7 @@ class PointTransformerV3(PointModule):
                         upcast_softmax=upcast_softmax,
                         flash_backend=flash_backend,
                         mup_enabled=mup_enabled,
+                        mup_base_head_dim=mup_base_head_dim,
                     ),
                     name=f"block{i}",
                 )
@@ -798,6 +810,7 @@ class PointTransformerV3(PointModule):
                             upcast_softmax=upcast_softmax,
                             flash_backend=flash_backend,
                             mup_enabled=mup_enabled,
+                            mup_base_head_dim=mup_base_head_dim,
                         ),
                         name=f"block{i}",
                     )

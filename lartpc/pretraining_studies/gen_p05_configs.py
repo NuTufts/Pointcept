@@ -231,7 +231,7 @@ model = dict(
         traceable=True,
         enc_mode=True,
         mask_token=True,
-    ),
+@BACKBONE_EXTRA@    ),
     teacher_custom=dict(
         attn_drop=0.0,
         proj_drop=0.0,
@@ -241,7 +241,7 @@ model = dict(
     head_hidden_channels=2048,
     head_embed_channels=256,
     head_num_prototypes=@PROTOTYPES@,
-    num_global_view=2,
+@MODEL_EXTRA@    num_global_view=2,
     num_local_view=6,
     mask_size_start=2.0 / coord_scale,
     mask_size_base=15.0 / coord_scale,
@@ -1214,6 +1214,9 @@ def build_ssl(run_id, filename, header, overrides):
         ENC_HEADS=overrides.get("ENC_HEADS", "(3, 6, 12, 24, 32)"),
         HEAD_IN_LINE=overrides.get(
             "HEAD_IN_LINE", "1088,  # up_cast_level=2: 192 + 384 + 512"),
+        # Relative muP cells (P5E.M4/L2): extra backbone / Sonata kwargs.
+        BACKBONE_EXTRA=overrides.get("BACKBONE_EXTRA", ""),
+        MODEL_EXTRA=overrides.get("MODEL_EXTRA", ""),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1490,6 +1493,28 @@ for n, (lrtag, lr) in ((6, ("lr1", 1.0e-4)), (7, ("lr4", 4.0e-4)),
          f"P5E S-width LR-sweep point (lr={lr}) at C/4: bounds the fixed-LR\n"
          "confound across widths (the 2e-4 point is P5E.S5).",
          EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, BASE_LR=lr, **WIDTH_S)
+
+# Relative-muP check cells (2026-10-12). The S LR sweep at C/4 peaked at
+# 1.6e-3 (S9: 0.562 / loss 4.18; 8e-4 0.546, 3.2e-3 0.554). With the SP S
+# model as the muP base (pointcept/utils/mup.py: hidden/output matrices get
+# lr/m_in and rescaled init, attention scale d_base^-1/2 * d_base/d_head),
+# the S-tuned base_lr transfers to M and L by rule. Compared against M3 / L1
+# (same C/4 recipe at the frozen 2e-4) these test whether the S optimum
+# transfers and how under-tuned the 2e-4 column is, before any scaling fit.
+MUP_REL_S_BASE = dict(
+    BACKBONE_EXTRA="        mup_base_head_dim=8,  # relative muP: S base head_dim\n",
+    MODEL_EXTRA=("    mup_rel=dict(base_enc_channels=(16, 32, 64, 128, 160),\n"
+                 "                 base_enc_num_head=(2, 4, 8, 16, 20),\n"
+                 "                 base_std=0.02),\n"),
+    BASE_LR=1.6e-3)
+_p5e("P5E.M4-mc_lm_416k_c4_mup-s0", "pretrain-sonata-p5e-m4-mc-lm-416k-c4-mup.py",
+     "P5E M-width, full data, C/4, relative muP from the S base at the\n"
+     "S-tuned base_lr 1.6e-3 (muP transfer check vs P5E.M3 at 2e-4).",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_M, **MUP_REL_S_BASE)
+_p5e("P5E.L2-mc_lm_416k_c4_mup-s0", "pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup.py",
+     "P5E L-width, full data, C/4, relative muP from the S base at the\n"
+     "S-tuned base_lr 1.6e-3 (muP transfer check vs P5E.L1 at 2e-4).",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **MUP_REL_S_BASE)
 
 _p5e("P5E.L1-mc_lm_416k_c4-s0", "pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
      "P5E L-width (1x), full data, C/4 compute tier (9 epochs, own schedule).",

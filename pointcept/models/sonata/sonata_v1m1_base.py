@@ -7,6 +7,7 @@ Please cite our work if the code is helpful to you.
 
 from itertools import chain
 from packaging import version
+import copy
 from functools import partial
 import math
 import torch
@@ -123,10 +124,19 @@ class Sonata(PointModel):
         up_cast_level=2,
         mup_enabled=False,
         mup_base_width=None,
+        mup_rel=None,
     ):
         super(Sonata, self).__init__()
         self.mup_enabled = mup_enabled
         self.mup_base_width = mup_base_width
+        # Relative muP (2026-10-12, P5E muP check): dict(base_enc_channels=...,
+        # base_enc_num_head=..., base_std=0.02). The base model is the SP model
+        # at those widths (the P5E S cells), so hyperparameters tuned there
+        # transfer: hidden/output matrices get lr x 1/m_in and init std x
+        # 1/sqrt(m_in) (hidden) or 1/m_in (output), vectors and input layers
+        # are unchanged, attention uses backbone.mup_base_head_dim. At the
+        # base width every multiplier is 1 and the model is the SP model.
+        self.mup_rel = mup_rel
         self.mask_loss_weight = mask_loss_weight
         self.roll_mask_loss_weight = roll_mask_loss_weight
         self.unmask_loss_weight = unmask_loss_weight
@@ -181,6 +191,7 @@ class Sonata(PointModel):
         teacher_model_dict = dict()
         if teacher_custom is None:
             teacher_custom = {}
+        backbone_cfg_orig = copy.deepcopy(backbone)
         student_backbone = build_model(backbone)
         # turn off parameters like drop path for teacher model
         backbone.update(teacher_custom)
@@ -206,6 +217,29 @@ class Sonata(PointModel):
 
         self.student = nn.ModuleDict(student_model_dict)
         self.teacher = nn.ModuleDict(teacher_model_dict)
+        if mup_rel is not None:
+            # Base shapes from the SP base-width student (built on CPU and
+            # discarded); applied BEFORE the teacher copies the student.
+            from pointcept.utils.mup import apply_relative_mup, base_shapes_of
+            base_backbone = copy.deepcopy(backbone_cfg_orig)
+            base_backbone["enc_channels"] = tuple(mup_rel["base_enc_channels"])
+            base_backbone["enc_num_head"] = tuple(mup_rel["base_enc_num_head"])
+            base_student = dict(backbone=build_model(base_backbone))
+            base_head = partial(
+                OnlineCluster,
+                in_channels=sum(mup_rel["base_enc_channels"][up_cast_level:]),
+                hidden_channels=head_hidden_channels,
+                embed_channels=head_embed_channels,
+                num_prototypes=head_num_prototypes,
+                mup_enabled=mup_enabled,
+            )
+            for k in self.student.keys():
+                if k != "backbone":
+                    base_student[k] = base_head()
+            base_shapes = base_shapes_of(nn.ModuleDict(base_student))
+            del base_student
+            self.mup_summary = apply_relative_mup(
+                self.student, base_shapes, base_std=mup_rel.get("base_std", 0.02))
         for k, v in self.student.items():
             self.teacher[k].load_state_dict(self.student[k].state_dict())
         for p in self.teacher.parameters():
