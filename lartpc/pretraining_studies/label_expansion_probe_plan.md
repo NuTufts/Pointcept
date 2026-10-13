@@ -125,3 +125,8 @@ correlation between protocols; metrics split on original vs adopted points.
   `model.backbone.backbone.mup_base_head_dim=8` (in PROBE_MAP). Decision
   rule: if M4 > M3 (0.543) and L2 > L1 (0.609) with loss agreeing, the
   transfer works and the tuned full-C grid proceeds at transferred rates.
+- 2026-10-13: M4 done and probed: 0.578 @3.07M (M3 0.543, S9 0.562), loss
+  4.11 (M3 4.26). Gate at M passed with loss agreeing. L2 running (link 1
+  on pax008, ep 4/9), ahead of L1 at every snapshot through 768k
+  (0.518 vs 0.504). P1A.3 complete (final probe 0.5845). Nothing new
+  queued; pacer order unchanged (L2, P1A.4, P5B.2, P05A.1x, S11).

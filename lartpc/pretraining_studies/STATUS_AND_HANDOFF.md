@@ -191,6 +191,22 @@ Probes for M4/L2 pass `model.backbone.backbone.mup_base_head_dim=8`
 (PROBE_MAP). Plan after these: tuned S/M/L full-C grid (~14 node-days),
 second seeds (~3.5), XL at C/4 (~7) -- see session notes 2026-10-12.
 
+*2026-10-13 update:* P5E.M4 (muP, M width, C/4, transferred S base rate
+1.6e-3) completed cleanly (18.5 h, pax011) and is fully probed: best
+0.578 @3.07M vs M3 0.543 and tuned S9 0.562; epoch-9 loss 4.11 vs M3
+4.26. The muP gate at M is passed; see P5E_GRID_RESULTS.md. P5E.L2 link 1
+is running on pax008 (epoch 4/9 at 09:00 h; link 2 will carry it over the
+24 h limit), ahead of L1 at every probed snapshot (0.518 vs 0.504 @768k).
+M4's spare links 2/3 started after epoch_9.pth existed and exited in ~90 s
+without touching `model/` (the trainer sees start_epoch == max_epoch), so
+a spare link is harmless to the run -- it only occupies a pacer cell slot
+while pending. P1A.3 (EXTBNB full) finished 36/36 epochs on 2026-10-12
+16:10; final probe 0.5845 @13.8M (P1A.4b MC-larmatch final 0.5751;
+P1A.4 EXTBNB-larmatch at 21/36 epochs, 0.589 @7.68M, link 2 waiting for
+an H200). Probe backlog empty (461 done). wongjiradlabnu 1.3 TB free.
+Next after L2: cancel L2's spare links once epoch_9.pth exists, then the
+tuned full-C grid at transferred rates (S/M/L) and the M/L brackets.
+
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
 | run | progress | remaining | node-days |

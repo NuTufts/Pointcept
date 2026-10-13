@@ -34,8 +34,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.S9 | S | 1.6e-3 | **0.562** | **4.18** |
 | P5E.S10 | S | 3.2e-3 | 0.554 | 4.21 |
 | P5E.S11 | S | 6.4e-3 | held, not run | |
-| P5E.M4 | M | muP from S base (1.6e-3) | queued 2026-10-12 | |
-| P5E.L2 | L | muP from S base (1.6e-3) | queued 2026-10-12 | |
+| P5E.M4 | M | muP from S base (1.6e-3) | **0.578** | **4.11** |
+| P5E.L2 | L | muP from S base (1.6e-3) | running (0.518 @768k vs L1 0.504) | 4.39 @ep3 (L1 4.52) |
 
 ## P5A (older composition: drop_cosmics off; L width; paused on Isambard 2026-07-21)
 
@@ -65,3 +65,14 @@ to the C/4 tier (different composition, un-annealed schedule).
   optimum at ~4x L's, observed >= 8x), so no width-scaling fit should be
   made from the 2e-4 column alone. Next: muP demonstration / L C/4 at
   4e-4 (see STATUS_AND_HANDOFF.md 2026-10-12 note).
+- **muP gate at M passed (2026-10-13).** M4 (relative muP, S base rate
+  1.6e-3 transferred, nothing re-tuned) probes 0.578 at 3.07M vs M3 0.543
+  (+0.035) and vs tuned S9 0.562 (+0.016); epoch-9 loss 4.11 vs M3 4.26
+  and L1 4.14. M4 leads M3 at every snapshot (24k: 0.290 vs 0.266; 768k:
+  0.495 vs 0.451; 1.54M: 0.548 vs 0.505) and leads S9 from 384k on.
+  Per-class gains are largest for proton (+0.063), michel (+0.067) and
+  gamma (+0.043). The SP ordering inversion (tuned S > untuned M at C/4)
+  is gone: at C/4 the tuned column reads S 0.562 < M 0.578 < L2 (pending).
+- L2 (same recipe at L) is ahead of L1 at every snapshot so far (24k
+  0.316/0.312, 192k 0.414/0.383, 384k 0.473/0.434, 768k 0.518/0.504) with
+  loss 4.39 vs 4.52 at epoch 3. Final at ~3.07M expected 2026-10-14.
