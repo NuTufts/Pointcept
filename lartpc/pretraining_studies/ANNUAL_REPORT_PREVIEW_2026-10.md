@@ -31,8 +31,8 @@ probe recipe, so numbers are comparable within the study.
 performance.** A fully supervised network trained end-to-end on the same
 labelled set reaches 0.858 mIoU. The best self-supervised backbone, trained
 with no labels, reaches 0.678 mIoU through a linear head alone, i.e. about
-79% of the supervised ceiling with 0.01% of the trainable parameters at
-evaluation time. The supervised study also quantified the value of the
+79% of the supervised ceiling, with fewer than 10,000 trainable parameters
+at evaluation time. The supervised study also quantified the value of the
 charge measurement itself: removing charge costs 0.11 IoU on pions and
 0.09 on protons.
 
