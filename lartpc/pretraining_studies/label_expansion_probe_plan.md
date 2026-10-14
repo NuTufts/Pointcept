@@ -134,3 +134,6 @@ correlation between protocols; metrics split on original vs adopted points.
   Gate mixed at L; no new cells launched pending PI decision (bootstrap
   CI / lower base rate / attention-scale isolation). P5B.2 and P1A.4
   running.
+- 2026-10-14 (later): paired event bootstrap on L1/L2/M3/M4 heads: L2-L1
+  -0.011 [-0.014,-0.008], M4-M3 +0.034 [+0.031,+0.036]; no sign flips.
+  best_mIoU column has +0.007..0.010 selection bias; use final_mIoU.

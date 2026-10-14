@@ -89,3 +89,22 @@ to the C/4 tier (different composition, un-annealed schedule).
   0.010 gap is single-seed and of the same size as the S-sweep
   neighbour gaps, so a paired bootstrap CI on the saved heads is the
   first thing to compute before any new L cell.
+- **Paired event-level bootstrap (2026-10-14, `exp/probes/analysis/bootstrap/c4_mup_gate_seed0.md`).**
+  The four 3.07M heads were re-evaluated on identical val crops (eval
+  seed 0; 5,000 events, 37.1M points) and bootstrapped over events
+  (B=5000): L1 0.605 [0.596,0.613], L2 0.594 [0.585,0.603], M3 0.539
+  [0.531,0.547], M4 0.573 [0.564,0.581] (marginal SE 0.0045). Paired
+  differences on the same event draws (SE 0.0013, zero sign flips in
+  5,000 draws for every pair): L2-L1 = -0.011 [-0.014,-0.008], M4-M3 =
+  +0.034 [+0.031,+0.036], L1-M4 = +0.032, L2-M4 = +0.021. L2 is below L1
+  in 7 of 8 classes with CIs excluding zero (led is the exception). So
+  the L deficit is NOT validation-sampling noise; what remains untested
+  is probe-fit and pretraining-seed variance.
+- Protocol note found on the way: `head_best == head_last` for all four
+  probes (CheckpointSaver tracks the best metric only at epoch end), so
+  the harvested `best_mIoU` column (max over ~65 mid-epoch evals, each
+  on freshly random crops) carries a selection bias of +0.007 to +0.010
+  relative to `final_mIoU` (L1 0.6085/0.6014, L2 0.5984/0.5901, M3
+  0.5425/0.5342, M4 0.5775/0.5678). The bias is near-uniform so the
+  table orderings stand, but `final_mIoU` (the saved head) is the
+  unbiased statistic and should be the one quoted in write-ups.

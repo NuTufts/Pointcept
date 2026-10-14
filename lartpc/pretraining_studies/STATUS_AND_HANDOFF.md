@@ -217,6 +217,20 @@ first (cheap), (b) L at half the base rate (0.8e-3 base), (c) L with
 muP rates but SP attention scale 0.25 to isolate the attention rule.
 P5B.2 resumed (link 1 on pax010, 7.68M probe 0.593); P1A.4 link 2 on
 pax011 at epoch 25/36. Pacer self-resubmitted (5200660). 466 probes.
+*2026-10-14 bootstrap (P0.2 done):* new tools
+`probe_orchestration/probe_per_event_eval.py` (+ `per_event_eval.sbatch`,
+1 A100, ~65 s per backbone: re-runs frozen backbone + saved head over
+val with pointcept's worker seeding so all backbones see identical
+crops, stores per-event intersection/union/target) and
+`bootstrap_probe_ci.py` (event-level bootstrap, one multiplicity matrix
+shared by all inputs => paired CIs). Result for the muP gate
+(`exp/probes/analysis/bootstrap/c4_mup_gate_seed0.md`): L2-L1 = -0.011
+[-0.014,-0.008], M4-M3 = +0.034 [+0.031,+0.036]; marginal SE 0.0045,
+paired SE 0.0013. The L deficit is real w.r.t. val sampling. Also found:
+head_best == head_last in every probe (best is tracked at epoch end
+only), so quote `final_mIoU`, not `best_mIoU` (+0.007..0.010 selection
+bias). Still unmeasured: probe-fit seed (refit heads with seeds 1,2;
+~2.3 h A100 each) and pretraining seed.
 
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
