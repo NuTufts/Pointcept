@@ -207,6 +207,17 @@ an H200). Probe backlog empty (461 done). wongjiradlabnu 1.3 TB free.
 Next after L2: cancel L2's spare links once epoch_9.pth exists, then the
 tuned full-C grid at transferred rates (S/M/L) and the M/L brackets.
 
+*2026-10-14 update:* P5E.L2 finished (link 1 timed out at 24 h in epoch
+9, link 2 wrote epoch_9.pth in 46 min; links 3/4 no-op). Loss 4.04 (L1
+4.14) but probe 0.598 vs L1 0.609 -- see P5E_GRID_RESULTS.md: led early,
+lost after 1.5M images, like S10 vs S9. muP gate: passed at M, mixed at
+L (loss yes, probe no). Do NOT start the tuned full-C grid at L on the
+transferred rate; options are (a) paired bootstrap CI on L1/L2 heads
+first (cheap), (b) L at half the base rate (0.8e-3 base), (c) L with
+muP rates but SP attention scale 0.25 to isolate the attention rule.
+P5B.2 resumed (link 1 on pax010, 7.68M probe 0.593); P1A.4 link 2 on
+pax011 at epoch 25/36. Pacer self-resubmitted (5200660). 466 probes.
+
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
 | run | progress | remaining | node-days |

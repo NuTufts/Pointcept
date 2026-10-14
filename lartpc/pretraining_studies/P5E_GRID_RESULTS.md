@@ -35,7 +35,7 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.S10 | S | 3.2e-3 | 0.554 | 4.21 |
 | P5E.S11 | S | 6.4e-3 | held, not run | |
 | P5E.M4 | M | muP from S base (1.6e-3) | **0.578** | **4.11** |
-| P5E.L2 | L | muP from S base (1.6e-3) | running (0.518 @768k vs L1 0.504) | 4.39 @ep3 (L1 4.52) |
+| P5E.L2 | L | muP from S base (1.6e-3) | 0.598 | **4.04** |
 
 ## P5A (older composition: drop_cosmics off; L width; paused on Isambard 2026-07-21)
 
@@ -76,3 +76,16 @@ to the C/4 tier (different composition, un-annealed schedule).
 - L2 (same recipe at L) is ahead of L1 at every snapshot so far (24k
   0.316/0.312, 192k 0.414/0.383, 384k 0.473/0.434, 768k 0.518/0.504) with
   loss 4.39 vs 4.52 at epoch 3. Final at ~3.07M expected 2026-10-14.
+- **muP gate at L is mixed (2026-10-14).** L2 final: loss 4.04 (L1 4.14,
+  the best loss of any C/4 cell) but probe 0.598 vs L1 0.609 (-0.010,
+  every class 0.004-0.018 lower). L2 led L1 through 768k (0.518 vs 0.504),
+  tied at 1.54M (0.570/0.570), then fell behind (2.30M 0.591/0.601). This
+  "lead early, lose late" shape is the same as S10 (3.2e-3) vs S9
+  (1.6e-3), i.e. the signature of a rate above the probe optimum. L is
+  also the only width where the relative rule changes the attention scale
+  (0.177 vs SP 0.25, head_dim 8 -> 16), so the attention rule is a
+  second candidate. Loss and probe disagree at L: the self-distillation
+  loss keeps improving while the frozen-feature probe does not. The
+  0.010 gap is single-seed and of the same size as the S-sweep
+  neighbour gaps, so a paired bootstrap CI on the saved heads is the
+  first thing to compute before any new L cell.

@@ -130,3 +130,7 @@ correlation between protocols; metrics split on original vs adopted points.
   on pax008, ep 4/9), ahead of L1 at every snapshot through 768k
   (0.518 vs 0.504). P1A.3 complete (final probe 0.5845). Nothing new
   queued; pacer order unchanged (L2, P1A.4, P5B.2, P05A.1x, S11).
+- 2026-10-14: L2 done: loss 4.04 (L1 4.14) but probe 0.598 (L1 0.609).
+  Gate mixed at L; no new cells launched pending PI decision (bootstrap
+  CI / lower base rate / attention-scale isolation). P5B.2 and P1A.4
+  running.
