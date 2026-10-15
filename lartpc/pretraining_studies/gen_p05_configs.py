@@ -1516,6 +1516,35 @@ _p5e("P5E.L2-mc_lm_416k_c4_mup-s0", "pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup.py
      "S-tuned base_lr 1.6e-3 (muP transfer check vs P5E.L1 at 2e-4).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **MUP_REL_S_BASE)
 
+# muP brackets at M and L (2026-10-15; PI: "schedule the M and L
+# quarter-budget brackets"). M4 passed (0.573 vs M3 0.539, paired bootstrap
+# +0.034 [+0.031,+0.036]); L2 is mixed (loss 4.04 < L1 4.14 but probe 0.594
+# vs 0.605, -0.011 [-0.014,-0.008]; led early, lost after 1.5M images like
+# S10 vs S9). Same muP recipe as M4/L2 with base_lr as the single knob:
+# M at 0.8e-3 / 3.2e-3 brackets M4 (1.6e-3); L at 0.8e-3 / 0.4e-3 brackets
+# below L2. Decision rule: an interior optimum needs the middle point above
+# both neighbours by > 2 paired SE (~0.003) on the probe, loss reported too.
+for W, tag, width, lr, lrtag in (("M", "m5", WIDTH_M, 0.8e-3, "lr8"),
+                                 ("M", "m6", WIDTH_M, 3.2e-3, "lr32"),
+                                 ("L", "l3", {}, 0.8e-3, "lr8"),
+                                 ("L", "l4", {}, 0.4e-3, "lr4")):
+    _p5e(f"P5E.{tag.upper()}-mc_lm_416k_c4_mup_{lrtag}-s0",
+         f"pretrain-sonata-p5e-{tag}-mc-lm-416k-c4-mup-{lrtag}.py",
+         f"P5E {W}-width, full data, C/4, relative muP from the S base at\n"
+         f"base_lr {lr} (bracket point around the transferred 1.6e-3).",
+         EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **width,
+         **dict(MUP_REL_S_BASE, BASE_LR=lr))
+# L2a: muP rates/init at base 1.6e-3 but the SP attention scale (1/sqrt(16)
+# instead of sqrt(8)/16) -- isolates the attention rule from the rate at L,
+# the only width where the rule differs from SP. Config generated 2026-10-15;
+# NOT queued (not part of the bracket request).
+_p5e("P5E.L2a-mc_lm_416k_c4_mup_spattn-s0",
+     "pretrain-sonata-p5e-l2a-mc-lm-416k-c4-mup-spattn.py",
+     "P5E L-width, full data, C/4, relative muP (base_lr 1.6e-3) with the SP\n"
+     "attention scale: isolates the 1/d attention rule from the rate (vs L2).",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS,
+     **dict(MUP_REL_S_BASE, BACKBONE_EXTRA=""))
+
 _p5e("P5E.L1-mc_lm_416k_c4-s0", "pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
      "P5E L-width (1x), full data, C/4 compute tier (9 epochs, own schedule).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS)

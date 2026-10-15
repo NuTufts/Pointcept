@@ -232,6 +232,25 @@ only), so quote `final_mIoU`, not `best_mIoU` (+0.007..0.010 selection
 bias). Still unmeasured: probe-fit seed (refit heads with seeds 1,2;
 ~2.3 h A100 each) and pretraining seed.
 
+*2026-10-15 muP brackets queued (PI: "schedule the M and L quarter-budget
+brackets"):* P5E.M5 (base 0.8e-3, jobs 5256238-40), P5E.M6 (3.2e-3,
+5256241-43), P5E.L3 (0.8e-3, 5256244-47), P5E.L4 (0.4e-3, 5256248-51),
+all C/4, same muP recipe as M4/L2, submitted held; pacer CHAINS now
+`P5E.M5 P5E.M6 P5E.L3 P5E.L4 P1A.4 P5B.2 P05A.1x P5E.S11`. P1A.4 link 4
+(4842824) and P5B.2 link 3 (4842827) are HELD so the brackets take the
+two cell slots when the running links (P1A.4_3 on pax011, P5B.2_2 on
+pax008) end; the pacer releases them in CHAINS order afterwards. PROBE_MAP
+has M5/M6/L3/L4 (mup_base_head_dim=8) and L2a (NO mup option; listed
+before "P5E.L2"). P5E.L2a (muP rates, SP attention scale; isolates the
+1/d attention rule at L) has a generated config and launcher entry but is
+NOT queued; a seed replicate of S9 would need a @SEED@ placeholder in the
+SSL template (seed is hard-coded 0). Decision rule for the brackets: an
+interior optimum = middle point above both neighbours by > 2 paired SE
+(~0.003, probe_per_event_eval + bootstrap_probe_ci), loss reported too;
+an edge maximum => extend one more factor of 2. After the brackets: tuned
+full-C S/M/L at their optima, loss fit (primary, standard practice) and
+Zhai-style probe fit, L0 post-diction.
+
 **Still paused** (remaining Sonata pretraining, ~41 node-days on 4xH200):
 
 | run | progress | remaining | node-days |

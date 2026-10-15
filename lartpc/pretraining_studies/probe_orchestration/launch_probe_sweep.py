@@ -55,9 +55,20 @@ PROBE_MAP = [
     # Relative-muP cells: the backbone was trained with the relative
     # attention scale (d_base^-1/2 * d_base/d_head, d_base=8), so the probe
     # must build it the same way (matters for L: d_head=16; M: no-op).
+    # P5E.L2a uses muP rates but the SP attention scale: NO mup option, and
+    # it must precede "P5E.L2" (prefix match).
+    ("P5E.L2a", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
     ("P5E.M4", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.M5", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.M6", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.L2", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.L3", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.L4", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.S", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py", []),
     ("P5E.M", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py", []),

@@ -5,7 +5,7 @@
 # them in CHAINS order (PI priority 2026-10-09: these go ahead of the
 # paused P1A/P5B resumes -- do not kill running chains, hold their heads).
 #
-#   ./launch_s_lr_extension.sh            # M4 and L2 (muP check; S8-S10 ran 2026-10-10..12)
+#   ./launch_s_lr_extension.sh            # M5 M6 L3 L4 (muP brackets; M4/L2 ran 2026-10-12..13)
 #   ./launch_s_lr_extension.sh S9         # subset
 #   DRY_RUN=1 ./launch_s_lr_extension.sh  # print only
 #
@@ -28,13 +28,19 @@ CFG[S11]=pretrain-sonata-p5e-s11-mc-lm-416k-c4-lr64; RUN[S11]=sonata/p5e/P5E.S11
 # relative-muP transfer check cells (2026-10-12): M ~1.5 d, L ~2.5 d on 4xH200
 CFG[M4]=pretrain-sonata-p5e-m4-mc-lm-416k-c4-mup;  RUN[M4]=sonata/p5e/P5E.M4-mc_lm_416k_c4_mup-s0
 CFG[L2]=pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup;  RUN[L2]=sonata/p5e/P5E.L2-mc_lm_416k_c4_mup-s0
-declare -A LINKS; LINKS[M4]=3; LINKS[L2]=4
+# muP brackets (2026-10-15): M at 0.8e-3 / 3.2e-3, L at 0.8e-3 / 0.4e-3; L2a = SP attention (config only, not queued by default)
+CFG[M5]=pretrain-sonata-p5e-m5-mc-lm-416k-c4-mup-lr8;   RUN[M5]=sonata/p5e/P5E.M5-mc_lm_416k_c4_mup_lr8-s0
+CFG[M6]=pretrain-sonata-p5e-m6-mc-lm-416k-c4-mup-lr32;  RUN[M6]=sonata/p5e/P5E.M6-mc_lm_416k_c4_mup_lr32-s0
+CFG[L3]=pretrain-sonata-p5e-l3-mc-lm-416k-c4-mup-lr8;   RUN[L3]=sonata/p5e/P5E.L3-mc_lm_416k_c4_mup_lr8-s0
+CFG[L4]=pretrain-sonata-p5e-l4-mc-lm-416k-c4-mup-lr4;   RUN[L4]=sonata/p5e/P5E.L4-mc_lm_416k_c4_mup_lr4-s0
+CFG[L2a]=pretrain-sonata-p5e-l2a-mc-lm-416k-c4-mup-spattn; RUN[L2a]=sonata/p5e/P5E.L2a-mc_lm_416k_c4_mup_spattn-s0
+declare -A LINKS; LINKS[M4]=3; LINKS[L2]=4; LINKS[M5]=3; LINKS[M6]=3; LINKS[L3]=4; LINKS[L4]=4; LINKS[L2a]=4
 
-CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(M4 L2)
+CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(M5 M6 L3 L4)
 EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
-    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11 M4 L2)"; exit 1; }
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11 M4 L2 M5 M6 L3 L4 L2a)"; exit 1; }
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }

@@ -137,3 +137,5 @@ correlation between protocols; metrics split on original vs adopted points.
 - 2026-10-14 (later): paired event bootstrap on L1/L2/M3/M4 heads: L2-L1
   -0.011 [-0.014,-0.008], M4-M3 +0.034 [+0.031,+0.036]; no sign flips.
   best_mIoU column has +0.007..0.010 selection bias; use final_mIoU.
+- 2026-10-15: muP brackets queued first (M5 0.8e-3, M6 3.2e-3, L3 0.8e-3,
+  L4 0.4e-3; C/4). P1A.4 link 4 and P5B.2 link 3 held. L2a config only.
