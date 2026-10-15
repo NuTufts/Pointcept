@@ -139,3 +139,8 @@ correlation between protocols; metrics split on original vs adopted points.
   best_mIoU column has +0.007..0.010 selection bias; use final_mIoU.
 - 2026-10-15: muP brackets queued first (M5 0.8e-3, M6 3.2e-3, L3 0.8e-3,
   L4 0.4e-3; C/4). P1A.4 link 4 and P5B.2 link 3 held. L2a config only.
+- 2026-10-15 (later): PI decision -- XS width (8..80 ch, head_dim 8, 2.4M
+  backbone) is a CHECK of the fitted law, not a fit point; per-iteration
+  floor (~0.6 s/iter width-independent) means XS cells cost ~S cells, so
+  no XS/denser-S sweeps until the M5/M6/L3/L4 brackets are in. Next
+  decision waits on those results.
