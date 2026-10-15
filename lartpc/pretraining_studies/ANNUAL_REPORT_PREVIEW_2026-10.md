@@ -70,8 +70,8 @@ dominated) gave the largest single gain in the exploratory wave (+0.08
 mIoU). These choices were frozen into the scaling study below.
 
 **4. A scaling study across model size, data and compute.** A 12-cell grid
-spans three transformer widths (14M, 28M and 98M parameters as
-instantiated for self-distillation), unique-data sizes from 6,500 to
+spans three transformer widths (backbones of 9.7M, 22.7M and 90.8M
+parameters; 14M, 28M and 98M including the self-distillation head), unique-data sizes from 6,500 to
 415,680 events, and two compute budgets.
 
 | | 6.5k events | 26k | 104k | 416k |

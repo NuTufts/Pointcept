@@ -113,3 +113,18 @@ to the C/4 tier (different composition, un-annealed schedule).
   0.5425/0.5342, M4 0.5775/0.5678). The bias is near-uniform so the
   table orderings stand, but `final_mIoU` (the saved head) is the
   unbiased statistic and should be the one quoted in write-ups.
+
+## Parameter counts (measured 2026-10-15, student branch)
+
+| width | enc_channels | backbone | DINO head | student total (= "params" in train logs) |
+|---|---|---|---|---|
+| XS (not run) | (8,16,32,64,80), head_dim 8 | 2.43M | 3.88M | 6.3M |
+| S | (16,32,64,128,160), head_dim 8 | 9.68M | 4.60M | 14.3M |
+| M | (24,48,96,192,256), head_dim 8 | 22.71M | 5.39M | 28.1M |
+| L | (48,96,192,384,512), head_dim 16 | 90.75M | 7.61M | 98.4M |
+
+Use the backbone column as N in any scaling fit (the head is fixed-size
+apart from its input layer). Per-iteration time at C/4 on 4xH200 (48
+crops/iter, late in training): S 0.67 s, M 0.78 s, L 1.09 s, with
+dataloader wait <= 0.05 s -- a ~0.6 s/iter floor independent of width, so
+an XS cell would cost ~14 h vs S's 15 h.
