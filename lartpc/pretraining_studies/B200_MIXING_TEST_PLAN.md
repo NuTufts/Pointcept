@@ -125,3 +125,102 @@ waiting for H200s but counts against the same 12-GPU cap.
 3. T0 now; T1 on the day access lands; T2 the same week; T3 after L3/L4
    (queued behind the brackets, or S9b immediately on blackwell since it does
    not compete for H200s).
+
+
+## T0 results (done 2026-10-16)
+
+Tool: `probe_orchestration/build_hardware_provenance.py --nodes probe_orchestration/nodes_gpu_types.map`
+(one row per job segment from the `events.out.tfevents.<ts>.<host>` files and
+the appended train.log; writes `exp/provenance_runs.csv`, `exp/provenance_probes.csv`;
+snapshot `provenance_runs_2026-10-16.csv`). exp/ is untracked; rerun to refresh.
+
+**Provenance.** 48 runs, 146 job segments. GH200 only: P05*, P5A*, P5E.S5/S6/S7,
+M3, L1. H200 only: P5E.S8-S11, M4-M6, L2-L4. GH200 then H200 (resumed): P1A.1-4/4b,
+P5B.1-3, P5E.L0, M1, M2, S1-S4. All 482 probes: Tufts A100 (pax049-052, 105, 106,
+142-144, 007, 003).
+
+**Resume continuity.** 75 segment boundaries with completed epochs on both sides
+(62 same-cluster, 13 cross-cluster). Statistic: loss decrement across the boundary
+minus the mean of the neighbouring decrements ("excess"; + = loss step up).
+Big-data cross-cluster boundaries: L0 -0.010, M1 -0.002, S1 -0.006, P1A.1 +0.019,
+P1A.2 -0.001, P1A.3 +0.002, P1A.4 0.000, P5B.1 -0.006, P5B.2 +0.010 -- all inside
+the +-0.02 same-cluster scatter at the same training stage. **No step from the
+GH200/aarch64 -> H200/x86 + container switch itself.** The cleanest case is P1A.3
+(EXTBNB data, no truth labels, resumed 2026-10-08): +0.002.
+
+**But S2 +0.038, S3 +0.041, S4 +0.069** (persistent: S4 sat at 4.127-4.129 for 10
+epochs on GH200, jumped to 4.19 at the first Tufts epoch and stayed at 4.17-4.19
+with 3x larger epoch-to-epoch scatter for the next 25 epochs; same-cluster
+resumes of the same cells gave +0.005/+0.008). Cause is NOT hardware: it is the
+in-place A2 label expansion of 2026-08-19 (see
+label-expansion-contaminates-probe-split). The cells resumed on Tufts before
+08-19 (L0 Aug 12, M1 Aug 14, M2 Aug 16, S1 Aug 18) show nothing; the three
+resumed after (S2 Aug 21, S3 Aug 23, S4 Aug 25) all step. Mechanism: pretraining
+configs use `label_version='asis'` (0 of 23 set it), and `drop_cosmics`
+(fires with p=0.9) keeps `origin == 1` points, read from the rewritten `origin`.
+In S4's 6,495-file list 3,394 files (52%) have mtime 2026-08-19; in 214 sampled
+expanded files 20.5% of points changed origin (neutrino 2.85% -> 4.54%, cosmic
+34.6% -> 53.4%, unknown 62.5% -> 42.0%), so the retained point set under the
+cosmic drop grew by +59% relative on those files. The small-data cells had
+memorised their training set and show the input change immediately; big-data
+cells started after 08-19 never saw the old inputs, so there is no boundary to
+see it at (P5B.2 mix_clean, resumed Oct 14, +0.010 is the only MC-containing
+post-08-19 boundary, and it is small).
+
+**Consequence for the grid.** Every Isambard-vs-Tufts cell comparison differs in
+hardware+container AND in the cosmic-drop label version: S5/S6/S7 (GH200,
+pre-expansion) vs S8-S11 (H200, expanded); M3 vs M4-M6; L1 vs L2-L4. The L2-L1
+probe gap (-0.011) and the S LR optimum sit on this seam. The brackets
+M5/M6/L3/L4 vs M4/L2 are internally consistent (all H200, all expanded).
+Probes are unaffected (label_version=precomplete, true_points_only).
+
+**Follow-ups (not queued; PI decision).**
+1. Pin `data.train.label_version='precomplete'` in every FUTURE pretraining
+   config (gen_p05_configs.py SSL_TEMPLATE). This restores the pre-08-19 input
+   definition used by all Isambard cells and matches the probe protocol, but
+   makes new cells differ from M4/L2/S8-S11. Do not change running cells.
+2. Measure the data-version effect directly at S: one S9-recipe cell with
+   precomplete (H200, seed 0) against the existing S9 (asis). 15 h. It also
+   tells whether the S5-S7 vs S8-S10 LR curve needs a correction.
+3. Put the `label_version` of each cell in the registry notes; the provenance
+   CSV now carries hardware/container; the data version follows from the job
+   start date (>= 2026-08-19 on Tufts = expanded) until (1) is in place.
+
+## Container route (findings 2026-10-16)
+
+- **spconv is not the hard part any more.** Pointcept forked cumm and spconv
+  (github.com/Pointcept/cumm v0.8.2, Pointcept/spconv v2.3.8, released
+  2026-04-03; build repo Pointcept/spconv_package, `CUMM_CUDA_ARCH_LIST=all`,
+  cumm maps CUDA 12.8 -> max arch 10.0). The published
+  `spconv_cu128-2.3.8-cp312-manylinux_2_28_x86_64.whl` was checked with cuobjdump:
+  411 kernels each for sm_75/80/86/89/90/100/120 (sm_100 = B200). cu130 wheels
+  exist too. So: `pip install` the cumm_cu128 + spconv_cu128 wheels, no source build.
+- **Base image:** NGC `nvcr.io/nvidia/pytorch:25.0x-py3` (x86). 25.01+ are
+  Blackwell-optimised; 25.06 = torch 2.8.0a0, CUDA 12.9.1, Python 3.12, TE 2.4.
+  Same family as the Isambard recipe (`isambard/container/pointcept.def` used
+  24.10 on aarch64), so that def is the template: swap the base tag, set
+  `TORCH_CUDA_ARCH_LIST="9.0;10.0"` (one image for H200 AND B200 -- required for
+  the T1.3 container-only comparison), replace the cumm/spconv source build by the
+  wheels, keep pointops/pointgroup_ops/pointseg/pointops2 `setup.py install`.
+  Verify: whether the NGC image ships flash-attn (24.10 did; 25.0x unverified) --
+  else `pip install flash-attn==2.8.x --no-build-isolation` (prebuilt wheel for
+  the matching torch/cu if available, otherwise ~1 h compile, MAX_JOBS=16);
+  and that cu128 wheels load on a cu129 runtime (12.x minor compatibility;
+  if not, use the 25.02/25.03 tag with CUDA 12.8).
+- **Utonia images** (`hughbertlong/utonia-cu128-x86-ubuntu24.04-flashattn`,
+  `.../utonia-cuda-128-rtx-blackwell`): community-built (Utonia issue #28) for an
+  RTX PRO 6000 (sm_120, consumer Blackwell) and tested on Ada; no Dockerfile,
+  torch version and arch list unpublished. The inspection pull was not completed
+  (see below). Not needed given the wheels above; at most a reference.
+- **Where to build: on Tufts, inside a SLURM job, not on a laptop.** Rootless
+  builds work here without subuid: `apptainer build --sandbox dir docker://...`
+  succeeds, `apptainer exec --writable dir` lets pip/nvcc write (apk/apt also
+  work in the user namespace), and `apptainer build img.sif dir` produces the
+  image (tested 2026-10-16 with alpine; `--fakeroot` on a .def fails in %post).
+  That is the same sandbox -> localimage path the current pointcept_cuml.sif
+  was made with. Compiling needs nvcc and cores, not a GPU: use a batch CPU
+  job (16 cores, 64 GB, 4 h) with `APPTAINER_TMPDIR`/`APPTAINER_CACHEDIR` on
+  /cluster/tufts/wongjiradlabnu (disk). **Never on a login node under /tmp:
+  /tmp is a tmpfs in RAM; the 13 GB image pull there OOM-killed this session.**
+  Smoke-test the sif on an H200 (interactive job, old vs new container, T1.3)
+  and on a B200 once the group membership lands.
