@@ -1,18 +1,28 @@
 #!/bin/bash
 # pace_gpu_queue.sh -- keep this user's gpu-partition jobs inside the QOS cap
-# (normal QOS: gres/gpu=12 per user, found 2026-10-03) with a FIXED split
-# between 4-GPU pretraining cells and 1-GPU probes, so that 1-GPU probe
-# backfill never starves the 4-GPU chains and vice versa.
+# (normal QOS: gres/gpu=12 per user, found 2026-10-03) with a split between
+# 4-GPU pretraining cells and 1-GPU probes, so that 1-GPU probe backfill never
+# starves the 4-GPU chains and vice versa.
 #
-#   MAX_CELLS  (default 1) pretraining chains active (R, or PD not held/dependency)
+#   MAX_CELLS  pretraining chains active (R, or PD not held/dependency);
+#              every chain link asks for 4 GPUs (submit_pretrain_tufts.sbatch),
+#              so under the 12-GPU cap 3 is the most that fits (0 probe GPUs);
+#              2 leaves 4 GPUs for probes. Default 3 (PI request 2026-10-15).
 #   MAX_PROBE  (default 8) probe GPUs active (R + eligible PD)
 #   CHAINS     release order of held chain heads (job names p05_<cell>_<n>)
 #
+# Settings are taken, in increasing precedence, from the defaults below, the
+# environment the pacer job was submitted with, and ./pacer.conf (sourced on
+# every pass, so editing pacer.conf changes the running pacer within 5 min
+# without resubmitting it).
+#
 # Pretraining chains are submitted normally (launch_p1a_resumes.sh etc.) and
 # their heads put on hold (scontrol hold); the pacer releases the next head
-# whenever fewer than MAX_CELLS chains are active. Probes: it releases held
-# probe jobs first, then submits new ones through launch_probe_sweep.py
-# (frozen budget, label_version=precomplete) to fill the probe quota.
+# whenever fewer than MAX_CELLS chains are active. Probes get whatever the cap
+# leaves after the active cells (running or waiting, 4 GPUs reserved each) and
+# this user's other GPU jobs: it releases held probe jobs first, then submits
+# new ones through launch_probe_sweep.py (frozen budget,
+# label_version=precomplete) to fill the probe quota.
 #
 #   ./pace_gpu_queue.sh            # one pass
 #   DRY_RUN=1 ./pace_gpu_queue.sh  # print only
@@ -20,15 +30,17 @@
 set -u
 cd "$(dirname "$0")"
 REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept}
-MAX_CELLS=${MAX_CELLS:-1}
+MAX_CELLS=${MAX_CELLS:-3}
 MAX_PROBE=${MAX_PROBE:-8}
 QOS_CAP=${QOS_CAP:-12}           # gres/gpu per user on the gpu partition (QOS normal)
-# Release order. 2026-10-09 PI priority: the S-width LR-sweep extension
-# (P5E.S8 8e-4, P5E.S9 1.6e-3; fresh C/4 cells, ~19 h each) goes ahead of
-# the paused resumes to settle the scaling-law fit plan. P1A.4b is done.
+CELL_GPUS=${CELL_GPUS:-4}        # GPUs per chain link (reserved while a link waits)
+# Release order. 2026-10-15 PI priority: the muP C/4 brackets (M5 M6 L3 L4)
+# go ahead of the paused resumes to settle the scaling-law fit plan.
 CHAINS=${CHAINS:-"P5E.M5 P5E.M6 P5E.L3 P5E.L4 P1A.4 P5B.2 P05A.1x P5E.S11"}
 BUDGET=${BUDGET:-"epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"}
 DRY_RUN=${DRY_RUN:-0}
+# shellcheck disable=SC1091
+[ -f ./pacer.conf ] && . ./pacer.conf
 run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }
 # Every SLURM query is time-limited and a failed query aborts the pass: on
 # 2026-10-06 ~01:19 the volume hit its quota, 6 probes died and the pacer
@@ -41,10 +53,11 @@ Q=$($SQ -u "$USER" -h -p gpu -o "%i %j %t %r %b" | sed -E 's/gres\/gpu(:[a-z0-9_
 # GPUs held by this user's OTHER jobs (e.g. kp2inf arrays) count against the
 # same QOS cap (found 2026-10-09: 7 external GPUs starved the P1A.3 chain).
 other_gpus=$(echo "$Q" | awk '$3=="R" && $2 !~ /^(probe_|p05_)/ {s+=$5} END{print s+0}')
-# A chain link that is eligible but waiting on the cap gets priority: hold
-# every pending probe and submit none until it starts (1-GPU probes would
-# otherwise backfill every freed slot and the 4-GPU link never fits).
-cell_waiting=$(echo "$Q" | awk '$2 ~ /^p05_/ && $3=="PD" && $4!="Dependency" && $4!="JobHeldUser"' | wc -l)
+# A chain link that is eligible but blocked by the per-user GPU cap (reason
+# QOSMaxGRESPerUser etc.) gets priority: hold every pending probe and submit
+# none until it starts. A link waiting for H200 nodes (reason Resources /
+# Priority) is not blocked by the cap; its GPUs are reserved below instead.
+cell_capped=$(echo "$Q" | awk '$2 ~ /^p05_/ && $3=="PD" && $4 ~ /QOS/' | wc -l)
 
 # ---- requeue dead probes ----------------------------------------------------
 # A probe dir with .submitted, no .done and its job gone from the queue died
@@ -62,14 +75,18 @@ for marker in "$REPO"/exp/probes/*/img*/.submitted; do
 done
 
 # ---- pretraining chains -------------------------------------------------
+# active = running, or pending for any reason other than a hold/dependency
+# (waiting on nodes or on the cap). Each active link reserves CELL_GPUS.
 active_cells=$(echo "$Q" | awk '$2 ~ /^p05_/ && ($3=="R" || ($3=="PD" && $4!="Dependency" && $4!="JobHeldUser"))' | wc -l)
+cell_gpus=$(echo "$Q" | awk -v g="$CELL_GPUS" '$2 ~ /^p05_/ && ($3=="R" || ($3=="PD" && $4!="Dependency" && $4!="JobHeldUser")) {s+=($5>g?$5:g)} END{print s+0}')
 if [ "$active_cells" -lt "$MAX_CELLS" ]; then
     for c in $CHAINS; do
+        [ $((cell_gpus + CELL_GPUS)) -gt "$QOS_CAP" ] && { echo "$(date -Is) cells active=$active_cells < $MAX_CELLS but $cell_gpus+$CELL_GPUS GPUs > cap $QOS_CAP: not releasing"; break; }
         head=$(echo "$Q" | awk -v n="p05_${c}_" '$2 ~ "^"n && $3=="PD" && $4=="JobHeldUser" {print $1}' | sort -n | head -1)
         if [ -n "$head" ]; then
             echo "$(date -Is) cells active=$active_cells < $MAX_CELLS: release $c head $head"
             run scontrol release "$head"
-            active_cells=$((active_cells+1))
+            active_cells=$((active_cells+1)); cell_gpus=$((cell_gpus+CELL_GPUS))
             [ "$active_cells" -ge "$MAX_CELLS" ] && break
         fi
     done
@@ -77,13 +94,13 @@ fi
 
 # ---- probes ---------------------------------------------------------------
 active_probes=$(echo "$Q" | awk '$2 ~ /^probe_/ && ($3=="R" || ($3=="PD" && $4!="JobHeldUser"))' | wc -l)
-probe_target=$((QOS_CAP - 4*MAX_CELLS - other_gpus))
+probe_target=$((QOS_CAP - cell_gpus - other_gpus))
 [ "$probe_target" -gt "$MAX_PROBE" ] && probe_target=$MAX_PROBE
 [ "$probe_target" -lt 0 ] && probe_target=0
-if [ "$cell_waiting" -gt 0 ]; then
+if [ "$cell_capped" -gt 0 ]; then
     pend=$(echo "$Q" | awk '$2 ~ /^probe_/ && $3=="PD" && $4!="JobHeldUser" {print $1}')
     if [ -n "$pend" ]; then
-        echo "$(date -Is) chain link waiting on the GPU cap (other_gpus=$other_gpus): holding pending probes $(echo $pend | tr '\n' ' ')"
+        echo "$(date -Is) chain link blocked by the GPU cap (other_gpus=$other_gpus): holding pending probes $(echo $pend | tr '\n' ' ')"
         run scontrol hold $pend
     fi
     deficit=0
@@ -93,7 +110,7 @@ fi
 if [ "$deficit" -gt 0 ]; then
     held=$(echo "$Q" | awk '$2 ~ /^probe_/ && $3=="PD" && $4=="JobHeldUser" {print $1}' | sort -n | head -n "$deficit")
     for j in $held; do
-        echo "$(date -Is) probes active=$active_probes < $MAX_PROBE: release held probe $j"
+        echo "$(date -Is) probes active=$active_probes < $probe_target: release held probe $j"
         run scontrol release "$j"; deficit=$((deficit-1))
     done
     if [ "$deficit" -gt 0 ]; then
@@ -105,4 +122,4 @@ if [ "$deficit" -gt 0 ]; then
         fi
     fi
 fi
-echo "$(date -Is) status: cells_active=$active_cells cell_waiting=$cell_waiting probes_active=$active_probes probe_target=$probe_target other_gpus=$other_gpus gpu_jobs_running=$(echo "$Q" | awk '$3=="R"' | wc -l)"
+echo "$(date -Is) status: max_cells=$MAX_CELLS cells_active=$active_cells cell_gpus=$cell_gpus cell_capped=$cell_capped probes_active=$active_probes probe_target=$probe_target other_gpus=$other_gpus gpu_jobs_running=$(echo "$Q" | awk '$3=="R"' | wc -l)"

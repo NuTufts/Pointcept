@@ -380,6 +380,16 @@ checkpoints with its own re-measured ceiling -- see
     released/submitted to fill the quota. Throughput at this split:
     ~8 probes / 2.5 h = ~75 probes/day; ~3.5 node-days per cell.
     `scancel -n gpu_pacer` stops pacing (held jobs stay held).
+    2026-10-15 (PI request): MAX_CELLS=3 -- three 4-GPU cells = the whole
+    12-GPU cap, so probes get 0 GPUs while 3 chains are active (running
+    OR waiting for H200 nodes; 4 GPUs are reserved per active link). Four
+    4-GPU cells (16 GPUs) cannot fit. Settings live in
+    `probe_orchestration/pacer.conf`, sourced on every 5-min pass and
+    overriding the pacer job's environment: set MAX_CELLS=2 there to give
+    probes 4 GPUs again (snapshot probes of finished cells queue up
+    otherwise). Probe quota = cap - reserved cell GPUs - other GPU jobs;
+    pending probes are held only while a link is blocked by the cap
+    (reason QOSMaxGRESPerUser), not while it waits for nodes.
 11. Probe runs save THREE full-model checkpoints (epoch_1 / model_best /
     model_last, 787 MB each: the frozen backbone is embedded) -- 190
     probes = 456 GB, which filled wongjiradlabnu on 2026-10-06 01:19 and
