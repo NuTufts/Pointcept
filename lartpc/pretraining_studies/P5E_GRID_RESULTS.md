@@ -36,7 +36,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.S11 | S | 6.4e-3 | held, not run | |
 | P5E.M4 | M | muP from S base (1.6e-3) | **0.578** | **4.11** |
 | P5E.L2 | L | muP from S base (1.6e-3) | 0.598 | **4.04** |
-| P5E.M5 | M | muP, base 0.8e-3 | queued 2026-10-15 (bracket) | |
+| P5E.M5 | M | muP, base 0.8e-3 | done 2026-10-16, probes pending (bracket) | 4.15 |
+| P5E.S9P | S | 1.6e-3, label_version=precomplete | queued 2026-10-16 (data-version replicate of S9; see B200_MIXING_TEST_PLAN.md T0) | |
 | P5E.M6 | M | muP, base 3.2e-3 | queued 2026-10-15 (bracket) | |
 | P5E.L3 | L | muP, base 0.8e-3 | queued 2026-10-15 (bracket) | |
 | P5E.L4 | L | muP, base 0.4e-3 | queued 2026-10-15 (bracket) | |

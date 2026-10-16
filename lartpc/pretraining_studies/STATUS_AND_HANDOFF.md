@@ -390,6 +390,18 @@ checkpoints with its own re-measured ceiling -- see
     otherwise). Probe quota = cap - reserved cell GPUs - other GPU jobs;
     pending probes are held only while a link is blocked by the cap
     (reason QOSMaxGRESPerUser), not while it waits for nodes.
+    2026-10-16 (PI request): P5E.S9P queued at the HEAD of CHAINS (jobs
+    5327008 -> 5327009, head held; pacer releases it before L4). S9P = the
+    S9 recipe with `label_version="precomplete"` (config
+    p05/pretrain-sonata-p5e-s9p-mc-lm-416k-c4-lr16-precomplete.py, run dir
+    sonata/p5e/P5E.S9P-mc_lm_416k_c4_lr16_precomplete-s0): same 415,680
+    files, pre-expansion origin labels, so it reproduces the Isambard-era
+    pretraining inputs. S9P vs S9 (asis) measures the 08-19 data-version
+    effect (B200_MIXING_TEST_PLAN.md T0 results) and decides whether the
+    Isambard-vs-Tufts grid comparisons (S5-S7 vs S8-S11, M3 vs M4, L1 vs
+    L2) must be rerun. M5 finished 2026-10-16 13:52 (9/9, loss 4.152); its
+    margin links M5_2/M5_3 are no-ops but hold the third cell slot until
+    each has started and exited -- `scancel 5256239 5256240` frees it now.
 11. Probe runs save THREE full-model checkpoints (epoch_1 / model_best /
     model_last, 787 MB each: the frozen backbone is embedded) -- 190
     probes = 456 GB, which filled wongjiradlabnu on 2026-10-06 01:19 and

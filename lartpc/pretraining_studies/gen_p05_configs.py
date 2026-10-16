@@ -1494,6 +1494,23 @@ for n, (lrtag, lr) in ((6, ("lr1", 1.0e-4)), (7, ("lr4", 4.0e-4)),
          "confound across widths (the 2e-4 point is P5E.S5).",
          EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, BASE_LR=lr, **WIDTH_S)
 
+# S9 pre-expansion replicate (2026-10-16). The 2026-08-19 in-place label
+# expansion rewrote origin/pid/trackid/hasmatch on ~52% of the MC tree;
+# pretraining reads label_version='asis' and drop_cosmics keeps origin==1,
+# so every Tufts cell started after 08-19 (S8-S11, M4-M6, L2-L4) trained on
+# a retained point set ~59% larger than the Isambard cells (S5-S7, M3, L1,
+# which saw the pre-expansion labels; see B200_MIXING_TEST_PLAN.md T0).
+# S9P = the S9 recipe with label_version='precomplete' (pos/pixval/lm_score
+# are untouched by the expansion, so this restores the Isambard-era inputs
+# exactly). S9P vs S9 measures the data-version effect and decides whether
+# the Isambard-vs-Tufts grid comparisons need rerunning (PI 2026-10-16).
+_p5e("P5E.S9P-mc_lm_416k_c4_lr16_precomplete-s0",
+     "pretrain-sonata-p5e-s9p-mc-lm-416k-c4-lr16-precomplete.py",
+     "P5E S-width LR-sweep point (lr=0.0016) at C/4 with PRE-EXPANSION labels\n"
+     "(label_version='precomplete'): data-version replicate of P5E.S9.",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, BASE_LR=1.6e-3, **WIDTH_S,
+     EXTRA_DATASET_LINES=SCALING_LM_EXTRA + '        label_version="precomplete",\n')
+
 # Relative-muP check cells (2026-10-12). The S LR sweep at C/4 peaked at
 # 1.6e-3 (S9: 0.562 / loss 4.18; 8e-4 0.546, 3.2e-3 0.554). With the SP S
 # model as the muP base (pointcept/utils/mup.py: hidden/output matrices get

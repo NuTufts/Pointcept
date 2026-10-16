@@ -25,6 +25,8 @@ CFG[S8]=pretrain-sonata-p5e-s8-mc-lm-416k-c4-lr8;   RUN[S8]=sonata/p5e/P5E.S8-mc
 CFG[S9]=pretrain-sonata-p5e-s9-mc-lm-416k-c4-lr16;  RUN[S9]=sonata/p5e/P5E.S9-mc_lm_416k_c4_lr16-s0
 CFG[S10]=pretrain-sonata-p5e-s10-mc-lm-416k-c4-lr32; RUN[S10]=sonata/p5e/P5E.S10-mc_lm_416k_c4_lr32-s0
 CFG[S11]=pretrain-sonata-p5e-s11-mc-lm-416k-c4-lr64; RUN[S11]=sonata/p5e/P5E.S11-mc_lm_416k_c4_lr64-s0
+# S9P (2026-10-16): S9 recipe with label_version=precomplete (pre-expansion labels) -- data-version replicate, see gen_p05_configs.py
+CFG[S9P]=pretrain-sonata-p5e-s9p-mc-lm-416k-c4-lr16-precomplete; RUN[S9P]=sonata/p5e/P5E.S9P-mc_lm_416k_c4_lr16_precomplete-s0
 # relative-muP transfer check cells (2026-10-12): M ~1.5 d, L ~2.5 d on 4xH200
 CFG[M4]=pretrain-sonata-p5e-m4-mc-lm-416k-c4-mup;  RUN[M4]=sonata/p5e/P5E.M4-mc_lm_416k_c4_mup-s0
 CFG[L2]=pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup;  RUN[L2]=sonata/p5e/P5E.L2-mc_lm_416k_c4_mup-s0
@@ -40,7 +42,7 @@ CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(M5 M6 L3 L4)
 EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
-    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S10 S11 M4 L2 M5 M6 L3 L4 L2a)"; exit 1; }
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S9P S10 S11 M4 L2 M5 M6 L3 L4 L2a)"; exit 1; }
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }
