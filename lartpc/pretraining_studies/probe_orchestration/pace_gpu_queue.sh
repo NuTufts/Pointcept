@@ -39,6 +39,7 @@ CELL_GPUS=${CELL_GPUS:-4}        # GPUs per chain link (reserved while a link wa
 # P5E.S9P first (PI 2026-10-16): data-version replicate of S9, decides reruns.
 CHAINS=${CHAINS:-"P5E.S9P P5E.M5 P5E.M6 P5E.L3 P5E.L4 P1A.4 P5B.2 P05A.1x P5E.S11"}
 BUDGET=${BUDGET:-"epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001]"}
+PROBE_FIRST=${PROBE_FIRST:-""}   # cells whose probes jump the queue (launch_probe_sweep.py --first)
 DRY_RUN=${DRY_RUN:-0}
 # shellcheck disable=SC1091
 [ -f ./pacer.conf ] && . ./pacer.conf
@@ -117,9 +118,9 @@ if [ "$deficit" -gt 0 ]; then
     if [ "$deficit" -gt 0 ]; then
         echo "$(date -Is) submitting $deficit new probe(s) via launch_probe_sweep.py"
         if [ "$DRY_RUN" = "1" ]; then
-            python3 launch_probe_sweep.py --repo "$REPO" --budget-opts "$BUDGET" --max-submit "$deficit" --dry-run | tail -n 3
+            python3 launch_probe_sweep.py --repo "$REPO" --budget-opts "$BUDGET" --max-submit "$deficit" ${PROBE_FIRST:+--first $PROBE_FIRST} --dry-run | tail -n 3
         else
-            python3 launch_probe_sweep.py --repo "$REPO" --budget-opts "$BUDGET" --max-submit "$deficit" | tail -n "$((deficit+1))"
+            python3 launch_probe_sweep.py --repo "$REPO" --budget-opts "$BUDGET" --max-submit "$deficit" ${PROBE_FIRST:+--first $PROBE_FIRST} | tail -n "$((deficit+1))"
         fi
     fi
 fi

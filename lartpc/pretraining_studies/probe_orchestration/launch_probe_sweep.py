@@ -99,6 +99,10 @@ def main():
                          "(set from the calibration step!)")
     ap.add_argument("--max-submit", type=int, default=50)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--first", nargs="*", default=[],
+                    help="cell ids (run_id before the first '-', e.g. P5E.S9P) whose "
+                         "probes go ahead of everything else, largest snapshot first "
+                         "(the decision point); pacer passes PROBE_FIRST from pacer.conf")
     ap.add_argument("--families", nargs="*", default=["p05", "p1a", "p5b", "p5e", "p5a"],
                     help="sonata/<family> directories to walk")
     ap.add_argument("--label-version", default="precomplete",
@@ -150,8 +154,16 @@ def main():
 
     # Submission order = handoff §3 P1 priority: Wave A/asinh (p05) ->
     # P1A core table -> P5E scaling grid -> P5B mixtures -> P5A rows.
+    # --first cells jump the queue (PI 2026-10-18: S9P decides reruns), their
+    # largest snapshot first so the decision probe lands in the first wave.
     fam_rank = {"P05": 0, "P1A": 1, "P5E": 2, "P5B": 3, "P5A": 4}
-    pending.sort(key=lambda t: (fam_rank.get(t[0].split(".")[0], 9), t[0], t[1]))
+    first = set(args.first)
+    def _key(t):
+        cell = t[0].split("-")[0]
+        if cell in first:
+            return (0, args.first.index(cell), -t[1], t[0])
+        return (1, fam_rank.get(t[0].split(".")[0], 9), t[0], t[1])
+    pending.sort(key=_key)
     print(f"{len(pending)} pending probes ({skipped} already submitted)")
     n = 0
     for run_id, img, cfg, snap, save_rel, extra in pending:
