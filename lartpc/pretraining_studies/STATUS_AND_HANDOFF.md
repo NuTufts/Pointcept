@@ -298,7 +298,9 @@ L5 < L2 on the probe => L optimum at the transferred 1.6e-3 (bracket
 closed); L5 > L2 => optimum drifts with width. L2a vs L2 (same rate) =>
 the attention rule's effect; L2a ~ L1 => the rule explains the SP-L1 gap.
 *2026-10-19 PI: L6 queued* (jobs 6055169-6055172, held; CHAINS `L2a L5 L6`, so
-it starts when L2a or L5 ends unless MAX_CELLS=3). L6 = "standard" muP width
+it starts when L2a or L5 ends unless MAX_CELLS=3; *12:05 PI: MAX_CELLS=3*,
+so L6 starts as soon as the 4 running probes free their GPUs, and snapshot
+probes of all three L cells wait until the first cell ends ~10-22). L6 = "standard" muP width
 scaling: S's head COUNT (2,4,8,16,20) kept, channels exactly 3x S
 (48,96,192,384,480; 512 is not divisible by 20), head_dim 8 -> 24, 86.9M
 encoder params vs L's 90.8M; muP recipe and base_lr 1.6e-3 as L2. Our S->M
@@ -422,7 +424,8 @@ checkpoints with its own re-measured ceiling -- see
     `probe_orchestration/pacer.conf`, sourced on every 5-min pass and
     overriding the pacer job's environment: set MAX_CELLS=2 there to give
     probes 4 GPUs again (snapshot probes of finished cells queue up
-    otherwise). Probe quota = cap - reserved cell GPUs - other GPU jobs;
+    otherwise). History: 3 (10-15) -> 2 (10-18, 53 probes waiting) -> 3
+    (10-19, L2a+L5+L6 all running; no finished cell waiting on probes). Probe quota = cap - reserved cell GPUs - other GPU jobs;
     pending probes are held only while a link is blocked by the cap
     (reason QOSMaxGRESPerUser), not while it waits for nodes.
     2026-10-16 (PI request): P5E.S9P queued at the HEAD of CHAINS (jobs
