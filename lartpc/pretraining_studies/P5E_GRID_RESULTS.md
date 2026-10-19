@@ -41,7 +41,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.M6 | M | muP, base 3.2e-3 | 0.5626 final (best 0.5710) | 4.129 |
 | P5E.L3 | L | muP, base 0.8e-3 | 0.5771 final (best 0.5867) | 4.079 |
 | P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
-| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | config only, not queued | |
+| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | queued 2026-10-19 (jobs 6055034-37): isolates the 1/d attention rule, the only muP rule that differs from SP at L | |
+| P5E.L5 | L | muP, base 3.2e-3 | queued 2026-10-19 (jobs 6055038-41): brackets L from above | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 

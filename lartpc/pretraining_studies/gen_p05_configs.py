@@ -1544,7 +1544,11 @@ _p5e("P5E.L2-mc_lm_416k_c4_mup-s0", "pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup.py
 for W, tag, width, lr, lrtag in (("M", "m5", WIDTH_M, 0.8e-3, "lr8"),
                                  ("M", "m6", WIDTH_M, 3.2e-3, "lr32"),
                                  ("L", "l3", {}, 0.8e-3, "lr8"),
-                                 ("L", "l4", {}, 0.4e-3, "lr4")):
+                                 ("L", "l4", {}, 0.4e-3, "lr4"),
+                                 # L5 (2026-10-19): L was monotone to 1.6e-3
+                                 # (L4 < L3 < L2 on probe and loss); 3.2e-3
+                                 # brackets it from above.
+                                 ("L", "l5", {}, 3.2e-3, "lr32")):
     _p5e(f"P5E.{tag.upper()}-mc_lm_416k_c4_mup_{lrtag}-s0",
          f"pretrain-sonata-p5e-{tag}-mc-lm-416k-c4-mup-{lrtag}.py",
          f"P5E {W}-width, full data, C/4, relative muP from the S base at\n"

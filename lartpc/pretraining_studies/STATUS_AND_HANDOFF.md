@@ -290,6 +290,13 @@ SP attention scale; L is the only width where the 1/d attention rule
 differs from SP, head_dim 16 vs 8), ~2.5 d each on 4xH200, both fit under
 MAX_CELLS=2; S9r seed replicate (needs @SEED@ in the SSL template) for the
 seed yardstick; decide label_version for future pretraining configs.
+*2026-10-19 12:00 PI: L2a and L5 queued* (launch_s_lr_extension.sh L2a L5;
+L2a jobs 6055034-37, L5 6055038-41, 4 links each, held heads; CHAINS now
+starts `P5E.L2a P5E.L5`; MAX_CELLS=2 so both run at once, ~2.5 d each on
+4xH200; PROBE_MAP has L5 with mup_base_head_dim=8, L2a without). Readout:
+L5 < L2 on the probe => L optimum at the transferred 1.6e-3 (bracket
+closed); L5 > L2 => optimum drifts with width. L2a vs L2 (same rate) =>
+the attention rule's effect; L2a ~ L1 => the rule explains the SP-L1 gap.
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 
