@@ -1027,6 +1027,16 @@ PROBE_RUNS["PROBE-p5e-midwidth"] = (
 )
 
 
+PROBE_RUNS["PROBE-p5e-lfixheads"] = (
+    "linearprobe-sonata-p5e-lfixheads-tufts.py",
+    "Linear probe for P5E.L6 fixed-heads L snapshots (enc (48,96,192,384,480), heads (2,4,8,16,20)).",
+    {"AUG": "detsym", "SWAP": "(0, 1)",
+     "P_ENC_CHANNELS": "(48, 96, 192, 384, 480)",
+     "P_ENC_HEADS": "(2, 4, 8, 16, 20)", "P_HEAD_IN": 1056,
+     "P_OUT_LINE": "1200,  # 48+96+192+384+480 at up_cast_level=4 (L fixed-heads)"},
+)
+
+
 def build_probe(run_id, filename, header, overrides):
     aug_block = DETSYM_AUG.replace("@SWAP@", overrides.get("SWAP", "(0, 1)"))
     subs = dict(
@@ -1565,6 +1575,25 @@ _p5e("P5E.L2a-mc_lm_416k_c4_mup_spattn-s0",
      "attention scale: isolates the 1/d attention rule from the rate (vs L2).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS,
      **dict(MUP_REL_S_BASE, BACKBONE_EXTRA=""))
+
+# L6 (2026-10-19, PI): "standard" muP width scaling from the S base -- the
+# NUMBER OF HEADS is held at S's (2,4,8,16,20) and the channels grow, so
+# head_dim grows 8 -> 24 (Tensor Programs V scales d_head with width; the
+# 1/d attention rule is defined for that case). Our L widens M's heads
+# instead (head_dim 16, 1.5x S's heads), a mixed scaling. Channels are an
+# exact 3x of S at every stage: (48,96,192,384,480) -- 512 is not divisible
+# by 20 heads -- giving 86.9M encoder params vs L's 90.8M (-4%). Same muP
+# recipe and transferred base_lr 1.6e-3 as L2; probe config
+# linearprobe-sonata-p5e-lfixheads-tufts.py (head_in 1056).
+WIDTH_L_FIXHEADS = dict(
+    ENC_CHANNELS="(48, 96, 192, 384, 480)", ENC_HEADS="(2, 4, 8, 16, 20)",
+    HEAD_IN_LINE="1056,  # up_cast_level=2: 192 + 384 + 480 (L fixed-heads)")
+_p5e("P5E.L6-mc_lm_416k_c4_mup_fixheads-s0",
+     "pretrain-sonata-p5e-l6-mc-lm-416k-c4-mup-fixheads.py",
+     "P5E L-width with S's head count (2,4,8,16,20), channels 3x S exactly\n"
+     "(48,96,192,384,480; head_dim 24): standard muP width scaling, relative\n"
+     "muP from the S base at the transferred base_lr 1.6e-3 (vs L2 / L2a).",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_L_FIXHEADS, **MUP_REL_S_BASE)
 
 _p5e("P5E.L1-mc_lm_416k_c4-s0", "pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
      "P5E L-width (1x), full data, C/4 compute tier (9 epochs, own schedule).",

@@ -297,6 +297,16 @@ starts `P5E.L2a P5E.L5`; MAX_CELLS=2 so both run at once, ~2.5 d each on
 L5 < L2 on the probe => L optimum at the transferred 1.6e-3 (bracket
 closed); L5 > L2 => optimum drifts with width. L2a vs L2 (same rate) =>
 the attention rule's effect; L2a ~ L1 => the rule explains the SP-L1 gap.
+*2026-10-19 PI: L6 queued* (jobs 6055169-6055172, held; CHAINS `L2a L5 L6`, so
+it starts when L2a or L5 ends unless MAX_CELLS=3). L6 = "standard" muP width
+scaling: S's head COUNT (2,4,8,16,20) kept, channels exactly 3x S
+(48,96,192,384,480; 512 is not divisible by 20), head_dim 8 -> 24, 86.9M
+encoder params vs L's 90.8M; muP recipe and base_lr 1.6e-3 as L2. Our S->M
+step scales heads at fixed head_dim 8 and M->L doubles head_dim at fixed
+heads, so L2 is a mixed scaling; L6 is the pure one. Probe config
+linearprobe-sonata-p5e-lfixheads-tufts.py (head_in 1056, out 1200; PROBE_MAP
+"P5E.L6" with mup_base_head_dim=8). Readout: L6 vs L2 at the same rate =
+head-geometry effect; L6 vs L1 = whether pure muP L reaches SP L.
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 

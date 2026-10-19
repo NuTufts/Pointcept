@@ -43,6 +43,7 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
 | P5E.L2a | L | muP, base 1.6e-3, SP attention scale | queued 2026-10-19 (jobs 6055034-37): isolates the 1/d attention rule, the only muP rule that differs from SP at L | |
 | P5E.L5 | L | muP, base 3.2e-3 | queued 2026-10-19 (jobs 6055038-41): brackets L from above | |
+| P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | queued 2026-10-19 (jobs 6055169-6055172, held until L2a or L5 ends): standard muP width scaling (d_head grows with width) vs L2/L2a | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
