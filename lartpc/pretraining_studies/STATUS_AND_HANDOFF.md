@@ -273,6 +273,24 @@ CLT, DCTR closure); wandb note: resumes log online to
 `pointcept_p1_pretrain` (the first two Tufts segments were offline and
 were synced retroactively).
 
+*2026-10-19 brackets + S9P done; all chains finished, H200s idle:* M5/M6/L3/L4
+(10-16..10-18), S9P (10-17), S11, P05A.1x (mIoU 0.8134, expanded protocol),
+P5B.2 (18/18), P1A.4 (36/36) all complete; 53 probes ran 10-18/19 after
+MAX_CELLS=2 (pacer.conf, now git-tracked; PROBE_FIRST="P5E.S9P" put S9P
+first). Paired bootstrap (brackets_s9p_2026-10-19.md; P5E_GRID_RESULTS.md
+"verdicts"): S9P-S9 = -0.0037 [-0.0056,-0.0018] -> data version is
+subleading on the probe, but loss differs by -0.062 (not comparable across
+versions; Isambard cells sit ~0.06 lower). M bracket: interior optimum at
+the transferred 1.6e-3 (M4-M5 +0.0099, M4-M6 +0.0054). L: monotone to
+1.6e-3 (L2-L3 +0.0116, L3-L4 +0.0180), not bracketed above; SP L1 still
+beats muP L2 by +0.0109 [+0.0083,+0.0135] on the probe. S: S9-S10 +0.0067,
+S11 lower still -> S sweep closed at 1.6e-3. NOTHING IS QUEUED. Candidates
+(PI decision): L5 (muP 3.2e-3, closes the L bracket) and L2a (muP rates +
+SP attention scale; L is the only width where the 1/d attention rule
+differs from SP, head_dim 16 vs 8), ~2.5 d each on 4xH200, both fit under
+MAX_CELLS=2; S9r seed replicate (needs @SEED@ in the SSL template) for the
+seed yardstick; decide label_version for future pretraining configs.
+
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 
 A label-completion production (owner twongj01, concurrent `lf-slicer-*`

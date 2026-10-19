@@ -33,15 +33,17 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.S8 | S | 8e-4 | 0.546 | 4.25 |
 | P5E.S9 | S | 1.6e-3 | **0.562** | **4.18** |
 | P5E.S10 | S | 3.2e-3 | 0.554 | 4.21 |
-| P5E.S11 | S | 6.4e-3 | held, not run | |
+| P5E.S11 | S | 6.4e-3 | 0.5335 final (best 0.5393) | 4.288 |
 | P5E.M4 | M | muP from S base (1.6e-3) | **0.578** | **4.11** |
 | P5E.L2 | L | muP from S base (1.6e-3) | 0.598 | **4.04** |
-| P5E.M5 | M | muP, base 0.8e-3 | done 2026-10-16, probes pending (bracket) | 4.15 |
-| P5E.S9P | S | 1.6e-3, label_version=precomplete | queued 2026-10-16 (data-version replicate of S9; see B200_MIXING_TEST_PLAN.md T0) | |
-| P5E.M6 | M | muP, base 3.2e-3 | queued 2026-10-15 (bracket) | |
-| P5E.L3 | L | muP, base 0.8e-3 | queued 2026-10-15 (bracket) | |
-| P5E.L4 | L | muP, base 0.4e-3 | queued 2026-10-15 (bracket) | |
+| P5E.M5 | M | muP, base 0.8e-3 | 0.5572 final (best 0.5657) | 4.152 |
+| P5E.S9P | S | 1.6e-3, label_version=precomplete | 0.5525 final (best 0.5575); S9 final 0.5562 | 4.121 (S9 4.183) |
+| P5E.M6 | M | muP, base 3.2e-3 | 0.5626 final (best 0.5710) | 4.129 |
+| P5E.L3 | L | muP, base 0.8e-3 | 0.5771 final (best 0.5867) | 4.079 |
+| P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
 | P5E.L2a | L | muP, base 1.6e-3, SP attention scale | config only, not queued | |
+
+Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
 ## P5A (older composition: drop_cosmics off; L width; paused on Isambard 2026-07-21)
 
@@ -114,6 +116,21 @@ to the C/4 tier (different composition, un-annealed schedule).
   0.5425/0.5342, M4 0.5775/0.5678). The bias is near-uniform so the
   table orderings stand, but `final_mIoU` (the saved head) is the
   unbiased statistic and should be the one quoted in write-ups.
+
+## Bracket and data-version verdicts (2026-10-19; paired event bootstrap, head_last, 3.07M images; exp/probes/analysis/bootstrap/brackets_s9p_2026-10-19.md)
+
+| pair | d mIoU | 95% CI | verdict |
+|---|---|---|---|
+| S9P - S9 (precomplete vs expanded inputs, same recipe) | -0.0037 | [-0.0056, -0.0018] | inside the +-0.01 margin: data version is subleading on the probe; loss is NOT comparable across versions (S9P 4.121 vs S9 4.183, -0.062) |
+| M4 - M5 (1.6e-3 vs 0.8e-3) | +0.0099 | [+0.0081, +0.0117] | M interior optimum at the transferred 1.6e-3 (both neighbours > 2 SE below); loss agrees (4.112 vs 4.152 / 4.129) |
+| M4 - M6 (1.6e-3 vs 3.2e-3) | +0.0054 | [+0.0034, +0.0075] | as above |
+| M5 - M3 (muP 0.8e-3 vs SP 2e-4) | +0.0237 | [+0.0212, +0.0261] | even the low muP bracket beats SP M3 |
+| L2 - L3 (1.6e-3 vs 0.8e-3) | +0.0116 | [+0.0097, +0.0134] | L monotone in lr up to 1.6e-3 on probe and loss (4.043 / 4.079 / 4.165): NOT bracketed from above; needs L5 at 3.2e-3 |
+| L3 - L4 (0.8e-3 vs 0.4e-3) | +0.0180 | [+0.0161, +0.0200] | as above |
+| L1 - L2 (SP 2e-4 vs muP 1.6e-3) | +0.0109 | [+0.0083, +0.0135] | SP L1 beats every muP L cell on the probe while losing on loss (4.140 vs 4.043; ~4.20 vs 4.043 after the data-version offset). Not explained by data version (<= 0.004). L is the only width where the muP 1/d attention rule changes the model (head_dim 16 vs 8 at S and M): L2a (muP rates, SP attention scale) isolates it |
+| S9 - S10 (1.6e-3 vs 3.2e-3) | +0.0067 | [+0.0045, +0.0088] | S optimum at 1.6e-3; S11 (6.4e-3) final 0.5335 / loss 4.288 closes the S sweep (per-event eval pending) |
+
+Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
 
 ## Parameter counts (measured 2026-10-15, student branch)
 

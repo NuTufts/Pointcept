@@ -192,6 +192,15 @@ depend on what S9P shows).**
    is subleading, grid stands; larger = the Isambard-vs-Tufts pairs need
    precomplete reruns (S8-S11 at least; M4/L2 brackets stay valid among
    themselves).
+   RESULT 2026-10-19: S9P - S9 = -0.0037 mIoU [-0.0056, -0.0018] (paired event
+   bootstrap, head_last, 3.07M images): inside the +-0.01 margin, so no probe
+   reruns are needed and cross-cluster probe comparisons stand. Epoch-9 loss
+   4.121 vs 4.183 (-0.062): the loss axis is NOT comparable across label
+   versions (twice the 0.03 hardware margin). For the loss-primary fit either
+   apply the offset to the Isambard cells, re-evaluate all checkpoints on one
+   label version, or rerun S5-S7/M3/L1 on Tufts. Item 1 (pin precomplete in
+   future configs) is still open; whichever version is chosen, every future
+   cell must state it in the registry (item 3).
 3. Put the `label_version` of each cell in the registry notes; the provenance
    CSV now carries hardware/container; the data version follows from the job
    start date (>= 2026-08-19 on Tufts = expanded) until (1) is in place.
