@@ -43,7 +43,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
 | P5E.L2a | L | muP, base 1.6e-3, SP attention scale | running (jobs 6055034-37): isolates the 1/d attention rule; epoch-8 loss 4.068 vs L2 4.069 (rule has no loss effect; probe pending) | |
 | P5E.L5 | L | muP, base 3.2e-3 | running (jobs 6055038-41): epoch-8 loss 4.107 vs L2 4.069 -> L loss minimum bracketed, interior at 1.6e-3 | |
-| P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | queued 2026-10-19 (jobs 6055169-6055172, held until L2a or L5 ends): standard muP width scaling (d_head grows with width) vs L2/L2a | |
+| P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | released 2026-10-19 12:08, pending on H200 availability (jobs 6055169-6055172): standard muP width scaling (d_head grows with width) vs L2/L2a | |
+| P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | queued 2026-10-20 (jobs 6111394-95, held; CHAINS after L6): 4th point of the width fit at C/4, ~14 h | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
@@ -164,6 +165,15 @@ Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`
 (configs and run dirs from `gen_p05_configs.py --tier-cells`; held heads,
 add the cells to CHAINS in pacer.conf). Probe map: S via the generic S
 entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8; Lc36sp/Lc12sp without.
+Width fit from the tuned C/4 column (2026-10-20, S9/M4/L2 loss 4.183 /
+4.112 / 4.043 at N 9.68M / 22.7M / 90.8M): E + A/N^alpha exactly determined
+with E 3.968, alpha 0.47, gaps to E 0.215 / 0.144 / 0.075, XL (363M) pred
+4.007; but +-0.01 on one loss moves alpha over 0.2..0.7. Monte Carlo (0.01
+noise/point): a 4th point at XS pins alpha to [0.39,0.55], an intermediate
+181M point only to [0.26,0.70] (floor form vs pure power law differ by 0.11
+at XS, 0.02 at 181M, 0.05 at XL). Probe column (0.556 / 0.568 / 0.590) has
+no curvature at all (gains rising per log N) -> no saturating fit exists;
+straight line in log N gives XL ~0.61. Hence XS1 queued.
 Fit note: the C/4 column's probe point (3.07M) is mid-schedule; the
 annealed C/4 model is model/epoch_9.pth (3.74M) and should be probed for
 the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).
@@ -172,7 +182,7 @@ the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).
 
 | width | enc_channels | backbone | DINO head | student total (= "params" in train logs) |
 |---|---|---|---|---|
-| XS (not run) | (8,16,32,64,80), head_dim 8 | 2.43M | 3.88M | 6.3M |
+| XS (P5E.XS1 queued 2026-10-20) | (8,16,32,64,80), head_dim 8 | 2.43M | 3.88M | 6.3M |
 | S | (16,32,64,128,160), head_dim 8 | 9.68M | 4.60M | 14.3M |
 | M | (24,48,96,192,256), head_dim 8 | 22.71M | 5.39M | 28.1M |
 | L | (48,96,192,384,512), head_dim 16 | 90.75M | 7.61M | 98.4M |

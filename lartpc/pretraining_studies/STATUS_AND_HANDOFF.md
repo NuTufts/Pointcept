@@ -321,6 +321,16 @@ in pacer.conf before the pacer will release them); PROBE_MAP entries added.
 Plan: Sc36 sweep -> Sc12 sweep -> M/L at each tier's S optimum (+-2x at L)
 -> full C. L6 head released 2026-10-19 12:08 but still PD (Priority): no
 H200 node with 4 free GPUs (other users on pax008).
+*2026-10-20 10:30 PI: P5E.XS1 queued* (jobs 6111394 -> 6111395, held;
+CHAINS `L2a L5 L6 XS1 ...`; ~14 h): XS width (8,16,32,64,80), heads
+(1,2,4,8,10), 2.43M backbone, relative muP from the S base at 1.6e-3 --
+pointcept/utils/mup.py now applies the ratio rules for m < 1 too (hidden/
+output lr x2, init std x1.41; verified by building XS1 and M4 in the
+container: M4's layer classification unchanged). Purpose: 4th point of
+the width fit at C/4 (floor form vs pure power law differ by 0.11 in loss
+at XS; pins alpha ~3x tighter than an intermediate 181M point would).
+Probe config linearprobe-sonata-p5e-xswidth-tufts.py (head_in 176, out
+200; PROBE_MAP "P5E.XS", no mup option needed: head_dim 8 = base).
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 

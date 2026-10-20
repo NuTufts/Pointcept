@@ -70,6 +70,7 @@ PROBE_MAP = [
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.L4", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.XS", "configs/lartpc/p05/linearprobe-sonata-p5e-xswidth-tufts.py", []),  # head_dim 8 = base: attention scale unchanged
     ("P5E.L6", "configs/lartpc/p05/linearprobe-sonata-p5e-lfixheads-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.L5", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",

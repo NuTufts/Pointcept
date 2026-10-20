@@ -7,9 +7,10 @@ swept at C/4). A wider model is parameterized so that, per parameter,
 
     m_in  = fan_in  / fan_in(base)      m_out = fan_out / fan_out(base)
 
-    hidden (m_in>1, m_out>1):  lr x 1/m_in,  init std x 1/sqrt(m_in)
-    output (m_in>1, m_out=1):  lr x 1/m_in,  init std x 1/m_in
-    input  (m_in=1, m_out>1):  unchanged
+    hidden (m_in!=1, m_out!=1):  lr x 1/m_in,  init std x 1/sqrt(m_in)
+    output (m_in!=1, m_out=1):   lr x 1/m_in,  init std x 1/m_in
+    input  (m_in=1, m_out!=1):   unchanged
+    (m < 1, a width narrower than the base, is handled by the same ratios)
     vectors (bias, LayerNorm, mask token, prototypes' norm): unchanged
 
 (Tensor Programs V, Table 3, Adam column, expressed relative to the SP base
@@ -87,11 +88,15 @@ def apply_relative_mup(model, base_shapes, base_std=0.02, rtol=1e-6):
         if module.bias is not None:
             seen.add(f"{name}.bias" if name else "bias")
             module.bias.mup_lr_mult = 1.0
-        if m_in > 1 + rtol and m_out > 1 + rtol:
+        # The rules are ratios, so they apply in both directions: a width
+        # NARROWER than the base (m < 1, e.g. XS from the S base) gets
+        # lr x 1/m_in > 1 and a wider init, exactly as muP prescribes.
+        in_diff, out_diff = abs(m_in - 1) > rtol, abs(m_out - 1) > rtol
+        if in_diff and out_diff:
             kind, lr_mult, std_mult = "hidden", 1.0 / m_in, 1.0 / math.sqrt(m_in)
-        elif m_in > 1 + rtol:
+        elif in_diff:
             kind, lr_mult, std_mult = "output", 1.0 / m_in, 1.0 / m_in
-        elif m_out > 1 + rtol:
+        elif out_diff:
             kind, lr_mult, std_mult = "input", 1.0, 1.0
         else:
             kind, lr_mult, std_mult = "unchanged", 1.0, 1.0

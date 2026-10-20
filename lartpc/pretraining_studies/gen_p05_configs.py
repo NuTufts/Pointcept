@@ -1017,6 +1017,14 @@ PROBE_RUNS["PROBE-p5e-smallwidth"] = (
      "P_ENC_HEADS": "(2, 4, 8, 16, 20)", "P_HEAD_IN": 352,
      "P_OUT_LINE": "400,  # 16+32+64+128+160 at up_cast_level=4 (S width)"},
 )
+PROBE_RUNS["PROBE-p5e-xswidth"] = (
+    "linearprobe-sonata-p5e-xswidth-tufts.py",
+    "Linear probe for P5E XS-width snapshots (enc (8,16,32,64,80)).",
+    {"AUG": "detsym", "SWAP": "(0, 1)",
+     "P_ENC_CHANNELS": "(8, 16, 32, 64, 80)",
+     "P_ENC_HEADS": "(1, 2, 4, 8, 10)", "P_HEAD_IN": 176,
+     "P_OUT_LINE": "200,  # 8+16+32+64+80 at up_cast_level=4 (XS width)"},
+)
 PROBE_RUNS["PROBE-p5e-midwidth"] = (
     "linearprobe-sonata-p5e-midwidth-tufts.py",
     "Linear probe for P5E M-width snapshots (enc (24,48,96,192,256)).",
@@ -1414,6 +1422,9 @@ P5B_RUNS["P5B.3-mix_larmatch-s0"] = (
 WIDTH_S = dict(
     ENC_CHANNELS="(16, 32, 64, 128, 160)", ENC_HEADS="(2, 4, 8, 16, 20)",
     HEAD_IN_LINE="352,  # up_cast_level=2: 64 + 128 + 160 (S width)")
+WIDTH_XS = dict(   # 0.5x S; head_dim 8 (flash_attn minimum); 2.43M backbone params
+    ENC_CHANNELS="(8, 16, 32, 64, 80)", ENC_HEADS="(1, 2, 4, 8, 10)",
+    HEAD_IN_LINE="176,  # up_cast_level=2: 32 + 64 + 80 (XS width)")
 WIDTH_M = dict(
     ENC_CHANNELS="(24, 48, 96, 192, 256)", ENC_HEADS="(3, 6, 12, 24, 32)",
     HEAD_IN_LINE="544,  # up_cast_level=2: 96 + 192 + 256 (M width)")
@@ -1651,6 +1662,21 @@ for tier in ("c36", "c12"):
                f"P5E L-width, relative muP (base_lr 0.0016) with the SP attention\n"
                f"scale (the L2a recipe), {tier_doc}.",
                **dict(MUP_REL_S_BASE, BACKBONE_EXTRA=""))
+
+# XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
+# S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
+# but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the
+# floor form and a pure power law differ most (0.11 in loss, vs 0.02 at an
+# intermediate L-XL point), pinning alpha ~3x tighter at ~14 h (0.6 s/iter
+# floor). Same relative-muP recipe as M4/L2 from the S base, transferred
+# base_lr 1.6e-3 (hidden/output layers get lr x 2 and a wider init since
+# m_in = 0.5; pointcept/utils/mup.py handles m < 1 since 2026-10-20),
+# asis labels like every tuned C/4 cell. A CHECK of the law's form, not a
+# fit point for the exponent by itself.
+_p5e("P5E.XS1-mc_lm_416k_c4_mup-s0", "pretrain-sonata-p5e-xs1-mc-lm-416k-c4-mup.py",
+     "P5E XS-width (0.5x S), full data, C/4, relative muP from the S base at\n"
+     "the transferred base_lr 1.6e-3: fourth point of the width fit.",
+     EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_XS, **MUP_REL_S_BASE)
 
 _p5e("P5E.L1-mc_lm_416k_c4-s0", "pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
      "P5E L-width (1x), full data, C/4 compute tier (9 epochs, own schedule).",
