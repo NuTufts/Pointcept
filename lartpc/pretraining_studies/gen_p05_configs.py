@@ -1595,6 +1595,63 @@ _p5e("P5E.L6-mc_lm_416k_c4_mup_fixheads-s0",
      "muP from the S base at the transferred base_lr 1.6e-3 (vs L2 / L2a).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_L_FIXHEADS, **MUP_REL_S_BASE)
 
+# -----------------------------------------------------------------------------
+# Compute tiers below C/4 (2026-10-20, PI). The L loss minimum is bracketed
+# at C/4 (L3 0.8e-3: 4.079, L2 1.6e-3: 4.043, L5 3.2e-3: 4.107 at epoch 8 vs
+# L2's 4.069; L2a == L2 on loss), so the relative-muP recipe holds across
+# S/M/L and the images-seen axis is built the cheap way: a 4-point S LR
+# sweep per tier, then M and L at the transferred rate, with a +-2x bracket
+# at L (and M) as the per-tier transfer check. Tiers are integer epoch
+# counts of the 416k list with their OWN OneCycle schedule (never snapshots
+# of a longer run): C/36 = 1 epoch = 415,680 images, C/12 = 3 epochs =
+# 1,247,040. The last snapshot anchor is the FINAL iteration, i.e. the
+# annealed model. (At C/4 the last anchor, 3.07M, sits at 82% of the
+# 9-epoch schedule; the annealed C/4 model is model/epoch_9.pth at 3.74M.)
+# label_version='precomplete' on every tier cell (PI 2026-10-20): the frozen
+# protocol, byte-identical to the Isambard-era inputs. Consequence: the C/4
+# tier of the fit needs precomplete reruns of M4 and the winning L recipe
+# (S9P already exists); every tuned C/4 cell so far ran on expanded labels.
+# Cell ids: P5E.<W><tier>.<lrtag> (S SP; M/L relative muP; L<tier>sp = the
+# L2a recipe, muP rates with the SP attention scale).
+ITERS_PER_EPOCH_416K = N_MC_TRAIN_FILES // BATCH_SIZE   # 8,660 at batch 48
+TIER_EPOCHS = {"c36": 1, "c12": 3}
+TIER_SNAPSHOT_ITERS = {
+    "c36": [img // BATCH_SIZE for img in [24_000 * 2 ** i for i in range(5)]]
+           + [ITERS_PER_EPOCH_416K],                       # 24k..384k + 415,680
+    "c12": [img // BATCH_SIZE for img in [24_000 * 2 ** i for i in range(6)]]
+           + [3 * ITERS_PER_EPOCH_416K],                   # 24k..768k + 1,247,040
+}
+PRECOMPLETE_LINES = SCALING_LM_EXTRA + '        label_version="precomplete",\n'
+TIER_LR_TAGS = ((0.8e-3, "lr8"), (1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, "lr64"))
+P5E_TIER_CELLS = []   # (cell id, run_id, config filename) for the launcher
+for tier in ("c36", "c12"):
+    ep, snaps = TIER_EPOCHS[tier], TIER_SNAPSHOT_ITERS[tier]
+    tier_doc = (f"compute tier C/{36 // ep} ({ep} epoch{'s' if ep > 1 else ''} of the\n"
+                f"416k list = {ep * N_MC_TRAIN_FILES:,} images, own schedule)")
+    def _tier_cell(cell, run_tail, fname, hdr, **kw):
+        run_id = f"{cell}-{run_tail}-s0"
+        _p5e(run_id, fname, hdr, EPOCH=ep, SNAPSHOT_ITERS=snaps,
+             EXTRA_DATASET_LINES=PRECOMPLETE_LINES, **kw)
+        P5E_TIER_CELLS.append((cell, run_id, fname))
+    for lr, lrtag in TIER_LR_TAGS:                 # S: SP, 4-point sweep
+        _tier_cell(f"P5E.S{tier}.{lrtag}", f"mc_lm_416k_{tier}_{lrtag}_pc",
+                   f"pretrain-sonata-p5e-s{tier}-{lrtag}-mc-lm-416k-pc.py",
+                   f"P5E S-width LR-sweep point (lr={lr}) at {tier_doc};\n"
+                   "label_version='precomplete'. Sets the tier's base rate for M/L.",
+                   BASE_LR=lr, **WIDTH_S)
+    for W, width in (("M", WIDTH_M), ("L", {})):   # M, L: muP, transferred rate +-2x
+        for lr, lrtag in TIER_LR_TAGS[:3]:
+            _tier_cell(f"P5E.{W}{tier}.{lrtag}", f"mc_lm_416k_{tier}_mup_{lrtag}_pc",
+                       f"pretrain-sonata-p5e-{W.lower()}{tier}-{lrtag}-mc-lm-416k-mup-pc.py",
+                       f"P5E {W}-width, relative muP from the S base at base_lr {lr},\n"
+                       f"{tier_doc}; label_version='precomplete'.",
+                       **width, **dict(MUP_REL_S_BASE, BASE_LR=lr))
+    _tier_cell(f"P5E.L{tier}sp.lr16", f"mc_lm_416k_{tier}_mup_spattn_lr16_pc",
+               f"pretrain-sonata-p5e-l{tier}sp-lr16-mc-lm-416k-mup-spattn-pc.py",
+               f"P5E L-width, relative muP (base_lr 0.0016) with the SP attention\n"
+               f"scale (the L2a recipe), {tier_doc}; label_version='precomplete'.",
+               **dict(MUP_REL_S_BASE, BACKBONE_EXTRA=""))
+
 _p5e("P5E.L1-mc_lm_416k_c4-s0", "pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
      "P5E L-width (1x), full data, C/4 compute tier (9 epochs, own schedule).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS)
@@ -1679,4 +1736,9 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "--tier-cells":
+        for cell, run_id, fname in P5E_TIER_CELLS:
+            print(f"{cell},{run_id},{fname}")
+        sys.exit(0)
     main()

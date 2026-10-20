@@ -41,8 +41,8 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.M6 | M | muP, base 3.2e-3 | 0.5626 final (best 0.5710) | 4.129 |
 | P5E.L3 | L | muP, base 0.8e-3 | 0.5771 final (best 0.5867) | 4.079 |
 | P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
-| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | queued 2026-10-19 (jobs 6055034-37): isolates the 1/d attention rule, the only muP rule that differs from SP at L | |
-| P5E.L5 | L | muP, base 3.2e-3 | queued 2026-10-19 (jobs 6055038-41): brackets L from above | |
+| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | running (jobs 6055034-37): isolates the 1/d attention rule; epoch-8 loss 4.068 vs L2 4.069 (rule has no loss effect; probe pending) | |
+| P5E.L5 | L | muP, base 3.2e-3 | running (jobs 6055038-41): epoch-8 loss 4.107 vs L2 4.069 -> L loss minimum bracketed, interior at 1.6e-3 | |
 | P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | queued 2026-10-19 (jobs 6055169-6055172, held until L2a or L5 ends): standard muP width scaling (d_head grows with width) vs L2/L2a | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
@@ -133,6 +133,39 @@ to the C/4 tier (different composition, un-annealed schedule).
 | S9 - S10 (1.6e-3 vs 3.2e-3) | +0.0067 | [+0.0045, +0.0088] | S optimum at 1.6e-3; S11 (6.4e-3) final 0.5335 / loss 4.288 closes the S sweep (per-event eval pending) |
 
 Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
+
+## Compute tiers C/36 and C/12 (configs prepared 2026-10-20, nothing launched yet)
+
+L loss bracket at C/4 from the epoch-8 train loss (L5 still running):
+L4 0.4e-3 4.182 / L3 0.8e-3 4.098 / L2 1.6e-3 4.069 / L2a 1.6e-3 SP-attn
+4.068 / L5 3.2e-3 4.107. The minimum is interior at the transferred 1.6e-3
+and the attention rule does not move the loss (L2a == L2 to 0.001), so the
+relative-muP recipe holds on the loss axis at S, M and L. PI 2026-10-20:
+build the images-seen axis as a 4-point S LR sweep per tier, then M and L
+at the transferred rate with a +-2x bracket as the per-tier check; start
+with the cheap tiers, full C last. Tiers = integer epoch counts with their
+own OneCycle schedule; last snapshot = the final iteration (annealed).
+All tier cells use `label_version="precomplete"` (frozen protocol, the
+Isambard-era bytes); the C/4 tier of the fit therefore needs precomplete
+reruns of M4 and the winning L recipe (S9P exists) -- every tuned C/4 cell
+so far ran on expanded labels (loss offset -0.06).
+
+| tier | epochs | images | snapshots (images) | cells (cell id = P5E.<W><tier>.<lrtag>) | wall per cell on 4xH200 |
+|---|---|---|---|---|---|
+| C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP); Mc36 lr8/lr16/lr32 (muP); Lc36 lr8/lr16/lr32 (muP); Lc36sp lr16 (muP rates, SP attention) | S,M ~2 h; L ~5 h |
+| C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32; Lc12 lr8/lr16/lr32; Lc12sp lr16 | S ~5 h; M ~6 h; L ~16 h |
+| C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9P (pc); M4, L2/L2a/L5/L6 on expanded labels -> M4P + L-winner-P reruns needed | S 15 h; M 18 h; L ~2 d |
+| C | 36 | 14,964,480 | existing anchors | not configured; S sweep first (2.5 d/cell), M ~3 d, L ~8 d | |
+
+Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
+Mc36/Lc36 at the Sc36 optimum (+-2x at L) -> Mc12/Lc12 at the Sc12 optimum.
+Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`
+(configs and run dirs from `gen_p05_configs.py --tier-cells`; held heads,
+add the cells to CHAINS in pacer.conf). Probe map: S via the generic S
+entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8; Lc36sp/Lc12sp without.
+Fit note: the C/4 column's probe point (3.07M) is mid-schedule; the
+annealed C/4 model is model/epoch_9.pth (3.74M) and should be probed for
+the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).
 
 ## Parameter counts (measured 2026-10-15, student branch)
 

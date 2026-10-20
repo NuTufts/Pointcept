@@ -74,6 +74,18 @@ PROBE_MAP = [
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.L5", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
+    # compute tiers C/36, C/12 (2026-10-20): S = SP (generic entry below);
+    # M/L = relative muP (mup_base_head_dim=8); L<tier>sp = SP attention scale.
+    ("P5E.Mc36", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.Mc12", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.Lc36sp", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
+    ("P5E.Lc12sp", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
+    ("P5E.Lc36", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.Lc12", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.S", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py", []),
     ("P5E.M", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py", []),
     ("P5E.L", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
