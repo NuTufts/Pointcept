@@ -1,6 +1,6 @@
 #!/bin/bash
 # Launch P5E compute-tier cells (C/36 = 1 epoch, C/12 = 3 epochs of the
-# 416k MC+LArMatch list; label_version=precomplete; see gen_p05_configs.py
+# 416k MC+LArMatch list; label_version asis like the C/4 cells; see gen_p05_configs.py
 # "Compute tiers below C/4", 2026-10-20) as FRESH 4xH200 runs submitted ON
 # HOLD, so the GPU pacer releases them in pacer.conf CHAINS order.
 #
@@ -59,5 +59,5 @@ for CELL in "${CELLS[@]}"; do
         CHAIN="${CHAIN:+$CHAIN -> }$JID"; DEP="--dependency=afterany:$JID"
     done
     [ "$DRY_RUN" = "1" ] || { echo "$CELL: $CHAIN (head on hold; pacer releases it)"; \
-        echo "$(basename "$RUNDIR"),$CONFIG,,${CHAIN%% *},held,$(date -Is),$RUNDIR,fresh compute-tier cell precomplete (links $CHAIN)" >> "$REPO/exp/registry_tufts.csv"; }
+        echo "$(basename "$RUNDIR"),$CONFIG,,${CHAIN%% *},held,$(date -Is),$RUNDIR,fresh compute-tier cell (links $CHAIN)" >> "$REPO/exp/registry_tufts.csv"; }
 done

@@ -314,13 +314,13 @@ epoch 8: loss L3 4.098 / L2 4.069 / L2a 4.068 / L5 4.107 -> L loss minimum
 interior at 1.6e-3, attention rule irrelevant for loss; muP recipe taken as
 valid. 22 configs generated (gen_p05_configs.py "Compute tiers below C/4"):
 C/36 (1 epoch) and C/12 (3 epochs), each: S lr8/16/32/64 (SP), M and L
-lr8/16/32 (muP), L<tier>sp lr16 (L2a recipe); all label_version=precomplete
-(PI). Launcher `launch_p5e_tier_cells.sh` (held heads; add cells to CHAINS
+lr8/16/32 (muP), L<tier>sp lr16 (L2a recipe); label_version asis (PI,
+revised from precomplete the same day: same inputs as every tuned C/4
+cell, so the fit spans one data version with no reruns). Launcher `launch_p5e_tier_cells.sh` (held heads; add cells to CHAINS
 in pacer.conf before the pacer will release them); PROBE_MAP entries added.
 Plan: Sc36 sweep -> Sc12 sweep -> M/L at each tier's S optimum (+-2x at L)
 -> full C. L6 head released 2026-10-19 12:08 but still PD (Priority): no
-H200 node with 4 free GPUs (other users on pax008). Consequence of
-precomplete: C/4 tier needs M4P and the L-winner rerun on precomplete.
+H200 node with 4 free GPUs (other users on pax008).
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 

@@ -145,16 +145,17 @@ build the images-seen axis as a 4-point S LR sweep per tier, then M and L
 at the transferred rate with a +-2x bracket as the per-tier check; start
 with the cheap tiers, full C last. Tiers = integer epoch counts with their
 own OneCycle schedule; last snapshot = the final iteration (annealed).
-All tier cells use `label_version="precomplete"` (frozen protocol, the
-Isambard-era bytes); the C/4 tier of the fit therefore needs precomplete
-reruns of M4 and the winning L recipe (S9P exists) -- every tuned C/4 cell
-so far ran on expanded labels (loss offset -0.06).
+All tier cells use the loader's default `asis` labels (the shared tree as
+of 2026-08-21, ~52% of files label-completed) -- the SAME inputs as every
+tuned C/4 cell (S sweep, M4-M6, L2-L6), so the fit spans one data version
+with no reruns (PI 2026-10-20, revised from precomplete the same day).
+precomplete stays confined to S9P as the data-version check.
 
 | tier | epochs | images | snapshots (images) | cells (cell id = P5E.<W><tier>.<lrtag>) | wall per cell on 4xH200 |
 |---|---|---|---|---|---|
 | C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP); Mc36 lr8/lr16/lr32 (muP); Lc36 lr8/lr16/lr32 (muP); Lc36sp lr16 (muP rates, SP attention) | S,M ~2 h; L ~5 h |
 | C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32; Lc12 lr8/lr16/lr32; Lc12sp lr16 | S ~5 h; M ~6 h; L ~16 h |
-| C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9P (pc); M4, L2/L2a/L5/L6 on expanded labels -> M4P + L-winner-P reruns needed | S 15 h; M 18 h; L ~2 d |
+| C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9, M4, L2/L2a/L5/L6 (asis) -- usable as is; S9P = data-version check | S 15 h; M 18 h; L ~2 d |
 | C | 36 | 14,964,480 | existing anchors | not configured; S sweep first (2.5 d/cell), M ~3 d, L ~8 d | |
 
 Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
