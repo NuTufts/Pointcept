@@ -42,7 +42,14 @@ per event (6,533 events in 3.3 h), so the full sample is ~95 GPU-hours: on
 Assets layout (see `docs/reference/Running_Inference_Offsite.md`):
 `kpv2_assets/{sonata,exp,lartpc/flashmatch/data}/...` (deghoster, slicer,
 segmenter, keypoint checkpoints, PhotonLib cache), `oldrepo_assets/sonata/...`
-(Sonata pretrain, loaded into the backbones at model build), `pointcept_cuml.sif`.
+(Sonata pretrain, loaded into the backbones at model build), `pointcept_cuml.sif`,
+and `pysbn/{pysbn-detinfo,pysbn-flashmodel}/src` (the packages that
+`lartpc/detinfo` and `lartpc/flashmatch/model` wrap since M4 of
+`docs/Standalone_Packages_Plan.md`; `pysbn/VERSIONS.txt` records their commits).
+`pol_exec` sources `scripts/pysbn_env.sh`, which puts `$PYSBN_SRC_ROOT/*/src`
+(default `$POL_ASSETS/pysbn`) on PYTHONPATH; the MicroBooNE chain reads no
+detinfo data files. To (re)stage: `stage_inference_assets.sh` at Tufts writes
+`pysbn/`, or clone the two repos on Polaris and set `PYSBN_SRC_ROOT` to their parent.
 
 ## 3. What to read in the repo (in this order)
 
@@ -123,8 +130,10 @@ generous. Budget for this campaign: ~25-30 node-hours GPU pass, ~10 tail, <1 tes
 ### 4.1 Once: pull, configure, check (login node, no job)
 
     cd /eagle/neutrinoGPU/twongj01/larformer_pointcept && git pull
+    ls $POL_ASSETS/pysbn/pysbn-flashmodel/src   # pysbn packages staged? else: git clone the two
+                                                # NuTufts/pysbn-* repos and export PYSBN_SRC_ROOT=<their parent>
     $EDITOR lartpc/polaris/polaris_env.sh      # the POL_* defaults at the top; edit only if a path differs
-    source lartpc/polaris/polaris_env.sh && pol_check_env   # every asset, 12 images, apptainer -> PASS
+    source lartpc/polaris/polaris_env.sh && pol_check_env   # every asset, pysbn sources, 12 images, apptainer -> PASS
 
 ### 4.2 Test job (debug queue, 1 node, <= 45 min, `-A neutrinoGPU::debug`)
 

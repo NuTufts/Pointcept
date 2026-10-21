@@ -90,6 +90,7 @@ UBDL_DIR=${UBDL_DIR:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/ubdl}
 cd "${UBDL_DIR}"
 source setenv_pointcept_container.sh
 export PYTHONPATH=${POINTCEPT_DIR}:${PYTHONPATH}
+source "${POINTCEPT_DIR}/scripts/pysbn_env.sh"
 cd "${WORKDIR_PATH}"
 
 # Re-prefix the standalone Stage-3 checkpoint to particle_segmenter.* (cached).

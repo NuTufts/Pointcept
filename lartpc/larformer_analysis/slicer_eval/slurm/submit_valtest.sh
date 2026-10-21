@@ -115,7 +115,7 @@ module load apptainer # use this for production cluster
 
 # In-container per-task command.
 INNER_CMD="\
-cd ${WORKDIR} && \
+cd ${WORKDIR} && source scripts/pysbn_env.sh && \
 python lartpc/larformer_analysis/slicer_eval/slurm/run_valtest_per_fileno.py \
     --tag ${TAG} \
     --rerun-lines-file ${RERUN_LINES_FILE} \

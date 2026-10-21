@@ -45,6 +45,9 @@ export POL_EXPECT_WINDOW=${POL_EXPECT_WINDOW:-2.8,5.0}
 export POL_REPO=$(pol_canon "${POL_REPO:-$POL_EAGLE/larformer_pointcept}")
 export POL_ASSETS=$(pol_canon "${POL_ASSETS:-$POL_EAGLE/polaris_assets}")
 export POL_SIF=$(pol_canon "${POL_SIF:-$POL_ASSETS/pointcept_cuml.sif}")
+# pysbn-detinfo / pysbn-flashmodel source trees (stage_inference_assets.sh ships them under
+# <assets>/pysbn; scripts/pysbn_env.sh in the repo puts $PYSBN_SRC_ROOT/*/src on PYTHONPATH)
+export PYSBN_SRC_ROOT=$(pol_canon "${PYSBN_SRC_ROOT:-$POL_ASSETS/pysbn}")
 # the 12 bnb5e19_merged_sp_NNN.sqfs images (note the squashfs/ leaf)
 export POL_IMGDIR=$(pol_canon "${POL_IMGDIR:-$POL_EAGLE/data/uboone/mcc9_v28_wctagger_bnb5e19/squashfs}")
 # all outputs of this campaign (lists, logs, tests, keypoint2_streams, tail)
@@ -200,7 +203,7 @@ pol_exec() {
   [ -n "$POL_LOCAL_OUT" ] && [ -d "$POL_LOCAL_ROOT" ] && lb="--bind $POL_LOCAL_ROOT:$POL_LOCAL_ROOT"
   # shellcheck disable=SC2046
   apptainer exec $nv $POL_APPTAINER_FLAGS $lb $(pol_eagle_bind) $(pol_mount_args) "$POL_SIF" \
-    bash -c "cd '$POL_REPO' && export PYTHONPATH='$POL_REPO' && $cmd"
+    bash -c "cd '$POL_REPO' && export PYTHONPATH='$POL_REPO' && source scripts/pysbn_env.sh && $cmd"
 }
 
 # pol_check_env: assert every asset this campaign needs exists; print them.
@@ -216,7 +219,9 @@ pol_check_env() {
            "$LARFORMER_BATTERY_SLICER_CKPT" "$LARFORMER_KP_PARTICLE_CKPT" \
            "$LARFORMER_KP_KEYPOINT_CKPT" "$LARFORMER_SONATA_PRETRAIN" \
            "$LARFORMER_KPV2_ROOT/sonata/lora_deghost_v6noghosts_lantern/model/epoch_25.pth" \
-           "$POL_PHOTONLIB"; do
+           "$POL_PHOTONLIB" "$POL_REPO/scripts/pysbn_env.sh" \
+           "$PYSBN_SRC_ROOT/pysbn-detinfo/src/pysbn_detinfo/__init__.py" \
+           "$PYSBN_SRC_ROOT/pysbn-flashmodel/src/pysbn_flashmodel/__init__.py"; do
     if [ -f "$f" ]; then echo "    ok  $f"; else echo "    MISSING $f"; rc=1; fi
   done
   if [ "$POL_NEED_TAIL" = 1 ]; then

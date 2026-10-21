@@ -156,7 +156,7 @@ if [ "${SKIP_INFERENCE}" = "true" ]; then
 fi
 
 INNER_CMD="\
-cd ${WORKDIR} && \
+cd ${WORKDIR} && source scripts/pysbn_env.sh && \
 python lartpc/larformer_analysis/particle_eval/slurm/run_valtest_per_task.py \
     --tag ${TAG} \
     --model-config ${MODEL_CONFIG} \

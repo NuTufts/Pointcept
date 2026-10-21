@@ -20,7 +20,7 @@ TASK=${SLURM_ARRAY_TASK_ID:-0}
 mkdir -p "${K}/logs/flashmodel_calib"
 
 LIST=$(apptainer exec --bind /cluster:/cluster "$C" bash -c "
-  cd $K && export PYTHONPATH=$K && python3 -c \"
+  cd $K && export PYTHONPATH=$K && source scripts/pysbn_env.sh && python3 -c \"
 from lartpc.larformer_analysis.flashmodel_calib.gammacal import samples
 print(samples.get('${SAMPLE}')['kp2_nu_list'])\"")
 NLINES=$(grep -c . "${LIST}")
@@ -30,7 +30,7 @@ START=$(( TASK * PER ))
 echo ">>> ${SAMPLE} shard ${TASK}/${NSHARDS}: start=${START} n=${PER} of ${NLINES}"
 
 apptainer exec --bind /cluster:/cluster "$C" bash -c "
-  cd $K && export PYTHONPATH=$K && \
+  cd $K && export PYTHONPATH=$K && source scripts/pysbn_env.sh && \
   python3 lartpc/larformer_analysis/flashmodel_calib/scripts/build_records.py \
     --sample ${SAMPLE} --start ${START} --n ${PER} --min-len ${MIN_LEN} ${EXTRA}"
 echo "DONE ${SAMPLE} shard ${TASK}"

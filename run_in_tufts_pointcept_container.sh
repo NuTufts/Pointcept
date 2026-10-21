@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Run any command inside the pointcept_sandbox singularity container, with:
+# Run any command inside the pointcept singularity container, with:
 #   - NVIDIA GPU access (--nv)
-#   - the current working directory bound in (default)
-#   - `src/` on PYTHONPATH (so `import condldm` works without pip install)
+#   - /cluster bound in
+#   - this repo, pysbn-detinfo and pysbn-flashmodel on PYTHONPATH (scripts/pysbn_env.sh),
+#     and PYSBN_DETINFO_PATH set to the detector-constants cache
 #
 # Usage:
-#   ./run_in_container.sh python scripts/train_autoencoder.py --config configs/autoencoder_protons64.yaml
-#   ./run_in_container.sh pytest tests/ -q
+#   ./run_in_tufts_pointcept_container.sh python tools/train.py --config-file configs/... 
+#   ./run_in_tufts_pointcept_container.sh python lartpc/flashmatch/model/tests/test_uboone_regression.py
 #
 # The container path can be overridden by setting the CONDLDM_CONTAINER env var.
 # This script uses `SINGULARITYENV_*` env forwarding (compatible with Singularity 3.5+).
@@ -29,8 +30,12 @@ fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Forward PYTHONPATH and CONDLDM_CACHE into the container via SINGULARITYENV_* prefix.
-export APPTAINERENV_PYTHONPATH="${REPO_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
+# Forward PYTHONPATH, PYSBN_DETINFO_PATH and CONDLDM_CACHE into the container via the
+# APPTAINERENV_* prefix. pysbn_env.sh prepends the two package source trees to PYTHONPATH.
+# shellcheck disable=SC1091
+source "${REPO_ROOT}/scripts/pysbn_env.sh"
+export APPTAINERENV_PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+export APPTAINERENV_PYSBN_DETINFO_PATH="${PYSBN_DETINFO_PATH}"
 export APPTAINERENV_CONDLDM_CACHE="${CONDLDM_CACHE:-${HOME}/.cache/condldm}"
 
 # Bind-mount common data locations into the container.

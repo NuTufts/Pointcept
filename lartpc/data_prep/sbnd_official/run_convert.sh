@@ -23,5 +23,6 @@ apptainer exec -B /cluster:/cluster "$CONTAINER" bash -c "
   source $HERE/test/setenv_larcv2.sh > /dev/null
   source $LARCV2_DIR/configure.sh -q
   cd $REPO
+  source scripts/pysbn_env.sh
   python3 lartpc/data_prep/sbnd_official/convert_larcv2_to_larformer_h5.py -i ${FILES[*]} -o $(readlink -f "$OUT") ${EXTRA[*]}
 " 2>&1 | grep -v "NORMAL\|UserWarning\|_warn("
