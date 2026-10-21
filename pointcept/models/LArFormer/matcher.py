@@ -120,6 +120,18 @@ class HungarianMatcher(nn.Module):
             return (np.array([], dtype=np.int64),
                     np.array([], dtype=np.int64))
 
+        # Fail in Python, not with a CUDA device-side assert (which poisons the
+        # context and reports at an unrelated later kernel): GT class ids must
+        # index this model's class axis. Typical violation: particle GT
+        # (origin_type 0..6) handed to the 3-class slicer.
+        C = int(class_logits.shape[1])
+        g_min, g_max = int(gt_classes.min().item()), int(gt_classes.max().item())
+        if g_min < 0 or g_max >= C:
+            raise ValueError(
+                f"HungarianMatcher: gt class ids span [{g_min}, {g_max}] but the "
+                f"model has {C} classes (incl. no_object). The GT taxonomy does not "
+                f"match this model (e.g. particle GT fed to the slicer); strip "
+                f"gt_instances_per_event for this stage or fix gt_source.")
         probs = class_logits.softmax(dim=-1)
         cls_cost = -probs[:, gt_classes]                           # (Q, K)
 

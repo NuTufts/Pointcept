@@ -53,3 +53,37 @@ differences remain (other kernels), as the reference doc already states.
 - The pin relies on spconv internals (`ops.SPCONV_CPP_GEMM`, `get_all_available`); after
   any spconv upgrade run `submit_kernel_probe.sh` once.
 - Not merged or pushed. Scratch: `m4_scratch/determinism/{out,logs}`, worktree `m4_scratch/det_fix`.
+
+## Addendum: the "GT matcher CUDA assert" (same day, same branch)
+
+**Symptom.** `run_larformer_stage3_inference.py --input-mode full-cascade` died on run-1 BNB
+overlay entries 1/3/4 with `CUDA error: device-side assert triggered` (index out of bounds)
+reported at `matcher.py _pairwise_bce_cost`, with or without `--no-gt`; entries 0/2/5 ran.
+A `CUDA_LAUNCH_BLOCKING=1` rerun attributes it to `cls_cost = -probs[:, gt_classes]`.
+
+**Cause.** The cascade config's test split has `gt_source="particle"` (8-class particle
+taxonomy, instance `origin_type` 0..6). `CascadedSlicer` hands the deghosted batch, GT
+included, to the slicer, a 3-class model (nu / cosmic / no_object); in eval mode the slicer
+runs its loss/matcher whenever `gt_instances_per_event` is present, and the matcher gathers
+`(Q, 3)` class probabilities at class ids up to 5. Events with K=0 instances skip the matcher
+(entries 0/2/5 have no particle instances), events with K>=1 assert. `--no-gt` only skipped
+*forcing* `gt_source="particle"`; the config already had it, so GT still flowed in. The
+keypoint2 script had worked around the same assert ("event-specific") by stripping GT.
+
+**Fix (commit 2 on `nutufts_lartpc_spconv_determinism`).**
+- stage-3 script: the slicer sees GT only when it is slice GT (`gt_source` slice/deghost);
+  with particle GT the slicer input is stripped of `gt_instances_per_event`/`n_gt_instances`
+  and the GT is re-attached to the deghosted batch for Stage-3 matching by replaying the
+  deghoster keep (`P(real) > tau` from the slicer output; survivor counts checked).
+  `--no-gt` now sets `gt_source="deghost"` (no instances) so it really disables GT.
+- `HungarianMatcher.forward`: raises `ValueError` naming the class-range mismatch instead of
+  a CUDA assert (which poisons the context and surfaces at an unrelated kernel).
+
+**Validation (L40S pax064, pinned).** All six events complete; entries 1/3/4 now report
+Stage-3 matching (8/8 IoU 0.83, 3/3 IoU 0.92, 4/4 IoU 0.86); `--no-gt` runs with matched=0/0.
+Entries 0/2/5 are **bit-identical** to the pre-fix pinned run (3/3 files), so events without
+particle instances are untouched.
+
+**Observation, not fixed.** Entries 0/2/5 of a BNB overlay file carry zero particle GT
+instances. Worth a look at the particle-GT builder / the events (out-of-fiducial or no
+visible final state?) if Stage-3 efficiency is ever computed on this sample.

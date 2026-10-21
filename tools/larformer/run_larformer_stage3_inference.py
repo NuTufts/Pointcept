@@ -86,7 +86,8 @@ from pointcept.models.LArFormer.cascade_particle_filter import (  # noqa: E402
     slicer_predictions_empty,
     _prob_to_logit,
 )
-from pointcept.models.LArFormer.cascade_filter import drop_empty_events  # noqa: E402
+from pointcept.models.LArFormer.cascade_filter import (  # noqa: E402
+    drop_empty_events, filter_batch_by_keep_mask)
 
 
 # Flash-recovery imports (optional path; only used when --flash-recover-k > 0).
@@ -466,13 +467,22 @@ def run_full_cascade_mode(args):
 
     # Force gt_source="particle" — the full-cascade inference is
     # diagnostic, so we want particle-level GT to land in eval_loss
-    # when the dataset emits it.
+    # when the dataset emits it. --no-gt: gt_source="deghost" emits NO
+    # instances (the config's own gt_source may be "particle", so merely not
+    # forcing it is not enough to turn GT off).
     ds_cfg = dict(cfg.data[args.split])
     if args.input_list is not None:
         ds_cfg["data_list_file"] = os.path.abspath(args.input_list)
     ds_cfg["max_spacepoints"] = None
-    if not args.no_gt:
-        ds_cfg["gt_source"] = "particle"
+    ds_cfg["gt_source"] = "deghost" if args.no_gt else "particle"
+    # The slicer is a 3-class (nu / cosmic / no_object) model whose eval-with-GT
+    # matcher indexes class logits by the instances' origin_type. Only slice GT
+    # (gt_source="slice", origin_type in {0,1}) fits it; particle GT
+    # (origin_type 0..6) makes `probs[:, gt_classes]` index past the 3 columns
+    # -> CUDA device-side assert on every event with >= 1 instance. So the
+    # slicer only sees GT when it is slice GT; particle GT is kept for Stage 3.
+    slicer_sees_gt = ds_cfg["gt_source"] in ("slice", "deghost")
+    _GT_KEYS = ("gt_instances_per_event", "n_gt_instances")
     dataset = build_dataset(ds_cfg)
     n_events = len(dataset)
     if args.max_events is not None:
@@ -564,9 +574,11 @@ def run_full_cascade_mode(args):
         # ---- Stage 1+2 forward (WITH gt for matching diagnostics) ----
         # Per-event OOM guard: a single large/busy event must not crash the whole
         # run (esp. on 16 GB P100s). Skip the event, free cache, continue.
+        slicer_in = (batched if slicer_sees_gt
+                     else {k: v for k, v in batched.items() if k not in _GT_KEYS})
         try:
             with torch.no_grad():
-                slicer_out = cascaded_slicer(batched)
+                slicer_out = cascaded_slicer(slicer_in)
         except RuntimeError as ex:
             if "out of memory" not in str(ex).lower():
                 raise
@@ -603,6 +615,21 @@ def run_full_cascade_mode(args):
         # ---- Stage 2 → Stage 3 boundary ----
         slicer_predictions = slicer_out.get("predictions", [])
         filtered_batch = slicer_out.get("filtered_batch", None)
+        if (filtered_batch is not None and not slicer_sees_gt
+                and "gt_instances_per_event" in batched):
+            # Re-attach the (particle) GT the slicer did not see, for Stage-3
+            # matching: replay the deghoster keep cut on the full batch. Same
+            # P(real) > tau rule the CascadedSlicer applied, so the survivor set
+            # is identical; verified by the per-event count below.
+            keep_dh = slicer_out["deghost_p_real"] > float(slicer_out["deghost_tau"])
+            fb_gt = filter_batch_by_keep_mask(batched, keep_dh)
+            if torch.equal(fb_gt["n_spacepoints"].cpu(),
+                           filtered_batch["n_spacepoints"].cpu()):
+                filtered_batch = fb_gt
+            else:
+                print(f"[{ev_idx+1:4d}/{n_events}] {in_name:50s}  WARNING: could not "
+                      f"re-attach GT after deghost (survivor counts differ); Stage-3 "
+                      f"matching skipped for this event")
         if filtered_batch is None or slicer_predictions_empty(slicer_predictions):
             n_dropped_stage3 += 1
             slicer_event_data["stage3_meta/event_dropped"] = int(True)
@@ -870,11 +897,12 @@ def main():
                     help="Recompute and re-write events whose output "
                          "file already exists.")
     ap.add_argument("--no-gt", action="store_true",
-                    help="(full-cascade mode) Don't request "
-                         "gt_source='particle' — for real data where "
-                         "no GT is available. The slicer eval-with-GT "
-                         "and Stage-3 matching are skipped; only "
-                         "predictions are written.")
+                    help="(full-cascade mode) Run without GT (dataset "
+                         "gt_source='deghost', which emits no instances) "
+                         "— for real data. The slicer eval-with-GT and "
+                         "Stage-3 matching are skipped; only predictions "
+                         "are written. Without it, particle GT goes to "
+                         "Stage 3 only (the 3-class slicer never sees it).")
     ap.add_argument("--deghost-threshold-val", type=float, default=None,
                     help="(full-cascade) Override the Stage-1 deghoster keep "
                          "threshold τ (keep SPs with P(real)>τ). Config default "

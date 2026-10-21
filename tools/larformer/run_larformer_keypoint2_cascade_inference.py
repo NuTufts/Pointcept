@@ -356,7 +356,10 @@ def _compute_slice_ids(sl_out, batch, nu_class_id, mask_prob_threshold,
 def _slicer_input(batch):
     """Batch minus gt_instances, matching what CascadedParticleSegmenter feeds the
     slicer -- so our SEPARATE slicer calls don't trigger the slicer's eval GT
-    matcher (which can hit an event-specific CUDA device-side assert)."""
+    matcher. (The "event-specific" CUDA device-side assert that motivated this is
+    particle GT -- origin_type 0..6 -- indexing the 3-class slicer's class axis in
+    HungarianMatcher; it fires on every event with >= 1 particle instance. The
+    matcher now raises a ValueError instead; see devlog 2026-10-21.)"""
     return {k: v for k, v in batch.items()
             if k not in ("gt_instances_per_event", "n_gt_instances")}
 
