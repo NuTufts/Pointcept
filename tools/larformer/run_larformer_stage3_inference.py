@@ -83,6 +83,7 @@ from pointcept.models.LArFormer.inference import (   # noqa: E402
 from pointcept.models.LArFormer.cascade_particle_filter import (  # noqa: E402
     build_nu_keep_mask,
     filter_batch_for_particle_segmenter,
+    nu_mask_prob_max,
     slicer_predictions_empty,
     _prob_to_logit,
 )
@@ -308,6 +309,7 @@ def _unpack_ps_sample(ps_batch: dict) -> dict:
         "hasmatch":   _take("hasmatch",   np.zeros(0, dtype=np.int64)),
         "ssnet_label": _take("ssnet_label", np.zeros(0, dtype=np.int64)),
         "slice_id":   _take("slice_id",   np.zeros(0, dtype=np.int64)),
+        "stage2_nu_mask_prob": _take("stage2_nu_mask_prob", np.zeros(0, dtype=np.float32)),
         "n_spacepoints": n_sp,
     }
     # gt_instances for the post-Stage-2 batch
@@ -537,10 +539,19 @@ def run_full_cascade_mode(args):
     mask_prob_threshold = float(inner.mask_prob_threshold)
     spacepoint_level = str(inner.spacepoint_level)
     recenter = bool(inner.recenter_to_slice_centroid)
+    # Cross-GPU reproducibility knobs: CLI overrides the model config, which
+    # defaults to the historical behaviour (exact centroid, hard τ_loose cut).
+    def _pick(cli, attr):
+        return float(cli) if cli is not None else float(getattr(inner, attr, 0.0))
+    recenter_snap_cm = _pick(args.stage3_recenter_snap_cm, "recenter_snap_cm")
+    nu_keep_band = _pick(args.stage3_nu_keep_band, "nu_keep_hysteresis_band")
+    nu_keep_radius_cm = _pick(args.stage3_nu_keep_radius_cm, "nu_keep_hysteresis_radius_cm")
     print(f"[infer] slicer no_object={slicer_no_object}  "
           f"ps no_object={ps_no_object}  "
           f"nu_class_id={nu_class_id}  "
           f"τ_loose={mask_prob_threshold}  recenter={recenter}  "
+          f"recenter_snap_cm={recenter_snap_cm}  "
+          f"nu_keep_hysteresis=(band {nu_keep_band}, radius {nu_keep_radius_cm} cm)  "
           f"dedup_iou_threshold={args.dedup_iou_threshold}")
 
     os.makedirs(args.output_dir, exist_ok=True)
@@ -639,14 +650,30 @@ def run_full_cascade_mode(args):
             write_event_h5(out_path, slicer_event_data)
             continue
 
-        keep = build_nu_keep_mask(
+        keep, keep_core = build_nu_keep_mask(
             slicer_predictions=slicer_predictions,
             n_sp_per_event=filtered_batch["n_spacepoints"],
             nu_class_id=nu_class_id,
             mask_prob_threshold=mask_prob_threshold,
             spacepoint_level=spacepoint_level,
             device=args.device,
+            hysteresis_band=nu_keep_band,
+            hysteresis_radius_norm=nu_keep_radius_cm / coord_scale,
+            coord_norm=filtered_batch.get("coord_norm"),
+            return_core=True,
         )
+        # Record the thresholded quantity (max nu-query mask prob per SP) so the
+        # margin to τ_loose is readable from the output (stage3/stage2_nu_mask_prob,
+        # previously all zeros in full-cascade mode). Per-SP tensors ride along
+        # through filter_batch_for_particle_segmenter.
+        filtered_batch = dict(filtered_batch)
+        if nu_keep_band > 0.0:
+            # recenter on the confident core only; band SPs (the knife edge)
+            # then cannot move the centroid
+            filtered_batch["stage3_centroid_mask"] = keep_core
+        filtered_batch["stage2_nu_mask_prob"] = nu_mask_prob_max(
+            slicer_predictions, filtered_batch["n_spacepoints"], nu_class_id,
+            spacepoint_level=spacepoint_level, device=args.device)
         # Expanded segmenter flow: also segment the top-K flash-matched slices
         # (union into the keep mask). By default ONLY rescues would-be-dropped
         # events (empty nu-keep) so it can't contaminate already-segmented ones;
@@ -685,6 +712,7 @@ def run_full_cascade_mode(args):
             keep_mask=keep,
             recenter=recenter,
             drop_empty_instances=True,
+            recenter_snap_norm=recenter_snap_cm / coord_scale,
         )
         if int((ps_batch["n_spacepoints"] == 0).any().item()):
             ps_batch = drop_empty_events(ps_batch)
@@ -726,6 +754,9 @@ def run_full_cascade_mode(args):
         # ---- Merge slicer + stage3 halves and write ----
         merged = dict(slicer_event_data)
         merged.update(stage3_event_data)
+        merged["stage3_meta/recenter_snap_cm"] = float(recenter_snap_cm)
+        merged["stage3_meta/nu_keep_hysteresis_band"] = float(nu_keep_band)
+        merged["stage3_meta/nu_keep_hysteresis_radius_cm"] = float(nu_keep_radius_cm)
         write_event_h5(out_path, merged)
 
         n_gt = merged.get("stage3_meta/n_gt_instances", 0)
@@ -917,6 +948,23 @@ def main():
                          "output on a given GPU/driver/lib stack. Costs ~1.3-2x "
                          "latency on Ampere (TF32 off). Without it the per-SP "
                          "argmax jitters run-to-run (~9% event-level label flips).")
+    ap.add_argument("--stage3-recenter-snap-cm", type=float, default=None,
+                    help="(full-cascade) Round the Stage-3 recentering centroid "
+                         "to a multiple of this pitch (cm) so the voxel partition "
+                         "does not move when the kept set differs by a few SPs "
+                         "(cross-GPU reproducibility). Use the coarsest Stage-3 "
+                         "voxel size (8). Default: model config "
+                         "(recenter_snap_cm, historically 0 = exact centroid).")
+    ap.add_argument("--stage3-nu-keep-band", type=float, default=None,
+                    help="(full-cascade) Hysteresis half-width around τ_loose: SPs "
+                         "with nu mask prob in (τ-band, τ+band] are kept only if "
+                         "within --stage3-nu-keep-radius-cm of an SP above τ+band. "
+                         "0.05 covers the measured cross-GPU jitter of the slicer "
+                         "mask probs (<= 2.5e-2). Default: model config (0 = hard cut).")
+    ap.add_argument("--stage3-nu-keep-radius-cm", type=float, default=None,
+                    help="(full-cascade) Neighbour radius (cm) for the hysteresis "
+                         "band; both band and radius must be > 0 to enable it. "
+                         "Default: model config (0).")
     args = ap.parse_args()
 
     if args.deterministic:

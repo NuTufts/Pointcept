@@ -105,6 +105,22 @@ class CascadedParticleSegmenter(nn.Module):
         recenter_to_slice_centroid: subtract per-event nu-SP centroid from
                                     coord_norm before Stage 3 (§1f).
                                     Default True.
+        recenter_snap_cm:          > 0 rounds that centroid to a multiple of
+                                    this pitch (cm) so the Stage-3 voxel
+                                    partition does not depend on the exact
+                                    kept set (GPU-to-GPU reproducibility; use
+                                    the coarsest Stage-3 voxel size, e.g. 8).
+                                    Default 0 = exact centroid.
+        nu_keep_hysteresis_band /
+        nu_keep_hysteresis_radius_cm: hysteresis for the τ_loose cut: SPs
+                                    within ±band of τ_loose are kept only if
+                                    within radius_cm of an SP above
+                                    τ_loose + band (see
+                                    cascade_particle_filter.build_nu_keep_mask).
+                                    Default 0 / 0 = plain hard cut.
+        coord_scale:               the dataset's coord_scale (cm per
+                                    coord_norm unit); only used to convert
+                                    the two cm parameters above.
         report_keep_frac:          forward `cascaded_slicer`'s τ /
                                     keep_frac AND a Stage-3 nu_keep_frac
                                     scalar in the loss dict for monitoring.
@@ -123,6 +139,10 @@ class CascadedParticleSegmenter(nn.Module):
         recenter_to_slice_centroid: bool = True,
         report_keep_frac: bool = True,
         expose_filtered_batch: bool = False,
+        recenter_snap_cm: float = 0.0,
+        nu_keep_hysteresis_band: float = 0.0,
+        nu_keep_hysteresis_radius_cm: float = 0.0,
+        coord_scale: float = 179.55,
     ):
         super().__init__()
         self.cascaded_slicer = build_model(cascaded_slicer)
@@ -140,6 +160,10 @@ class CascadedParticleSegmenter(nn.Module):
         self.mask_prob_threshold = float(mask_prob_threshold)
         self.spacepoint_level = str(spacepoint_level)
         self.recenter_to_slice_centroid = bool(recenter_to_slice_centroid)
+        self.recenter_snap_cm = float(recenter_snap_cm)
+        self.nu_keep_hysteresis_band = float(nu_keep_hysteresis_band)
+        self.nu_keep_hysteresis_radius_cm = float(nu_keep_hysteresis_radius_cm)
+        self.coord_scale = float(coord_scale)
         self.report_keep_frac = bool(report_keep_frac)
         # When set, the eval return also carries the recentered nu-slice batch
         # (`ps_batch`) so a downstream model (e.g. CascadedKeypoint) can run its
@@ -323,14 +347,22 @@ class CascadedParticleSegmenter(nn.Module):
                 mask_prob_threshold=self.mask_prob_threshold,
                 spacepoint_level=self.spacepoint_level, device=device)
         else:
-            keep = build_nu_keep_mask(
+            keep, core = build_nu_keep_mask(
                 slicer_predictions=slicer_predictions,
                 n_sp_per_event=filtered_batch["n_spacepoints"],
                 nu_class_id=self.nu_class_id,
                 mask_prob_threshold=self.mask_prob_threshold,
                 spacepoint_level=self.spacepoint_level,
                 device=device,
+                hysteresis_band=self.nu_keep_hysteresis_band,
+                hysteresis_radius_norm=self.nu_keep_hysteresis_radius_cm / self.coord_scale,
+                coord_norm=filtered_batch.get("coord_norm"),
+                return_core=True,
             )
+            if self.nu_keep_hysteresis_band > 0.0:
+                # recenter on the confident core only (rides through the filter)
+                filtered_batch = dict(filtered_batch)
+                filtered_batch["stage3_centroid_mask"] = core
         keep_frac = (float(keep.float().mean().item())
                      if keep.numel() > 0 else 0.0)
 
@@ -355,6 +387,7 @@ class CascadedParticleSegmenter(nn.Module):
             keep_mask=keep,
             recenter=self.recenter_to_slice_centroid,
             drop_empty_instances=True,
+            recenter_snap_norm=self.recenter_snap_cm / self.coord_scale,
         )
 
         # After filtering, some events may have 0 SPs surviving — drop

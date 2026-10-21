@@ -113,6 +113,17 @@ one canonical candidate per shape (`pointcept/utils/spconv_determinism.py`); deg
 whole slicer are then bit-identical across processes. Details in
 `docs/reference/LArFormer_Reproducibility.md` §3.3.
 
+### 6. Cross-GPU margin study — `xarch_report.py` + `slurm/submit_margin_study.sh`
+
+Runs the stage-3 full-cascade script on a fixed event list twice per GPU (historical
+Stage 2→3 handoff vs `--stage3-recenter-snap-cm 8 --stage3-nu-keep-band 0.05
+--stage3-nu-keep-radius-cm 1.5`), once on each architecture; `xarch_report.py DIR_A DIR_B`
+then reports, per event, where the two architectures diverge: deghost keep flips, slice-id
+flips, Stage-3 input-set difference, recentering centroid shift, voxel-level counts, Stage-3
+query/point flips, and the number of kept SPs within the band of τ_loose (from
+`stage3/stage2_nu_mask_prob`). Background and the 2026-10-21 numbers:
+`docs/reference/LArFormer_Reproducibility.md` §3.4.
+
 ## Files
 | File | Purpose |
 |------|---------|
@@ -123,11 +134,13 @@ whole slicer are then bit-identical across processes. Details in
 | `layers_diff.py` | diff two layer-fingerprint dirs → divergence onset stage |
 | `deadband_offline.py` | (investigation record) offline dead-band evaluation — a fix that was *ruled out* |
 | `probe_kernel_determinism.py` | test 5: per-op fingerprint trace across repeats/processes → first non-deterministic kernel; `--pin-spconv`, `--dump-spconv`, `--compare` |
+| `xarch_report.py` | test 6: per-event cross-GPU divergence report for two stage3pred dirs (deghost → slicer → Stage-3 input set → recentering → Stage-3 queries/points) |
 | `slurm/submit_determinism_test.sh` | test 1 (same-GPU) |
 | `slurm/submit_membership_test.sh` | test 2 (membership/list) |
 | `slurm/submit_capture.sh` | test 3 capture (cross-GPU) — env: `CAPTURE_DIR`, `EVENT_LIST`, `DETERM`, `DEGHOST_FP64`, `DEGHOST_NOSHUFFLE` |
 | `slurm/submit_capture_layers.sh` | test 4 capture (Tier-B) — env adds `TARGET` |
 | `slurm/submit_kernel_probe.sh` | test 5 (op-level probe) — env: `WEIGHTS`, `EVENT_LIST`, `CONFIG`, `REPO` |
+| `slurm/submit_margin_study.sh` | test 6: base + margin-knob runs of the six-event smoke list on one GPU (`sbatch --gres=gpu:l40s:1 ... l40s`, then a100) |
 
 ## Dependencies (not duplicated here)
 - `../single_photon/run_stageB_capped.sh` — the cascade runner (test analysis).

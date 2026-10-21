@@ -274,6 +274,105 @@ overlay entries 0/2/5): L40S (pax020) three separate passes **3/3 files identica
 every pass pair; A100-80GB (pax106) two passes **3/3 identical**. Before the pin the
 same L40S comparison differed on one of three events per pass pair.
 
+### 3.4 Cross-architecture margins: the Stage-3 handoff is the amplifier (2026-10-21)
+
+With the spconv pin, L40S and A100 still differ. Measured on the pinned six-event smoke set
+(`m4_scratch/determinism/xarch_report.py`), the difference does **not** come from scores
+sitting near a cut; it comes from one knife-edge decision being amplified by the Stage 2→3
+handoff:
+
+| stage | score perturbation L40S vs A100 | points near the cut | flips |
+|-------|-------------------------------|---------------------|-------|
+| deghoster `P(real)` vs τ=0.2 | max 3e-6 | ~1 per event within 1e-5 | 0 |
+| slicer per-SP mask prob | max 4e-3 … 2.4e-2 | 0–12 within 1e-3 of 0.5 | slice id: 0 |
+| Stage-3 input cut (nu mask prob > τ_loose=0.5) | as above | — | 8, 1, 0 SPs per event |
+| Stage-3 recentering (exact centroid) | centroid moves 0.36 / 0.07 cm | — | 8 cm voxel grid re-partitions (81→79, 96→94 voxels) |
+| Stage-3 queries (entry 0, cosmic-only event) | 0.3–0.9 in class prob | — | 5 queries, 4 vs 7 active, 3696/5224 shared SPs change class |
+
+The slicer's mask logits (query·point dot products at the end of a decoder) jitter ~1000×
+more than the deghoster's `P(real)`. A few SPs at τ_loose flip, the kept set's centroid
+moves, every recentered coordinate shifts, the `VoxelBuilder` grids (which floor
+`coord_norm / voxel_size_norm`) re-partition, and the segmenter answers differently. On a
+cosmic-only event (false-positive nu slice, out of distribution for Stage 3) the answer
+changes wholesale; on a real nu event (entry 2) the same grid change produced 0 flips.
+
+Bit-identical output across architectures is unreachable with continuous scores and hard
+cuts; what can be shrunk is (#SPs near a cut) × (score movement). Rounding/quantizing scores
+adds boundaries and does not help. Two knobs were added
+(`pointcept/models/LArFormer/cascade_particle_filter.py`, `CascadedParticleSegmenter`,
+and the stage-3 script's `--stage3-*` flags), both default-off so existing behaviour is
+unchanged:
+
+1. **Snapped recentering** (`recenter_snap_cm`, use 8 = the coarsest Stage-3 voxel):
+   the centroid is rounded to a multiple of the pitch before subtraction, so the recentered
+   voxel partition coincides with a detector-frame partition and a kept set that differs by
+   a few SPs changes only those SPs' voxels. Moves the cloud by ≤ half a pitch relative to
+   what training saw; validate Stage-3 metrics before adopting in production configs.
+2. **Hysteresis at τ_loose** (`nu_keep_hysteresis_band` 0.05, `nu_keep_hysteresis_radius_cm`
+   1.5): SPs above τ+band form the core; SPs within ±band are kept only if within the radius
+   of a core SP (explicit elementwise distances, no GEMM). The band exceeds the measured
+   slicer jitter, so the decision for knife-edge SPs becomes geometric.
+
+The thresholded quantity is now recorded (`stage3/stage2_nu_mask_prob`, previously zeros in
+full-cascade mode) so the margin of every kept SP can be read from the output.
+
+**Validation (2026-10-21, six-event smoke set, L40S pax064 vs A100 pax141, pinned,
+`xarch_report.py`; `base` = historical handoff, `margin` = snap 8 cm + band 0.05 / 1.5 cm):**
+
+| L40S vs A100 | base | margin |
+|--------------|------|--------|
+| deghost keep flips | 0 | 0 |
+| slice-id flips | 0 | 0 |
+| Stage-3 input SPs differing (of ~30 k) | 13 | 7 |
+| events whose recentered coordinates differ on shared SPs | 4 / 6 | 0 / 6 (final; 1 / 6 before the core-centroid change, see below) |
+| Stage-3 voxel-level counts differ | 3 events | 0 events at the voxel levels (PT-v3 levels differ by the 1–2 differing SPs) |
+| Stage-3 query argmax/active flips | 5 (entry 0: 4 vs 7 active) | 0 |
+| Stage-3 per-SP class flips on shared SPs | 3696 (entry 0) | 88 (entry 0) |
+| Stage-3 GT matched (entries 1/3/4) | 8/8, 3/3, 4/4 on both | 8/8, 3/3, 4/4 on both |
+
+The remaining entry-0 flips are slicer-level jitter (max class-prob change 4e-2) on a
+cosmic-only false-positive slice, no longer amplified. The residual input-set differences
+are SPs at the *edges* of the band (0.45 / 0.55), where the knife edge now sits; because
+of the snap they no longer move the other SPs. Before the core-centroid change, entry 5 showed one
+remaining path: a band SP 380 cm from the slice (a cosmic fragment partly claimed by a nu
+query, prob 0.458 vs 0.433) moved the centroid 2.5 cm across a snap boundary, so all
+recentered coordinates shifted by one pitch. With the centroid taken over the core only
+(`marginv2_*_61557{97,98}`), the recentered coordinates are identical on all six events
+and the residual is 88 per-SP flips on the cosmic-only entry 0 (slicer jitter, max
+class-prob change 4e-2) and 7 band-edge SPs.
+
+**The knobs perturb Stage 3 as much as the GPU swap did, because Stage 3 is sensitive to
+cm-scale translations.** Same-GPU (L40S) ablation vs `base`, same six events:
+
+| L40S, vs base | Stage-3 input SPs changed | query argmax/active flips | per-SP class flips | pair IoU entries 1 / 3 / 4 (base 0.834 / 0.924 / 0.857) |
+|---------------|---------------------------|---------------------------|--------------------|----------------------------------------------------------|
+| snap 8 cm only (same SPs, cloud shifted ≤ 4 cm) | 0 | 37 | 2703 | 0.807 / 0.921 / 0.808 |
+| band only (18–193 SPs added, centroid moves 0.1–2.4 cm) | 287 | 40 | 2785 | 0.721 / 0.922 / 0.802 |
+| snap 4 cm + band | 287 | 37 | 2818 | 0.837 / 0.925 / 0.857 |
+| snap 8 cm + band | 287 | — | — | 0.750 / 0.925 / 0.852 |
+
+A pure translation of the recentered cloud by ≤ 4 cm (no change of SPs) flips 37 queries
+and 2703 per-SP labels over six events, and moves pair IoU by up to 0.05. The segmenter was
+trained on exactly-centred inputs and has no translational robustness at the voxel scale;
+any perturbation of its input (GPU, extra SPs, a shifted origin) lands in the same
+"different answer" regime. Consequences:
+
+- The IoU differences between the variants above are this sensitivity, not a measured
+  gain or loss of the knobs; a judgement needs a validation sample, not six events.
+- The knobs do what they were built for (cross-GPU: Stage-3 query flips 5 → 0, per-SP
+  flips 3696 → 88, identical recentered coordinates on 5/6 events) but they do so by
+  freezing one arbitrary realisation of a sensitive model, and they move production output
+  relative to the historical path. Adopt in a production config only after a Stage-3
+  metric comparison on a proper validation sample.
+- The durable fix is on the model side: train Stage 3 with translation jitter of the
+  recentering origin (± one coarse voxel) and with the snapped centroid, so a cm-scale
+  shift of the origin is in-distribution and the voxel partition is anchored.
+
+After the ablation the recentering was changed to use the hysteresis **core** only
+(`stage3_centroid_mask`, set automatically when the band is on): band SPs, which are now
+the knife edge, cannot move the centroid at all (entry 5's 380 cm fragment case).
+
+
 ---
 
 ## 4. Cross-node variation — it tracks the driver/library stack, NOT the GPU model
@@ -442,6 +541,9 @@ about standardizing and gating the software stack, not inflating error bars.
      X-veto) so a single flipped spacepoint can't tip an event.
    The Tier-A captures let you estimate the payoff **offline** (the margin
    analysis in `cross_gpu_diff.py`) before changing any model code.
+   **Status 2026-10-21:** the Stage 2→3 handoff was measured to be the dominant
+   amplifier (§3.4); snapped recentering + a τ_loose hysteresis band are
+   implemented, default-off.
 
 5. **Golden reference for spot-checks.** A CPU (or single pinned node) run on a
    small fixed subset is a stable ground truth to regression-test production
@@ -466,6 +568,8 @@ about standardizing and gating the software stack, not inflating error bars.
 | `--deterministic` flag + `set_deterministic()` | `tools/larformer/run_larformer_stage3_inference.py` |
 | spconv kernel pin (called by `set_deterministic()`) | `pointcept/utils/spconv_determinism.py` |
 | **Op-level kernel probe** (first non-deterministic kernel, spconv picks) | `.../repeatability_tests/probe_kernel_determinism.py`, `slurm/submit_kernel_probe.sh` |
+| **Stage-3 handoff margin knobs** (snapped recentering, τ_loose hysteresis, core centroid; default-off) | `pointcept/models/LArFormer/cascade_particle_filter.py`, `cascaded_particle.py`, stage-3 script `--stage3-*` flags |
+| **Cross-GPU divergence report + margin study job** (§3.4) | `.../repeatability_tests/xarch_report.py`, `slurm/submit_margin_study.sh` |
 | Stage-B env knob `DETERMINISTIC=1` | `lartpc/larformer_analysis/physics/single_photon/run_stageB_capped.sh` |
 | Same-GPU bit-exact validation (4× run + diff) | `.../single_photon/slurm/submit_determinism_test.sh`, `determinism_diff.py` |
 | Pinned single-node sweep (+ `base_dup` control) | `.../single_photon/slurm/submit_deghost_compare_3k_pin.sh` |

@@ -84,6 +84,61 @@ Stage-3 matching (8/8 IoU 0.83, 3/3 IoU 0.92, 4/4 IoU 0.86); `--no-gt` runs with
 Entries 0/2/5 are **bit-identical** to the pre-fix pinned run (3/3 files), so events without
 particle instances are untouched.
 
-**Observation, not fixed.** Entries 0/2/5 of a BNB overlay file carry zero particle GT
-instances. Worth a look at the particle-GT builder / the events (out-of-fiducial or no
-visible final state?) if Stage-3 efficiency is ever computed on this sample.
+**Observation, resolved.** Entries 0/2/5 of the BNB overlay file carry zero particle GT
+instances because the neutrino vertex is outside the active volume in all three
+(x=300 cm; y=-151/z=1060 cm; y=-138 cm) and no neutrino-origin energy is labelled in the
+images (`triplet_data/origin` has no origin-1 spacepoints, `nu_vertex_is_visible=0`).
+Entry 0 is CC with a 344 MeV muon and a pi0 that never enter the TPC; 2 and 5 are NC with
+only neutrons / sub-20 MeV protons. Zero GT is correct; an efficiency denominator on this
+sample needs a fiducial or visible-energy requirement.
+
+## Addendum 2: cross-GPU (L40S vs A100) differences and the Stage-3 handoff
+
+**Question.** With spconv pinned, how to widen decision margins so the two architectures
+agree? Measured first (pinned validate runs, `xarch_report.py`): deghoster `P(real)` moves
+≤3e-6 and no keep flips; slicer mask probs move up to 2.4e-2 but 0 slice-id flips; the
+Stage-3 input cut (nu mask prob > 0.5) flips 8/1/0 SPs on entries 0/2/5; because Stage 3
+recenters on the exact centroid of the kept set, those few SPs shift every coordinate
+(0.36 cm), re-partition the 8 cm voxel grid (81→79 voxels) and on the cosmic-only entry 0
+the segmenter's query classes move by 0.3–0.9 (4 vs 7 active queries, 3696/5224 shared SPs
+change class). The amplifier, not the cuts, is the problem.
+
+**Implemented (commit 3 on `nutufts_lartpc_spconv_determinism`, all default-off).**
+- `cascade_particle_filter.recenter_coord_norm_to_per_event_centroid(snap_norm=)`: centroid
+  rounded to a multiple of the pitch (8 cm recommended) so the voxel partition is anchored to
+  the detector frame.
+- `build_nu_keep_mask(hysteresis_band=, hysteresis_radius_norm=, coord_norm=)`: core above
+  τ+band, band SPs kept only within the radius of a core SP (elementwise distances, no cdist
+  GEMM). `nu_mask_prob_max()` records the thresholded quantity.
+- `CascadedParticleSegmenter(recenter_snap_cm, nu_keep_hysteresis_band,
+  nu_keep_hysteresis_radius_cm, coord_scale)` for the model path (fullcascade / keypoint2);
+  stage-3 script flags `--stage3-recenter-snap-cm`, `--stage3-nu-keep-band`,
+  `--stage3-nu-keep-radius-cm` override the config; `stage3/stage2_nu_mask_prob` and
+  `stage3_meta/{recenter_snap_cm,nu_keep_hysteresis_band,nu_keep_hysteresis_radius_cm}` are
+  written.
+- Unit-tested on synthetic data (hard cut unchanged at band=0; band SPs kept/dropped by
+  distance; snap arithmetic). Scratch: `m4_scratch/determinism/{validate_margin.sbatch,
+  xarch_report.py, out/margin_*}`.
+
+**Cross-GPU validation (L40S pax064 vs A100 pax141, six events, `margin_*_615523[35]`).**
+Base handoff: 13 Stage-3 input SPs differ, 5 query flips (entry 0: 4 vs 7 active), 3696
+per-SP class flips. Snap 8 cm + band 0.05/1.5 cm: 7 input SPs differ, 0 query flips, 88
+per-SP flips (entry 0, slicer-level jitter, no longer amplified), identical recentered
+coordinates on 5/6 events. The exception (entry 5) was a band SP 380 cm from the slice
+(prob 0.458 vs 0.433) moving the centroid 2.5 cm across a snap boundary → the recentering
+now uses the hysteresis core only (`stage3_centroid_mask`). Final (`marginv2_*_61557{97,98}`):
+recentered coordinates identical on 6/6 events, 0 query flips, 88 per-SP flips (entry 0),
+7 band-edge input SPs; GT matching identical (8/8, 3/3, 4/4; IoU 0.750 / 0.924 / 0.852).
+
+**Ablation (same L40S, `marginabl_l40s_6155476`): Stage 3 is sensitive to cm-scale
+translations.** Snap only (same SPs, cloud shifted ≤4 cm): 37 query flips, 2703 per-SP
+flips, pair IoU 0.834→0.807 (ev1), 0.857→0.808 (ev4). Band only: similar. So the IoU
+differences between variants are the model's sensitivity, not a gain/loss of the knobs; they
+freeze one realisation of a sensitive model. Production adoption needs a validation-sample
+comparison; the durable fix is training Stage 3 with recentering-origin jitter (± one coarse
+voxel) and the snapped centroid.
+
+Not merged or pushed. Default behaviour unchanged (all knobs default-off); only the
+`stage3/stage2_nu_mask_prob` field (previously zeros) and three `stage3_meta/*` attributes
+are new in the output files.
+
