@@ -142,3 +142,25 @@ Not merged or pushed. Default behaviour unchanged (all knobs default-off); only 
 `stage3/stage2_nu_mask_prob` field (previously zeros) and three `stage3_meta/*` attributes
 are new in the output files.
 
+## Addendum 3: validation-sample study of the knobs (same day)
+
+**Question.** Are the margin knobs acceptable as a production default? Six events could not
+say. **Samples** (user's choice: the isotropic gamma gun, hardest and the program's focus, plus
+an in-distribution multi-particle control): 3,000 gun events with a converted photon and
+E_vis ≥ 20 MeV (`select_isogamma_events.py`, seed 0; 54 % of the sample qualifies, one GT
+photon per event, CORSIKA cosmics unlabelled so they are invisible to the pair metrics) and
+the run-3 overlay `merged_sp_confusion_test2000.txt`. **Method.** Paired same-GPU runs
+(`slurm/submit_pair_study.sh`: 20 A100 shards of 250 events, each event base then knobs in
+the same job; ~7 s/event; 33 GB of stage3pred), distilled with `particle_eval/analyze_event.py`,
+compared with `pair_summary.py` (paired differences, bootstrap CIs, gun metrics binned in E_γ).
+
+**Result** (full tables in the reproducibility doc §3.4). Mean pair IoU and class accuracy are
+unchanged within ± 0.01 on both samples (gun IoU 0.833 → 0.832, overlay 0.766 → 0.767), but
+8 % of Stage-3 points change class in both samples, 39 % of overlay GT pairs move by > 0.1 IoU,
+and photons lose coherently: overlay photon class accuracy 0.818 → 0.773 (−0.045 [−0.088,
+−0.008]), gun 200–400 MeV completeness −0.013 and purity −0.016 (intervals exclude zero),
+400–800 MeV class accuracy −0.019. Other classes within noise. **Decision: knobs stay
+default-off; not for production.** Next, if wanted: snap-only and band-only at the same scale
+to attribute the photon loss (likely the band's ~1 % of added low-confidence edge SPs), and
+the training-side fix. Outputs: `m4_scratch/determinism/study/` (jobs 6158224 / 6158225).
+

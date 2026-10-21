@@ -124,6 +124,17 @@ query/point flips, and the number of kept SPs within the band of τ_loose (from
 `stage3/stage2_nu_mask_prob`). Background and the 2026-10-21 numbers:
 `docs/reference/LArFormer_Reproducibility.md` §3.4.
 
+### 7. Validation-sample A/B of the margin knobs — `slurm/submit_pair_study.sh` + `pair_summary.py`
+
+Paired same-GPU comparison of a list of events run twice in the same job (base handoff vs
+`--stage3-recenter-snap-cm 8 --stage3-nu-keep-band 0.05 --stage3-nu-keep-radius-cm 1.5`),
+distilled with `particle_eval/analyze_event.py`. `pair_summary.py NAME [--truth CSV]` writes
+`summary/NAME_{events,pairs}.csv` and prints paired per-event / per-GT-pair tables with 95 %
+bootstrap intervals (per class; with `--truth`, gun-photon completeness / purity / fragments
+binned in true E_γ). `select_isogamma_events.py` builds the gun list + truth CSV. Result
+(2026-10-21, 3k gun + 2k overlay events): means neutral, per-event churn ~8 % of points,
+photons lose class accuracy → knobs stay default-off (reproducibility doc §3.4).
+
 ## Files
 | File | Purpose |
 |------|---------|
@@ -134,12 +145,15 @@ query/point flips, and the number of kept SPs within the band of τ_loose (from
 | `layers_diff.py` | diff two layer-fingerprint dirs → divergence onset stage |
 | `deadband_offline.py` | (investigation record) offline dead-band evaluation — a fix that was *ruled out* |
 | `probe_kernel_determinism.py` | test 5: per-op fingerprint trace across repeats/processes → first non-deterministic kernel; `--pin-spconv`, `--dump-spconv`, `--compare` |
+| `pair_summary.py` | test 7: paired base-vs-knobs tables (per event, per GT pair, per class, per E_γ bin) with bootstrap CIs from two stage3pred dirs |
+| `select_isogamma_events.py` | test 7: reproducible converted-photon subset of the isotropic gamma gun (list + truth CSV) |
 | `xarch_report.py` | test 6: per-event cross-GPU divergence report for two stage3pred dirs (deghost → slicer → Stage-3 input set → recentering → Stage-3 queries/points) |
 | `slurm/submit_determinism_test.sh` | test 1 (same-GPU) |
 | `slurm/submit_membership_test.sh` | test 2 (membership/list) |
 | `slurm/submit_capture.sh` | test 3 capture (cross-GPU) — env: `CAPTURE_DIR`, `EVENT_LIST`, `DETERM`, `DEGHOST_FP64`, `DEGHOST_NOSHUFFLE` |
 | `slurm/submit_capture_layers.sh` | test 4 capture (Tier-B) — env adds `TARGET` |
 | `slurm/submit_kernel_probe.sh` | test 5 (op-level probe) — env: `WEIGHTS`, `EVENT_LIST`, `CONFIG`, `REPO` |
+| `slurm/submit_pair_study.sh` | test 7: array launcher, `NAME LIST SHARD EXTRA` env; each task runs its slice base then knobs on one A100 and analyzes both |
 | `slurm/submit_margin_study.sh` | test 6: base + margin-knob runs of the six-event smoke list on one GPU (`sbatch --gres=gpu:l40s:1 ... l40s`, then a100) |
 
 ## Dependencies (not duplicated here)

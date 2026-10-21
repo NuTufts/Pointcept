@@ -372,6 +372,55 @@ After the ablation the recentering was changed to use the hysteresis **core** on
 (`stage3_centroid_mask`, set automatically when the band is on): band SPs, which are now
 the knife edge, cannot move the centroid at all (entry 5's 380 cm fragment case).
 
+#### Validation-sample study (2026-10-21): the knobs are not a production default
+
+Paired same-GPU comparison (A100 pool, driver 575.57.08, spconv pinned, `--deterministic`;
+`slurm/submit_pair_study.sh`, `pair_summary.py`): every event run twice in the same job on the
+same GPU, historical handoff (`base`) vs snap 8 cm + band 0.05 / 1.5 cm + core centroid
+(`knobs`). Two samples: the isotropic single-photon gun (`select_isogamma_events.py`: 3,000
+events with a converted photon and E_vis ≥ 20 MeV, seed 0; one GT photon per event, the
+CORSIKA cosmics are unlabelled, flash gamma proxy 0.8325) and the run-3 BNB overlay
+`merged_sp_confusion_test2000.txt` (the segmenter's acceptance subset; multi-particle GT).
+Pair metrics are the particle_eval ones (Hungarian-matched, unmatched counts as IoU 0);
+differences are knobs − base with a 95 % bootstrap interval on the paired mean.
+
+| sample | events | GT pairs | band: Stage-3 input SPs added / removed | events with ≥ 1 per-SP class flip | per-SP class flips (shared SPs) | pairs with \|ΔIoU\| > 0.1 | mean pair IoU base → knobs (Δ [95 % CI]) | class accuracy base → knobs (Δ [95 % CI]) |
+|---|---|---|---|---|---|---|---|---|
+| isogamma (converted γ) | 2,999 | 2,990 | +110,237 / −4,361 of 12.35 M (0.9 %) | 22 % | 8.2 % | 7.0 % | 0.833 → 0.832 (−0.001 [−0.004, +0.001]) | 0.740 → 0.734 (−0.006 [−0.015, +0.003]) |
+| confusion2000 (run-3 overlay) | 2,000 | 3,537 | +73,959 / −2,925 of 7.11 M (1.0 %) | 68 % | 8.0 % | 39 % | 0.766 → 0.767 (+0.001 [−0.009, +0.011]) | 0.800 → 0.796 (−0.004 [−0.018, +0.011]) |
+
+(One isogamma event OOM-skipped in both arms; 25 overlay GT instances sit in events whose GT
+list differs between arms because instances are defined on the kept SP set, and are excluded
+from the pair table. Matched fraction is 1.000 in every arm and sample.)
+
+Per class and per energy, where the interval excludes zero:
+
+| where | metric | base → knobs | Δ [95 % CI] |
+|---|---|---|---|
+| overlay, photons (400 pairs) | class correct | 0.818 → 0.773 | −0.045 [−0.088, −0.008] (43 correct→wrong, 25 wrong→correct) |
+| overlay, photons | pair IoU | 0.807 → 0.788 | −0.019 [−0.046, +0.008] |
+| gun, E_γ 200–400 MeV (737) | dominant-instance completeness | 0.859 → 0.845 | −0.013 [−0.024, −0.002] |
+| gun, E_γ 200–400 MeV | dominant-instance purity | 0.970 → 0.954 | −0.016 [−0.030, −0.003] |
+| gun, E_γ 400–800 MeV (773) | class correct | 0.757 → 0.737 | −0.019 [−0.038, −0.001] |
+| gun, E_γ < 100 MeV (67) | dominant-instance purity | 0.940 → 0.970 | +0.030 [0.000, +0.075] |
+
+Muons, electrons, pions and protons in the overlay sample move by < 0.012 in IoU with
+intervals that include zero. The number of active queries changes in 25 % (gun) and 45 %
+(overlay) of events.
+
+**Reading.** Averaged over a sample the knobs are neutral to ± 0.01 in IoU and class accuracy,
+but they re-shuffle individual answers at the amplitude of the GPU swap they were built to
+remove (8 % of Stage-3 points change class in both samples; 39 % of overlay GT pairs move by
+more than 0.1 IoU), and the one class that moves coherently is the photon: a 4.5-point loss
+of class accuracy on beam-event photons and a 1–2 % loss of completeness and purity for
+200–400 MeV gun photons. With the band adding ~1 % low-confidence edge SPs to the Stage-3
+input, diffuse shower edges are the natural place for that to land. **The knobs stay
+default-off and are not to be enabled in a production config.** What would settle whether
+the loss is the band or the snap is the same paired study on `snap only` and `band only`
+(the launcher takes the flags through `EXTRA`); the durable fix remains the training-side
+one (recentering-origin jitter + snapped centroid), after which the snap costs nothing.
+Study outputs: `m4_scratch/determinism/study/{summary,out,analysis}` (jobs 6158224 / 6158225).
+
 
 ---
 
@@ -569,6 +618,7 @@ about standardizing and gating the software stack, not inflating error bars.
 | spconv kernel pin (called by `set_deterministic()`) | `pointcept/utils/spconv_determinism.py` |
 | **Op-level kernel probe** (first non-deterministic kernel, spconv picks) | `.../repeatability_tests/probe_kernel_determinism.py`, `slurm/submit_kernel_probe.sh` |
 | **Stage-3 handoff margin knobs** (snapped recentering, τ_loose hysteresis, core centroid; default-off) | `pointcept/models/LArFormer/cascade_particle_filter.py`, `cascaded_particle.py`, stage-3 script `--stage3-*` flags |
+| **Validation-sample A/B of the margin knobs** (§3.4) | `.../repeatability_tests/pair_summary.py`, `slurm/submit_pair_study.sh`, `select_isogamma_events.py` |
 | **Cross-GPU divergence report + margin study job** (§3.4) | `.../repeatability_tests/xarch_report.py`, `slurm/submit_margin_study.sh` |
 | Stage-B env knob `DETERMINISTIC=1` | `lartpc/larformer_analysis/physics/single_photon/run_stageB_capped.sh` |
 | Same-GPU bit-exact validation (4× run + diff) | `.../single_photon/slurm/submit_determinism_test.sh`, `determinism_diff.py` |
