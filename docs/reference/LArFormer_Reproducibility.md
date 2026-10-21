@@ -415,11 +415,57 @@ more than 0.1 IoU), and the one class that moves coherently is the photon: a 4.5
 of class accuracy on beam-event photons and a 1–2 % loss of completeness and purity for
 200–400 MeV gun photons. With the band adding ~1 % low-confidence edge SPs to the Stage-3
 input, diffuse shower edges are the natural place for that to land. **The knobs stay
-default-off and are not to be enabled in a production config.** What would settle whether
-the loss is the band or the snap is the same paired study on `snap only` and `band only`
-(the launcher takes the flags through `EXTRA`); the durable fix remains the training-side
-one (recentering-origin jitter + snapped centroid), after which the snap costs nothing.
+default-off and are not to be enabled in a production config.** The snap-only arm below
+attributes it. The durable fix remains the training-side one (recentering-origin jitter +
+snapped centroid), after which the snap costs nothing.
 Study outputs: `m4_scratch/determinism/study/{summary,out,analysis}` (jobs 6158224 / 6158225).
+
+**Snap-only arm (same day; `ARM=snap ARMFLAGS="--stage3-recenter-snap-cm 8" RUN_BASE=0`,
+jobs 6166849 / 6166850; `pair_summary.py NAME --arm snap`).** Same events, same base outputs
+(Stages 1–2 were bit-identical across the A100 nodes involved: 0 deghost keep flips, 0 Stage-3
+input set difference), the second arm with the 8 cm centroid snap only (hard τ_loose cut,
+exact-set centroid rounded to a multiple of 8 cm; median recentered shift 3.2 cm). A third
+comparison, snap → snap + band, is the full-knobs arm read against the snap arm and isolates
+the band's increment. Δ are second − first with 95 % bootstrap intervals.
+
+| comparison | sample | per-SP class flips | events with ≥ 1 flip | pairs with \|ΔIoU\| > 0.1 | mean pair IoU Δ | class accuracy Δ | overlay photon IoU Δ (406 / 400 pairs) | gun 200–400 MeV completeness Δ |
+|---|---|---|---|---|---|---|---|---|
+| base → snap | gun | 6.9 % | 20 % | 6.0 % | −0.001 [−0.003, +0.002] | +0.000 [−0.008, +0.008] | — | −0.006 [−0.017, +0.004] |
+| base → snap | overlay | 6.9 % | 66 % | 39 % | −0.000 [−0.011, +0.010] | −0.006 [−0.020, +0.009] | −0.030 [−0.058, −0.004] | — |
+| snap → snap + band | gun | 6.3 % | 19 % | 3.9 % | −0.001 [−0.003, +0.001] | −0.006 [−0.013, +0.001] | — | −0.007 [−0.015, +0.001] |
+| snap → snap + band | overlay | 6.4 % | 52 % | 20 % | +0.001 [−0.006, +0.009] | +0.002 [−0.009, +0.012] | +0.009 [−0.019, +0.036] | — |
+| base → snap + band (above) | gun | 8.2 % | 22 % | 7.0 % | −0.001 [−0.004, +0.001] | −0.006 [−0.015, +0.003] | — | −0.013 [−0.024, −0.002] |
+| base → snap + band (above) | overlay | 8.0 % | 68 % | 39 % | +0.001 [−0.009, +0.011] | −0.004 [−0.018, +0.011] | −0.019 [−0.046, +0.008] | — |
+
+Overlay photon class accuracy splits between the two: base → snap −0.030 [−0.067, +0.010],
+snap → snap + band −0.015 [−0.055, +0.025]. Gun photons (2,977 pairs) do not show the IoU dip
+under the snap (−0.001 [−0.003, +0.001]); gun photons above 800 MeV gain +0.011 completeness
+[−0.003, +0.026]; overlay pions lose class accuracy under the snap, −0.057 [−0.122, +0.003].
+
+Cross-GPU, the six smoke events, L40S (pax020) vs A100 80 GB (pax049), same code
+(`submit_margin_study.sh` with the second arm set to `--stage3-recenter-snap-cm 8`,
+jobs 6167761 / 6167762, `xarch_report.py`):
+
+| arm | Stage-3 input SPs differing (of 30,027) | events with identical recentered coords | Stage-3 query flips | Stage-3 point class flips |
+|---|---|---|---|---|
+| base | 13 | 2 / 6 | 5 | 3,696 |
+| snap only | 13 | 6 / 6 | 2 | 90 |
+| snap + band + core (earlier, §3.4 above) | 7 | 6 / 6 | 0 | 88 |
+
+**Reading of the snap-only arm.** (i) The snap alone delivers the cross-GPU stabilisation:
+with identical recentered coordinates the 13 differing input SPs cost 90 point flips instead
+of 3,696; the band buys only the last two query flips. (ii) The churn is not additive. A 3 cm
+translation (snap) and a 1 % change of the input set (band) each flip 6–7 % of Stage-3 point
+classes, and both together flip 8 %: there is a population of roughly that size whose class is
+decided by sub-voxel detail, and any perturbation of the Stage-3 input re-draws it. No handoff
+knob removes that population; it is the training-side fix's job. (iii) Adopting the snap is
+therefore a one-time re-draw of 7 % of point classes (39 % of overlay GT pairs move by
+> 0.1 IoU) relative to today's outputs, neutral in sample means. The one coherent movement is
+an overlay photon IoU loss of 0.03 on 406 pairs, at the edge of significance and absent on the
+2,977 gun photons; a second, independent re-draw (e.g. a 4 cm snap) would tell a systematic
+from a draw. The band is not needed and adds nothing but a second re-draw.
+**Status: still default-off.** If a handoff knob is enabled before the retrain, it should be
+the snap alone, and the goldens re-based at that point.
 
 
 ---

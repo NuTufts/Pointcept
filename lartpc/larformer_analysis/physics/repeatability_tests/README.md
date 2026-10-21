@@ -131,9 +131,14 @@ Paired same-GPU comparison of a list of events run twice in the same job (base h
 distilled with `particle_eval/analyze_event.py`. `pair_summary.py NAME [--truth CSV]` writes
 `summary/NAME_{events,pairs}.csv` and prints paired per-event / per-GT-pair tables with 95 %
 bootstrap intervals (per class; with `--truth`, gun-photon completeness / purity / fragments
-binned in true E_γ). `select_isogamma_events.py` builds the gun list + truth CSV. Result
-(2026-10-21, 3k gun + 2k overlay events): means neutral, per-event churn ~8 % of points,
-photons lose class accuracy → knobs stay default-off (reproducibility doc §3.4).
+binned in true E_γ). `select_isogamma_events.py` builds the gun list + truth CSV. The second
+arm is configurable: `ARM=snap ARMFLAGS="--stage3-recenter-snap-cm 8" RUN_BASE=0` reuses the
+existing base outputs and runs only the new arm; read it with `pair_summary.py NAME --arm snap`
+(outputs `summary/NAME_snap_*`). Two arms can be compared directly by pointing a study dir's
+`out/X/{base,knobs}` symlinks at them. Result (2026-10-21, 3k gun + 2k overlay events): means
+neutral, per-event churn ~7–8 % of points under any input perturbation, overlay photons dip;
+snap alone gives the cross-GPU benefit, band not needed → knobs stay default-off
+(reproducibility doc §3.4).
 
 ## Files
 | File | Purpose |
@@ -153,7 +158,7 @@ photons lose class accuracy → knobs stay default-off (reproducibility doc §3.
 | `slurm/submit_capture.sh` | test 3 capture (cross-GPU) — env: `CAPTURE_DIR`, `EVENT_LIST`, `DETERM`, `DEGHOST_FP64`, `DEGHOST_NOSHUFFLE` |
 | `slurm/submit_capture_layers.sh` | test 4 capture (Tier-B) — env adds `TARGET` |
 | `slurm/submit_kernel_probe.sh` | test 5 (op-level probe) — env: `WEIGHTS`, `EVENT_LIST`, `CONFIG`, `REPO` |
-| `slurm/submit_pair_study.sh` | test 7: array launcher, `NAME LIST SHARD EXTRA` env; each task runs its slice base then knobs on one A100 and analyzes both |
+| `slurm/submit_pair_study.sh` | test 7: array launcher, `NAME LIST SHARD EXTRA [ARM ARMFLAGS RUN_BASE]` env; each task runs its slice base then the second arm on one A100 and analyzes both |
 | `slurm/submit_margin_study.sh` | test 6: base + margin-knob runs of the six-event smoke list on one GPU (`sbatch --gres=gpu:l40s:1 ... l40s`, then a100) |
 
 ## Dependencies (not duplicated here)

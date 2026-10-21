@@ -122,13 +122,16 @@ def fmt(v, p=3):
     return "nan" if v is None or (isinstance(v, float) and not np.isfinite(v)) else f"{v:.{p}f}"
 
 
+ARM = "knobs"
+
+
 def paired_row(label, xa, xb):
     xa = np.asarray(xa, float); xb = np.asarray(xb, float); ok = np.isfinite(xa) & np.isfinite(xb)
     xa, xb = xa[ok], xb[ok]
     if xa.size == 0:
         return f"  {label:38s} n=0"
     d = xb - xa; lo, hi = boot_ci(d)
-    return (f"  {label:38s} n={xa.size:5d}  base={xa.mean():.4f}  knobs={xb.mean():.4f}  "
+    return (f"  {label:38s} n={xa.size:5d}  base={xa.mean():.4f}  {ARM}={xb.mean():.4f}  "
             f"diff={d.mean():+.4f} [{lo:+.4f},{hi:+.4f}]  |diff|>0.1: {np.mean(np.abs(d) > 0.1):.3f}  changed: {np.mean(d != 0):.3f}")
 
 
@@ -136,12 +139,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name"); ap.add_argument("--truth", default=None)
     ap.add_argument("--study-dir", default=os.path.dirname(os.path.abspath(__file__)))
+    ap.add_argument("--arm", default="knobs", help="second arm's directory name under out/NAME (default knobs)")
     args = ap.parse_args()
+    global ARM; ARM = args.arm
+    tag = args.name if ARM == "knobs" else f"{args.name}_{ARM}"
     O = os.path.join(args.study_dir, "out", args.name); S = os.path.join(args.study_dir, "summary"); os.makedirs(S, exist_ok=True)
     fa = sorted(glob.glob(os.path.join(O, "base", "stage3pred_*.h5")))
     ev, pr, missing = [], [], 0
     for pa in fa:
-        pb = os.path.join(O, "knobs", os.path.basename(pa))
+        pb = os.path.join(O, ARM, os.path.basename(pa))
         if not os.path.exists(pb):
             missing += 1; continue
         stem = os.path.basename(pa)[len("stage3pred_"):-3]
@@ -158,10 +164,10 @@ def main():
             r["E_gamma_MeV"] = float(t.get("E_gamma_MeV", "nan")); r["E_vis_MeV"] = float(t.get("E_vis_MeV", "nan"))
     for name, rows in (("events", ev), ("pairs", pr)):
         if rows:
-            with open(os.path.join(S, f"{args.name}_{name}.csv"), "w", newline="") as f:
+            with open(os.path.join(S, f"{tag}_{name}.csv"), "w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
     col = lambda k, rows=ev: np.array([r.get(k, np.nan) for r in rows], float)
-    print(f"=== {args.name}: {len(ev)} paired events ({missing} base-only), {len(pr)} GT pairs")
+    print(f"=== {args.name} base vs {ARM}: {len(ev)} paired events ({missing} base-only), {len(pr)} GT pairs")
     print(f"  dropped: base {int(col('drop_a').sum())}  knobs {int(col('drop_b').sum())}   "
           f"deghost keep flips (expect 0): {int(col('keep_flips').clip(0).sum())}   n_gt total {int(col('n_gt').sum())}")
     both = (col("drop_a") == 0) & (col("drop_b") == 0)

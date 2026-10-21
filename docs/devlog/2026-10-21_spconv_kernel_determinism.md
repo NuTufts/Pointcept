@@ -164,3 +164,26 @@ default-off; not for production.** Next, if wanted: snap-only and band-only at t
 to attribute the photon loss (likely the band's ~1 % of added low-confidence edge SPs), and
 the training-side fix. Outputs: `m4_scratch/determinism/study/` (jobs 6158224 / 6158225).
 
+## Addendum 4: snap-only arm (same day)
+
+**Question** (user: "try the snap for now"). Does the 8 cm centroid snap alone carry the
+cross-GPU benefit, and is it the snap or the band behind the churn / photon loss? **Method.**
+The paired launcher gained `ARM` / `ARMFLAGS` / `RUN_BASE` and `pair_summary.py` an `--arm`
+option; a snap-only arm was run against the existing base outputs on both samples (20 A100
+shards, ~10 min each; Stages 1–2 bit-identical across the nodes involved), and the full-knobs
+arm was read against the snap arm to isolate the band's increment. The six smoke events were
+re-run base + snap-only on an L40S and an A100 (`xarch_report.py`).
+
+**Result** (tables in the reproducibility doc §3.4). Cross-GPU: snap alone → recentered coords
+identical 6/6, point class flips 3,696 → 90, query flips 5 → 2 (full knobs: 88 / 0). At scale:
+base → snap flips 6.9 % of Stage-3 point classes on both samples and moves 39 % of overlay GT
+pairs by > 0.1 IoU — the same as the full knob set; snap → snap + band flips another 6.3 %;
+base → snap + band 8 %. The churn is a fixed population of sub-voxel-ambiguous points that any
+input perturbation re-draws, not something the knobs add. Means neutral. Overlay photon IoU
+−0.030 [−0.058, −0.004] under the snap (406 pairs; +0.009 for the band on top; gun photons
+−0.001 on 2,977 pairs). **Decision: the band is dropped from consideration; the snap alone is
+the candidate if a handoff knob is enabled before the retrain, but it stays default-off** —
+enabling it is a one-time re-draw of 7 % of point classes relative to today's goldens. A 4 cm
+snap arm would tell whether the overlay photon dip is systematic. Outputs:
+`m4_scratch/determinism/study/{out,analysis}/*/snap`, `summary/*_snap_report.txt`,
+`summary/*_bandgiven_report.txt`, `m4_scratch/determinism/out/xsnap_*`.

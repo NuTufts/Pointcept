@@ -12,6 +12,8 @@
 # TWICE on the SAME GPU, in one python process per arm (pinned spconv, --deterministic):
 #   base  : historical handoff (exact centroid, hard tau_loose cut)
 #   knobs : --stage3-recenter-snap-cm 8 --stage3-nu-keep-band 0.05 --stage3-nu-keep-radius-cm 1.5
+# ARM / ARMFLAGS rename and re-flag the second arm (e.g. ARM=snap ARMFLAGS="--stage3-recenter-snap-cm 8"),
+# RUN_BASE=0 skips the base arm when its outputs already exist; pair_summary.py --arm ARM reads the result.
 # then distills both arms with particle_eval/analyze_event.py. Idempotent (skip-existing), requeue-safe.
 # Study dir layout (ST): lists/<LIST>, out/<NAME>/{base,knobs}, analysis/<NAME>/{base,knobs}, logs/.
 #   NAME=isogamma  LIST=lists/isogamma_conv3000.txt SHARD=250 EXTRA="--flash-recover-gamma-scale 0.8325" sbatch --array=0-11 submit_pair_study.sh
@@ -22,7 +24,8 @@ set -u
 E=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env; S=$E/m4_scratch; R=$S/det_fix; K=$E/kpv2_pointcept
 ST=$S/determinism/study; C=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
 : "${NAME:?}" "${LIST:?}" "${SHARD:?}"; EXTRA=${EXTRA:-}
-T=${SLURM_ARRAY_TASK_ID:-0}; O=$ST/out/$NAME; A=$ST/analysis/$NAME; mkdir -p $O/base $O/knobs $A/base $A/knobs $ST/lists/shards
+ARM=${ARM:-knobs}; ARMFLAGS=${ARMFLAGS-"--stage3-recenter-snap-cm 8 --stage3-nu-keep-band 0.05 --stage3-nu-keep-radius-cm 1.5"}; RUN_BASE=${RUN_BASE:-1}
+T=${SLURM_ARRAY_TASK_ID:-0}; O=$ST/out/$NAME; A=$ST/analysis/$NAME; mkdir -p $O/base $O/$ARM $A/base $A/$ARM $ST/lists/shards
 SL=$ST/lists/shards/${NAME}_$T.txt; sed -n "$((T*SHARD+1)),$(((T+1)*SHARD))p" $ST/$LIST > $SL
 echo "task $T: $(wc -l < $SL) events  $(hostname)  $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader)  $(date)"
 module load apptainer 2>/dev/null || true
@@ -34,7 +37,7 @@ export APPTAINERENV_LARFORMER_SONATA_PRETRAIN=$E/pointcept/sonata/lartpc_v6_h200
 export APPTAINERENV_CUBLAS_WORKSPACE_CONFIG=:4096:8 APPTAINERENV_HDF5_USE_FILE_LOCKING=FALSE
 export APPTAINERENV_PYTHONPATH=$R
 # drop any output a killed job left unreadable (writes are atomic, so this is belt and braces)
-apptainer exec -B /cluster:/cluster $C python3 - $O/base $O/knobs <<'PY'
+apptainer exec -B /cluster:/cluster $C python3 - $O/base $O/$ARM <<'PY'
 import sys, os, glob, h5py
 for d in sys.argv[1:]:
     for p in glob.glob(os.path.join(d, "stage3pred_*.h5")):
@@ -53,18 +56,18 @@ run_arm() { # arm extra...
   echo "    $arm exit $?  tracebacks=$(grep -c -i traceback $O/$arm/shard_$T.log)  $(grep -o 'recenter_snap_cm.*' $O/$arm/shard_$T.log | head -1 | cut -c1-80)"
   tail -2 $O/$arm/shard_$T.log
 }
-run_arm base
-run_arm knobs --stage3-recenter-snap-cm 8 --stage3-nu-keep-band 0.05 --stage3-nu-keep-radius-cm 1.5
+[ "$RUN_BASE" = 1 ] && run_arm base
+run_arm $ARM $ARMFLAGS
 echo "=== analyze  $(date)"
-apptainer exec -B /cluster:/cluster $C bash -c "cd $R && python3 - $SL $O $A" <<'PY'
+apptainer exec -B /cluster:/cluster $C bash -c "cd $R && python3 - $SL $O $A $ARM" <<'PY'
 import sys, os
 sys.path.insert(0, "lartpc/larformer_analysis/particle_eval")
 from analyze_event import analyze_event
-sl, O, A = sys.argv[1:4]
+sl, O, A, arm2 = sys.argv[1:5]
 n = 0
 for ln in open(sl):
     stem = os.path.basename(ln.strip())[:-3]
-    for arm in ("base", "knobs"):
+    for arm in ("base", arm2):
         src = os.path.join(O, arm, f"stage3pred_{stem}.h5")
         if not os.path.exists(src): print("missing", src); continue
         if os.path.exists(os.path.join(A, arm, f"perevent_{stem}.h5")) or os.path.exists(os.path.join(A, arm, f"skipped_{stem}.h5")): continue
