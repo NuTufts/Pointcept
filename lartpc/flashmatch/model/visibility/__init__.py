@@ -1,2 +1,2 @@
-"""Photon visibility models: photon library lookups and the semi-analytic model."""
-from .semianalytic import SemiAnalyticVisibility  # noqa: F401
+"""Shim: visibility models moved to pysbn_flashmodel.visibility."""
+from pysbn_flashmodel.visibility import SemiAnalyticVisibility, TorchPhotonLibrary  # noqa: F401

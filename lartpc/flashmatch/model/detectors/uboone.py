@@ -9,8 +9,14 @@ and it must reproduce flash_predict.predict_many_slices_pe / predict_slice_pe,
 flash_chi2.neyman_chi2 / oob_mask, dead_channels and saturation bit-for-bit
 (tests/test_uboone_regression.py).
 
-Constants still come from the legacy modules (MicroBooNE has no detinfo file
-yet); moving them to detinfo is a later step that must keep this test green.
+Constants come from the legacy modules (flash_chi2, flash_predict, flash_calib,
+dead_channels, saturation), which stay in this repo as the MicroBooNE DL analysis
+layer. The arithmetic (base.FlashModel) is pysbn_flashmodel's; the package's own
+MicroBooNE model (pysbn_flashmodel.make_flash_model("uboone"): official photon
+library x ScintPreScale, or any visibility= callable, in the LArSoft or DL frame)
+was shown bit-identical to this class with the Enhanced LUT plugged in
+(tests/uboone_package_equivalence.py). This class is kept so the production chain
+has no dependency on detinfo data files and shares one lazily loaded LUT.
 """
 import numpy as np
 
