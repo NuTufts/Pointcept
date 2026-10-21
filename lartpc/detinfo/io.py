@@ -1,76 +1,13 @@
-"""HDF5 helpers and cache-file resolution."""
-import glob
-import os
+"""Shim: pysbn_detinfo.io, plus the legacy Tufts default search root.
 
-import numpy as np
+pysbn_detinfo searches $PYSBN_DETINFO_PATH, then $DETINFO_ROOT, then ~/.cache/pysbn_detinfo.
+Importing this module (or lartpc.detinfo) sets $PYSBN_DETINFO_PATH to DEFAULT_DETINFO_ROOT
+if it is unset, which restores the old behaviour of finding the shared Tufts cache by default."""
+import os as _os
 
 DEFAULT_DETINFO_ROOT = "/cluster/tufts/wongjiradlab/larbys/detinfo"
-_REPO_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+_os.environ.setdefault("PYSBN_DETINFO_PATH", DEFAULT_DETINFO_ROOT)
 
-
-def _decode(a):
-    if a.dtype.kind in ("O", "S"):
-        return np.array([x.decode() if isinstance(x, bytes) else x for x in a], dtype=object)
-    return a
-
-
-def read_table(group):
-    """Table group -> dict column -> numpy array (strings decoded)."""
-    return {k: _decode(group[k][()]) for k in group.keys()}
-
-
-def read_attrs(group):
-    out = {}
-    for k, v in group.attrs.items():
-        if isinstance(v, bytes):
-            v = v.decode()
-        elif isinstance(v, np.generic):
-            v = v.item()
-        out[k] = v
-    return out
-
-
-def read_tree(group):
-    """Group -> nested dict: subgroups -> dicts, datasets -> arrays (strings decoded),
-    attrs -> values; `<key>__json` attrs are decoded into `key`."""
-    import json
-    out = {}
-    for k, v in read_attrs(group).items():
-        if k.endswith("__json"):
-            out[k[:-6]] = json.loads(v)
-        else:
-            out[k] = v
-    for k in group.keys():
-        obj = group[k]
-        if hasattr(obj, "keys"):
-            out[k] = read_tree(obj)
-        else:
-            a = obj[()]
-            out[k] = a.decode() if isinstance(a, bytes) else (_decode(a) if hasattr(a, "dtype") else a)
-    return out
-
-
-def search_roots():
-    """Where cache files are looked for, in order."""
-    roots = []
-    if os.environ.get("DETINFO_ROOT"):
-        roots.append(os.environ["DETINFO_ROOT"])
-    roots += [_REPO_DATA, DEFAULT_DETINFO_ROOT]
-    return roots
-
-
-def find_detinfo_file(detector, version=None):
-    """Return the path of detinfo_<detector>_<version>.h5.
-
-    Searches $DETINFO_ROOT, then lartpc/detinfo/data, then the shared cluster
-    area, for <root>/<detector>/<product>_<version>/detinfo_<detector>_<version>.h5.
-    With version=None the lexically latest version of the first root that has
-    any is returned."""
-    for root in search_roots():
-        pat = os.path.join(root, detector, "*", f"detinfo_{detector}_{version or '*'}.h5")
-        hits = sorted(glob.glob(pat))
-        if hits:
-            return hits[-1]
-    raise FileNotFoundError(
-        f"no detinfo file for detector={detector!r} version={version!r} under {search_roots()}; "
-        f"run lartpc/detinfo/extract/run_extract.sh")
+from pysbn_detinfo.io import *  # noqa: E402,F401,F403
+from pysbn_detinfo.io import (PATH_ENV, LEGACY_ENV, cache_subdir, find_detinfo_file,  # noqa: E402,F401
+                              read_attrs, read_table, read_tree, search_roots, user_cache_dir)
