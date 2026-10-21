@@ -744,6 +744,14 @@ def set_deterministic(seed: int = 0):
     without a deterministic CUDA impl (e.g. some torch_scatter kernels), so a
     single un-pinned op doesn't abort a production run -- it prints a warning
     naming the op instead.
+
+      - spconv (SubMConv3d CPE in every PTv3 block) picks its GEMM kernel by
+        TIMING the candidates on first use; different winners sum in different
+        orders, so two processes can differ in the low bits of every sparse-conv
+        output (seen on L40S and A100 even with everything above set: P(real)
+        jitter ~3e-6 on all points). Third-party kernel, so no torch warning.
+        pin_spconv_kernel_choice() fixes the candidate per shape
+        (pointcept/utils/spconv_determinism.py).
     """
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     np.random.seed(seed)
@@ -759,8 +767,11 @@ def set_deterministic(seed: int = 0):
     except Exception:
         pass
     torch.use_deterministic_algorithms(True, warn_only=True)
+    from pointcept.utils.spconv_determinism import pin_spconv_kernel_choice
+    pinned = pin_spconv_kernel_choice(verbose=False)
     print("[deterministic] seeds fixed, TF32 off, cuDNN deterministic, "
-          "torch deterministic algorithms on (warn_only). "
+          "torch deterministic algorithms on (warn_only), "
+          f"spconv kernel choice {'pinned' if pinned else 'NOT pinned (no spconv)'}. "
           "CUBLAS_WORKSPACE_CONFIG=:4096:8")
 
 

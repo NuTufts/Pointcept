@@ -14,7 +14,11 @@ selection effect was being swamped by run-to-run output churn.
   (the surviving point cloud changes every run) and is amplified by downstream
   hard cuts into ~9% event-level label flips.
 - A `--deterministic` mode makes inference **bit-exact on a fixed GPU**
-  (validated: 0 / 1,079,839 spacepoints differ across two runs).
+  (validated: 0 / 1,079,839 spacepoints differ across two runs). **2026-10-21
+  addendum:** that validation was lucky. spconv picks its sparse-conv kernel by
+  *timing* the candidates in each process, and a different winner changes the
+  low bits of every `SubMConv3d` output (P(real) jitter ~3e-6, seen on L40S and
+  A100). `--deterministic` now pins the choice (§3.3).
 - **Bit-exactness extends across a uniform driver+library pool, regardless of
   GPU model.** Four A100 nodes (mixed 80 GB / 40 GB, same driver) are
   **bit-identical** — 0 differences across 88 M spacepoints. Determinism is a
@@ -146,8 +150,10 @@ What each piece addresses:
 
 `warn_only=True` is deliberate: instead of hard-failing if some op lacks a
 deterministic CUDA kernel, it prints a warning naming the op. In our validation
-**no op fell back** — once TF32 is off and `torch.sort` is pinned, every kernel
-in the cascade path has a deterministic implementation.
+**no op fell back** — once TF32 is off and `torch.sort` is pinned, every *torch*
+kernel in the cascade path has a deterministic implementation. (Third-party
+kernels — spconv, torch_scatter, flash-attn — never warn; one of them was in fact
+non-deterministic across processes, see §3.3.)
 
 **Usage**
 
@@ -219,6 +225,54 @@ alone vs in a set, or a set processed in a different order, agrees to
 (residual is float-level cuBLAS accumulation order, no deterministic-algorithm
 fallbacks — physically negligible vs the cm-scale targets). Use `--deterministic`
 for any measurement that re-processes events in a different order or as subsets.
+
+### 3.3 The spconv kernel race (found 2026-10-21, fixed in `set_deterministic()`)
+
+**Symptom.** With every control above on, two *separate* `--deterministic` processes
+running the same single event on the same L40S (same node, same job) differed: the
+deghoster `P(real)` moved by ≤2.8e-6 on 218,961 of 259,162 spacepoints, the slicer
+masks then differed by up to 1e-2, and Stage 3 kept 5,232 vs 5,230 points. Inside one
+process, repeated forwards were bit-identical. Neither the order shuffle (off in the
+configs and forced off by the script) nor the `max_spacepoints` subsample (forced to
+`None`; raw point count and coordinates identical) was involved.
+
+**Localization.** `lartpc/larformer_analysis/physics/repeatability_tests/probe_kernel_determinism.py`
+fingerprints the input and output of every module and of `segment_csr`,
+`torch.sort/unique/argsort` and flash-attn on the GPU, for repeated forwards in one
+process and across processes. The first op to differ between processes was always a
+`SubMConv3d` positional-encoding conv (`enc1.block0.cpe.0`, or `enc0.block0.cpe.0`)
+**with a bit-identical input**; everything upstream, including the Linear stem,
+serialization and `GridPooling`, matched.
+
+**Cause.** spconv 2.x (`spconv.algo.SimpleConv.tune_and_cache`, and its C++ twin that is
+used by default) selects the implicit-GEMM kernel for each (dtypes, K, C, arch) by
+timing every candidate tile shape on first use and caching the fastest for the rest of
+the process. The candidates (`Simt_f32…_m32n64k16`, `m64n64k8`, `m32n128k16`, …)
+accumulate the 27-tap sum in different orders, so the race winner sets the low bits of
+every sparse-conv output. Routing the tuner through Python and dumping its table showed
+two L40S processes picking `m32n64k16` vs `m64n64k8` for the 48-channel CPE, and the
+same on an A100 (`enc0.block0.cpe.0` differed). Candidates with near-equal timings
+make the race flaky; the earlier A100 validations simply never hit a flip. This is a
+third-party kernel, so `torch.use_deterministic_algorithms` cannot see it.
+
+**Fix.** `pointcept/utils/spconv_determinism.py::pin_spconv_kernel_choice()` routes
+spconv's GEMMs through its Python tuner and hands it one canonical candidate per shape
+(first by descriptor string), so the kernel depends only on shapes/dtypes/arch.
+`set_deterministic()` calls it, so all three cascade inference scripts and the
+production launchers (`--deterministic`) get it. Measured: deghoster and whole slicer
+traces bit-identical across processes on L40S and A100; forward time unchanged
+(2.6 s deghoster, 4.3 s slicer on L40S either way).
+
+**Consequence.** Pinned output is not bit-identical to earlier timing-tuned output (a
+different, now fixed, kernel; same ~1e-6 scale). Golden references recorded before
+2026-10-21 must be regenerated, and the §4.3 conformance map should be re-measured with
+the pin on before it is relied on again.
+
+End-to-end validation (2026-10-21, `run_larformer_stage3_inference.py --input-mode
+full-cascade --deterministic --flash-recover-k 3`, one process per event, run-1 BNB
+overlay entries 0/2/5): L40S (pax020) three separate passes **3/3 files identical** on
+every pass pair; A100-80GB (pax106) two passes **3/3 identical**. Before the pin the
+same L40S comparison differed on one of three events per pass pair.
 
 ---
 
@@ -410,6 +464,8 @@ about standardizing and gating the software stack, not inflating error bars.
 | What | Where |
 |------|-------|
 | `--deterministic` flag + `set_deterministic()` | `tools/larformer/run_larformer_stage3_inference.py` |
+| spconv kernel pin (called by `set_deterministic()`) | `pointcept/utils/spconv_determinism.py` |
+| **Op-level kernel probe** (first non-deterministic kernel, spconv picks) | `.../repeatability_tests/probe_kernel_determinism.py`, `slurm/submit_kernel_probe.sh` |
 | Stage-B env knob `DETERMINISTIC=1` | `lartpc/larformer_analysis/physics/single_photon/run_stageB_capped.sh` |
 | Same-GPU bit-exact validation (4× run + diff) | `.../single_photon/slurm/submit_determinism_test.sh`, `determinism_diff.py` |
 | Pinned single-node sweep (+ `base_dup` control) | `.../single_photon/slurm/submit_deghost_compare_3k_pin.sh` |

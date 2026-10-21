@@ -13,7 +13,7 @@ story of what these tests found is in `pointcept/docs/reference/LArFormer_Reprod
 
 | Level | Question | Control |
 |-------|----------|---------|
-| **Same run** | same input list + same GPU → same output? | `--deterministic` (env `DETERMINISTIC=1`): TF32 off, deterministic cuBLAS/cuDNN, seeds, `CUBLAS_WORKSPACE_CONFIG`. **Required.** |
+| **Same run** | same input list + same GPU → same output? | `--deterministic` (env `DETERMINISTIC=1`): TF32 off, deterministic cuBLAS/cuDNN, seeds, `CUBLAS_WORKSPACE_CONFIG`, **spconv kernel choice pinned** (test 5, 2026-10-21). **Required.** |
 | **Cross-membership** | does an event's output depend on which *other* events are in the run? | Two train-time RNG augmentations were leaking into inference and broke this — **now fixed** (see below). |
 | **Cross-GPU** | different GPU model → same output? | Bit-exact within a **driver + library + GPU-architecture family**; Hopper diverged from Ampere/Ada. Treat as a conformance allowlist, gated by these tests. |
 
@@ -91,6 +91,28 @@ python3 layers_diff.py $D/probe $D/padded        # TARGET=slicer to hook the sli
 This is how both membership bugs were found: divergence entered at the deghoster
 attention (→ `shuffle_orders`) and the slicer `token_refiner` (→ `max_source_tokens`).
 
+### 5. Op-level kernel probe — `probe_kernel_determinism.py` + `slurm/submit_kernel_probe.sh`
+When two `--deterministic` processes still differ, this finds the **first kernel** that
+produces a different output from a bit-identical input. It builds the cascade like the
+stage-3 script, runs the deghoster (or the whole slicer) on ONE event several times in a
+process and in several processes, fingerprinting every `nn.Module` input/output and the
+suspect functionals (`segment_csr`, `torch.sort/unique/argsort`, flash-attn) on the GPU,
+and reports the first differing op, whether its input matched, and (with
+`--pin-spconv pyfree --dump-spconv`) which spconv kernel each process picked.
+```bash
+WEIGHTS=<particle_segmenter.pth> EVENT_LIST=<one merged_h5 path> \
+  sbatch --gres=gpu:l40s:1 slurm/submit_kernel_probe.sh
+# PASS: the "canonical" compares report "IDENTICAL trace" for deghoster and whole slicer.
+```
+What it found (2026-10-21, L40S and A100, driver 575.57.08, spconv 2.3.8): with every
+control of `--deterministic` on, the first differing op between two processes was a
+`SubMConv3d` CPE whose input was identical; the dump showed the two processes had picked
+different implicit-GEMM tile shapes for that layer. spconv chooses the kernel by **timing**
+the candidates on first use, so the pick is a per-process race. `--deterministic` now pins
+one canonical candidate per shape (`pointcept/utils/spconv_determinism.py`); deghoster and
+whole slicer are then bit-identical across processes. Details in
+`docs/reference/LArFormer_Reproducibility.md` §3.3.
+
 ## Files
 | File | Purpose |
 |------|---------|
@@ -100,10 +122,12 @@ attention (→ `shuffle_orders`) and the slicer `token_refiner` (→ `max_source
 | `determinism_diff.py` | diff two stage3pred dirs (drop-flag / 1g0X-label / per-SP); used by determinism + membership tests. `--by-rse` matches events by (run,subrun,event) from `meta/*` instead of filename (order/subset robust) |
 | `layers_diff.py` | diff two layer-fingerprint dirs → divergence onset stage |
 | `deadband_offline.py` | (investigation record) offline dead-band evaluation — a fix that was *ruled out* |
+| `probe_kernel_determinism.py` | test 5: per-op fingerprint trace across repeats/processes → first non-deterministic kernel; `--pin-spconv`, `--dump-spconv`, `--compare` |
 | `slurm/submit_determinism_test.sh` | test 1 (same-GPU) |
 | `slurm/submit_membership_test.sh` | test 2 (membership/list) |
 | `slurm/submit_capture.sh` | test 3 capture (cross-GPU) — env: `CAPTURE_DIR`, `EVENT_LIST`, `DETERM`, `DEGHOST_FP64`, `DEGHOST_NOSHUFFLE` |
 | `slurm/submit_capture_layers.sh` | test 4 capture (Tier-B) — env adds `TARGET` |
+| `slurm/submit_kernel_probe.sh` | test 5 (op-level probe) — env: `WEIGHTS`, `EVENT_LIST`, `CONFIG`, `REPO` |
 
 ## Dependencies (not duplicated here)
 - `../single_photon/run_stageB_capped.sh` — the cascade runner (test analysis).
