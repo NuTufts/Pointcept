@@ -464,8 +464,53 @@ therefore a one-time re-draw of 7 % of point classes (39 % of overlay GT pairs m
 an overlay photon IoU loss of 0.03 on 406 pairs, at the edge of significance and absent on the
 2,977 gun photons; a second, independent re-draw (e.g. a 4 cm snap) would tell a systematic
 from a draw. The band is not needed and adds nothing but a second re-draw.
-**Status: still default-off.** If a handoff knob is enabled before the retrain, it should be
-the snap alone, and the goldens re-based at that point.
+**Status: still default-off.** (Superseded by the cross-GPU-at-scale result below: the knobs
+are not worth enabling at all.)
+
+**Cross-GPU at scale (same day): the benefit side.** The three arms (base, snap, snap + band +
+core) were re-run on L40S (pax020 / pax022, 48 GB; 3 gun events OOM-skipped) for both samples
+(`NAME=<sample>_l40s ... sbatch --gres=gpu:l40s:1`, jobs 6172710 / 6172712 / 6172713 /
+6172714) and each arm's A100 output paired with its L40S output (`pair_summary.py` on
+`out/<sample>_xgpu_<arm>` symlink dirs; `xarch_report.py` for the Stage-1/2 attribution).
+The same-GPU table above is the cost of each intervention; this one is what each arm leaves
+of the hardware dependence, on the same events.
+
+| arm | sample | events whose Stage-3 input set differs | per-SP class flips (A100 vs L40S) | events with ≥ 1 flip | pairs with \|ΔIoU\| > 0.1 | mean pair IoU Δ |
+|---|---|---|---|---|---|---|
+| base | gun | 26.5 % | 2.06 % | 9.4 % | 1.3 % | +0.000 [−0.001, +0.001] |
+| snap | gun | 26.5 % | 1.37 % | 9.2 % | 1.0 % | +0.001 [−0.001, +0.002] |
+| snap + band + core | gun | 23.2 % | 1.39 % | 9.3 % | 1.1 % | +0.000 [−0.001, +0.001] |
+| base | overlay | 36.9 % | 4.05 % | 32.6 % | 9.0 % | −0.002 [−0.007, +0.004] |
+| snap | overlay | 36.9 % | 3.48 % | 29.8 % | 5.2 % | +0.001 [−0.004, +0.005] |
+| snap + band + core | overlay | 34.5 % | 2.96 % | 28.9 % | 5.6 % | −0.000 [−0.004, +0.004] |
+
+Where the cross-GPU input differences come from (base arm): deghost keep flips in 17 gun /
+9 overlay events; **zero** slicer slice-id flips on all 5,000 events; the Stage-3 input set
+differs by 36,201 of 12.35 M SPs (gun) and 71,328 of 7.11 M (overlay), all through the nu-keep
+mask at τ_loose (max cross-architecture |Δ mask prob| ≈ 1e-3). By event: 10 gun / 20 overlay
+events where a whole candidate slice flips in or out (62 % / 66 % of the differing SPs,
+centroid shift ~80–90 cm); 153 / 226 events with ~70–100 differing SPs and a ~2 cm centroid
+shift; 630 / 492 events with ~4–5 differing SPs and a ≤ 0.5 cm shift. Stage 3 itself is not
+bit-identical across the two architectures even on identical input: 41 gun / 144 overlay
+events with an identical Stage-3 input set still show point class flips (2–3 % of all flips).
+
+Why the snap buys so little: in the 630 / 492 small-difference events the snapped recentering
+is identical across GPUs in 626 / 477 of them, yet those events still carry 109 k / 72 k point
+class flips — about 150–200 per event from 4–5 differing input SPs. Stage 3 re-draws its
+ambiguous population on *any* input perturbation, membership as much as translation; the
+six-event smoke set (13 differing SPs → 90 flips with the snap) was a lucky draw. In the
+~2 cm-shift events the snap replaces a 2 cm cross-GPU shift by an 8 cm step in about half of
+them (the snapped centroid lands on different sides of a boundary).
+
+**Verdict (cost vs benefit, same events).** Enabling the snap costs a one-time re-draw of
+6.9 % of Stage-3 point classes (39 % of overlay GT pairs move by > 0.1 IoU) and removes
+0.6–0.7 points of a 2.1 % / 4.0 % cross-GPU point-flip rate; the band adds another re-draw
+for ≤ 0.5 point. The hardware dependence that remains is upstream (the nu-keep decision in
+a quarter to a third of events, including whole-slice flips) plus Stage 3's own
+architecture-level jitter, neither of which a handoff knob touches. **The margin knobs are
+not worth enabling; they stay default-off and the code is kept only as the instrument of
+this measurement.** Cross-GPU repeatability comes from the conformance allowlist (§4) and,
+for the Stage-3 re-draw population, from retraining with recentering-origin jitter.
 
 
 ---

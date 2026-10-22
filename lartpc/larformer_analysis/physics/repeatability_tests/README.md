@@ -136,9 +136,10 @@ arm is configurable: `ARM=snap ARMFLAGS="--stage3-recenter-snap-cm 8" RUN_BASE=0
 existing base outputs and runs only the new arm; read it with `pair_summary.py NAME --arm snap`
 (outputs `summary/NAME_snap_*`). Two arms can be compared directly by pointing a study dir's
 `out/X/{base,knobs}` symlinks at them. Result (2026-10-21, 3k gun + 2k overlay events): means
-neutral, per-event churn ~7–8 % of points under any input perturbation, overlay photons dip;
-snap alone gives the cross-GPU benefit, band not needed → knobs stay default-off
-(reproducibility doc §3.4).
+neutral, per-event churn ~7–8 % of points under any input perturbation; cross-GPU at scale
+(A100 vs L40S, all arms) the knobs remove only ~0.6 point of a 2–4 % point-flip rate because
+the hardware dependence is upstream (nu-keep mask) and in Stage 3's own re-draw → knobs not
+worth enabling, default-off (reproducibility doc §3.4).
 
 ## Files
 | File | Purpose |

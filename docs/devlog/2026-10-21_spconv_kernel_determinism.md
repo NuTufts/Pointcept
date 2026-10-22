@@ -187,3 +187,22 @@ enabling it is a one-time re-draw of 7 % of point classes relative to today's go
 snap arm would tell whether the overlay photon dip is systematic. Outputs:
 `m4_scratch/determinism/study/{out,analysis}/*/snap`, `summary/*_snap_report.txt`,
 `summary/*_bandgiven_report.txt`, `m4_scratch/determinism/out/xsnap_*`.
+
+## Addendum 5: cross-GPU at scale — the benefit side (same day)
+
+**Question** (user: the same-GPU tables isolate the cost of each intervention; what is the
+cross-GPU change for base, snap-only and snap + band?). **Method.** All three arms re-run on
+L40S for both samples (40 shards), each A100 arm paired with its L40S twin via symlinked study
+dirs and `pair_summary.py`; `xarch_report.py` for the Stage-1/2 attribution.
+
+**Result** (table in the reproducibility doc §3.4). Cross-GPU point class flips: base 2.06 % /
+4.05 % (gun / overlay), snap 1.37 % / 3.48 %, snap + band 1.39 % / 2.96 %. The Stage-3 input
+set differs across GPUs in 26 % / 37 % of events, entirely through the nu-keep mask at τ_loose
+(zero slice-id flips; 10 / 20 whole-slice flips carry two thirds of the differing SPs), and
+Stage 3 re-draws ~150–200 point classes per event from 4–5 differing SPs even when the snapped
+recentering is identical (626 of 630 small-difference gun events). The six-event smoke set was
+a lucky draw. **Decision: the margin knobs are not worth enabling — a 7 % one-time re-draw to
+remove ~0.6 point of a 2–4 % cross-GPU flip rate.** They stay default-off; the code remains as
+the measurement instrument. Cross-GPU repeatability stays with the conformance allowlist; the
+re-draw population is the retrain's problem. Outputs: `study/out/*_l40s`, `study/summary/*_xgpu_*`.
+
