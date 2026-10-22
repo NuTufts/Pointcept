@@ -215,3 +215,23 @@ efficiency 0.722 vs 0.723 with 17 / 18 discordant events of 2,974 (McNemar p = 1
 p = 0.49), purity 0.979 vs 0.980 (p = 0.33); overlay photons p = 0.59 / 0.07. The cross-GPU
 re-draw is symmetric and ~1 % of photons, well below the bin widths. Reproducibility doc §3.4.
 
+
+## Addendum 7: the "crashed" isotropic-gamma events (2026-10-22)
+
+**Question** (user): why do some isogamma events crash — memory, the kernel pin, or the
+procedure? **Answer: GPU memory, in the Stage-1 deghoster, independent of the pin and of the
+knobs.** No shard crashed; the script's per-event OOM guard (pre-existing, `OOM (stage1/2) —
+skipped`) dropped 3 of 3,000 gun events, the three largest in the sample (raw 3.39 M, 4.08 M,
+4.85 M points; sample median 0.23 M, p99 0.78 M; largest overlay event 1.9 M). Which ones were
+skipped depended only on the card the shard landed on: the 48 GB L40S skipped all three, the
+40 GB A100 (shards 8–11 of the first A100 run) skipped the 4.85 M one, the 80 GB A100 ran all
+three. Direct test (`m4_scratch/determinism/oom_test/`, one process per event, pin on vs off,
+on L40S / A100-40G / A100-80G): peak allocated memory is identical to 0.01 GB with and without
+the pin (25.9 / 30.7 / 36.1 GB at the point of failure on the small cards; 40.1 / 48.8 / 58.7 GB
+to completion on the 80 GB card), and the swallowed traceback is the LoRA-Sonata deghoster's
+PTv3 attention (`enable_flash=False` in the hybrid config → materialised fp32 K×K attention
+per patch, single 14–16 GB allocations) and the up-cast feature concat. The same events skip
+with or without `--deterministic`, so the pre-fix procedure skips them too. Production
+launchers request `gpu:a100:1` without a memory constraint, so the biggest events are silently
+dropped whenever a shard lands on a 40 GB card; a `--constraint=a100-80G` (or flash attention /
+chunking in the deghoster) would be the fix, not anything in this branch.
