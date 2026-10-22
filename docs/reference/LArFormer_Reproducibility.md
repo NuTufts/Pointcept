@@ -512,6 +512,32 @@ not worth enabling; they stay default-off and the code is kept only as the instr
 this measurement.** Cross-GPU repeatability comes from the conformance allowlist (§4) and,
 for the Stage-3 re-draw population, from retraining with recentering-origin jitter.
 
+**Are the photon curves the same across GPUs?** (2026-10-22, `xgpu_photon_curves.py`,
+`plot_xgpu_curves.py`.) Stage-3-level proxies of the selection's two headline graphs, on the
+same events on both GPUs: *efficiency vs true photon energy* = GT photon matched with
+IoU ≥ 0.5 and predicted class γ, binned in true E_γ (gun) or GT KE (overlay); *purity vs reco
+photon energy* = fraction of predicted γ instances (active post-dedup queries with argmax γ)
+whose SPs are ≥ 50 % GT-γ, binned in a reco-energy proxy (power-law calibration of the summed
+normalized Y-plane pixval to truth E_vis, fitted on gun photons: log E = 0.108 + 0.809 log ΣQ,
+ρ = 0.95; the stored pixval is the model's compressed input, not ADC). Paired statistics:
+event-bootstrap CI per bin, McNemar on the per-event found flag, and a paired permutation
+test (swap A100/L40S per event) of the whole curve.
+
+| arm, sample | efficiency A100 → L40S (all E) | discordant events (A100-only / L40S-only) | McNemar p | whole-curve p | purity A100 → L40S (all E) | whole-curve p |
+|---|---|---|---|---|---|---|
+| base, gun (2,974 photons) | 0.722 → 0.723 | 17 / 18 | 1.00 | 0.49 | 0.979 → 0.980 (2,197 / 2,195 instances) | 0.33 |
+| snap, gun | 0.719 → 0.720 | 12 / 17 | 0.46 | 0.17 | 0.979 → 0.981 | 0.12 |
+| snap + band, gun | 0.713 → 0.711 | 16 / 9 | 0.23 | 0.20 | 0.978 → 0.980 | 0.76 |
+| base, overlay (406 photons) | 0.769 → 0.759 | 5 / 7 | 0.77 | 0.59 | 0.876 → 0.880 (363 / 359) | 0.07 |
+
+No bin differs by more than 0.012 in efficiency (gun) and the per-bin intervals that exclude
+zero (1–2 of 9 per table) are at the level expected from 18 comparisons. **The curves are
+statistically the same across GPUs in every arm**: the cross-GPU re-draw moves ~1 % of
+photons in and out of "found" symmetrically (17 vs 18 of 2,974), far below the binomial
+width of any bin. The hardware dependence is a per-event nuisance, not a bias on the
+physics curves. Tables: `study/summary/xgpu_curves_*.txt`; figures
+`study/summary/xgpu_photon_curves_base.png`, `..._isogamma_snap_knobs.png`.
+
 
 ---
 

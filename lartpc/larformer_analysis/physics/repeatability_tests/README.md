@@ -153,6 +153,7 @@ worth enabling, default-off (reproducibility doc §3.4).
 | `probe_kernel_determinism.py` | test 5: per-op fingerprint trace across repeats/processes → first non-deterministic kernel; `--pin-spconv`, `--dump-spconv`, `--compare` |
 | `pair_summary.py` | test 7: paired base-vs-knobs tables (per event, per GT pair, per class, per E_γ bin) with bootstrap CIs from two stage3pred dirs |
 | `select_isogamma_events.py` | test 7: reproducible converted-photon subset of the isotropic gamma gun (list + truth CSV) |
+| `xgpu_photon_curves.py` | test 7: paired cross-GPU photon efficiency-vs-true-E and purity-vs-reco-E curves from two stage3pred dirs (event-bootstrap CIs, McNemar, whole-curve permutation test); `--calib a,b` reco-energy proxy; `plot_xgpu_curves.py` renders the .npz |
 | `xarch_report.py` | test 6: per-event cross-GPU divergence report for two stage3pred dirs (deghost → slicer → Stage-3 input set → recentering → Stage-3 queries/points) |
 | `slurm/submit_determinism_test.sh` | test 1 (same-GPU) |
 | `slurm/submit_membership_test.sh` | test 2 (membership/list) |

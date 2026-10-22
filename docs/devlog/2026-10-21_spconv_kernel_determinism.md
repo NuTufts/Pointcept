@@ -206,3 +206,12 @@ remove ~0.6 point of a 2–4 % cross-GPU flip rate.** They stay default-off; the
 the measurement instrument. Cross-GPU repeatability stays with the conformance allowlist; the
 re-draw population is the retrain's problem. Outputs: `study/out/*_l40s`, `study/summary/*_xgpu_*`.
 
+## Addendum 6: are the photon curves the same across GPUs? (2026-10-22)
+
+**Question** (user). Stage-3-level efficiency vs true E_γ and purity vs reco E_γ, A100 vs L40S
+on the same events (`xgpu_photon_curves.py`; per-bin event-bootstrap CIs, McNemar, paired
+permutation test of the whole curve). **Result.** Statistically identical in every arm: base gun
+efficiency 0.722 vs 0.723 with 17 / 18 discordant events of 2,974 (McNemar p = 1.0, whole-curve
+p = 0.49), purity 0.979 vs 0.980 (p = 0.33); overlay photons p = 0.59 / 0.07. The cross-GPU
+re-draw is symmetric and ~1 % of photons, well below the bin widths. Reproducibility doc §3.4.
+
