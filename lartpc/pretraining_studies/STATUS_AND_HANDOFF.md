@@ -351,6 +351,31 @@ fixed-heads) is a PI decision before Lc36/Lc12 launch. XS1 started
 10-22 23:52 on pax010 (epoch 7/9 at 09:50 on 10-23, ETA ~13:00); its
 probes run as snapshots land (1536k 0.4838 vs S9 0.5200).
 
+*2026-10-23 "L puzzle" analysis campaign (PI request).* Three measurements to
+explain why lower-loss L cells probe worse (loss vs probe scatter:
+`exp/probes/analysis/loss_vs_probe_2026-10-23.png`, r = -0.93 across 26 cells
+but scrambled inside the L cluster; L3 and L6 have equal loss 4.08 and probe
+0.577 vs 0.604). Driver `probe_orchestration/launch_l_puzzle_analysis.sh`:
+(1) `pretext_val_loss.py` -- Sonata loss of each FINAL checkpoint, eval mode,
+end-of-schedule mask/temp params, batch 48 (= training global batch; the
+Sinkhorn targets depend on it, bs 12 reads +0.4), on the 5,000 val events and a
+fixed 5,000-event train subset, inputs label_version=asis for every cell (so
+the Isambard cells S5-S7/M3/L1 get their common-input loss too) -> 
+`sonata/p5e/<run>/pretext_loss_asis_seed0.json`; 19 checkpoints, array
+6235136 (%3, ~50 min each). (2) `feature_stats.py` -- 3072k backbone features
+on the probe val set: effective rank / participation ratio, class centroid
+separability, shrinkage-LDA readout (optimiser-free linear probe) ->
+`exp/probes/<run>/img003072000/feature_stats_seed0.json`; 10 backbones, array
+6235137 (%2, ~3 min each). (3) expanded-label protocol probes
+(label_version=expanded, first ever) of L1/L2/L2a/L6/M4/S9 at 3072k, jobs
+6235053-58 -> `exp/probes_expanded/`, heads in `probe_heads_expanded/`
+(submit_probe_tufts.sbatch now switches HEAD_ROOT for that save root; without
+it the expanded heads would have overwritten the precomplete ones).
+`launch_probe_sweep.py --images` filters snapshots. Generic A100 job script
+`analysis_gpu.sbatch` (single command or --cmdfile array). Smoke tests passed
+(`exp/probes/analysis/smoke/`). Note: all probes so far are the precomplete
+protocol; no expanded-protocol probe existed before this.
+
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 
 A label-completion production (owner twongj01, concurrent `lf-slicer-*`

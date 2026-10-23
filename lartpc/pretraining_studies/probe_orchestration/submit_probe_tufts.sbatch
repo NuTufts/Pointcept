@@ -36,6 +36,10 @@ HEAD_ROOT=${HEAD_ROOT:-/cluster/tufts/wongjiradlab/twongj01/probe_heads}
 EXTRACT=${EXTRACT:-${REPO}/lartpc/pretraining_studies/probe_orchestration/extract_probe_head.py}
 
 CONFIG=${1:?config}; WEIGHT=${2:?weight}; SAVE_PATH=${3:?save_path}; shift 3
+# Expanded-label protocol probes (exp/probes_expanded/<run>/img<N>) keep their heads
+# in a separate root: extract_probe_head.py keys heads by <run>/<img> only and would
+# otherwise overwrite the precomplete-protocol head of the same snapshot (2026-10-23).
+case "$SAVE_PATH" in exp/probes_expanded/*) HEAD_ROOT="${HEAD_ROOT}_expanded";; esac
 
 module load modtree/deprecated
 module load apptainer/1.2.4-suid

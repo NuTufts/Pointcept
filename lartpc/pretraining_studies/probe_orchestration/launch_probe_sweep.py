@@ -122,6 +122,8 @@ def main():
                          "(the decision point); pacer passes PROBE_FIRST from pacer.conf")
     ap.add_argument("--families", nargs="*", default=["p05", "p1a", "p5b", "p5e", "p5a"],
                     help="sonata/<family> directories to walk")
+    ap.add_argument("--images", nargs="*", type=int, default=None,
+                    help="restrict to snapshots with these images-seen counts (e.g. 3072000)")
     ap.add_argument("--label-version", default="precomplete",
                     choices=["asis", "precomplete", "expanded"],
                     help="LArTPCDataset.label_version for train+val (see module doc)")
@@ -162,6 +164,8 @@ def main():
             if not m:
                 continue
             img = int(m.group(2))
+            if args.images is not None and img not in args.images:
+                continue
             save_rel = f"{args.save_root}/{run_id}/img{img:09d}"
             probe_dir = os.path.join(args.repo, save_rel)
             if os.path.exists(os.path.join(probe_dir, ".submitted")):
