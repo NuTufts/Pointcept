@@ -332,6 +332,25 @@ at XS; pins alpha ~3x tighter than an intermediate 181M point would).
 Probe config linearprobe-sonata-p5e-xswidth-tufts.py (head_in 176, out
 200; PROBE_MAP "P5E.XS", no mup option needed: head_dim 8 = base).
 
+*2026-10-22/23: L2a, L5, L6 DONE; L bracket closed on both axes.* L2a/L5
+link 1 hit the 24 h TIMEOUT on 10-20 and link 2 waited two days for a free
+H200 node (10-22 10:14, <30 min to finish); L6 ran 10-21 10:22 -> 10-22
+10:14 on pax010. The seven leftover dependency links were counted by the
+pacer as active cells (PD Priority != held) and blocked probes + XS1 until
+the PI cancelled them 10-22 12:30 -- after a cell completes, cancel its
+remaining links in ONE scancel (afterany makes a dependent runnable when
+its parent is cancelled). Final loss: L4 4.165 / L3 4.079 / L2 4.043 /
+L2a 4.041 / L5 4.068 / L6 4.080. Probe 3072k (precomplete): L2 0.5901,
+L2a 0.5960, L5 0.5944, L6 0.6040; paired bootstrap
+`exp/probes/analysis/bootstrap/l_bracket_2026-10-23.md`: L2a-L2 +0.0056,
+L5-L2 +0.0044, L6-L2 +0.0094, L6-L1 -0.0015 (n.s.), L2a-L1 -0.0053.
+Reading: loss optimum at 1.6e-3 with the attention rule irrelevant; the
+probe dislikes the 1/d attention rule and likes the fixed-heads geometry,
+which closes the SP-L1 probe gap. L tier recipe (1/d vs SP-attn vs
+fixed-heads) is a PI decision before Lc36/Lc12 launch. XS1 started
+10-22 23:52 on pax010 (epoch 7/9 at 09:50 on 10-23, ETA ~13:00); its
+probes run as snapshots land (1536k 0.4838 vs S9 0.5200).
+
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 
 A label-completion production (owner twongj01, concurrent `lf-slicer-*`

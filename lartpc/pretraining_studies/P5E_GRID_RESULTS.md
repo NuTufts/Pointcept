@@ -41,9 +41,9 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.M6 | M | muP, base 3.2e-3 | 0.5626 final (best 0.5710) | 4.129 |
 | P5E.L3 | L | muP, base 0.8e-3 | 0.5771 final (best 0.5867) | 4.079 |
 | P5E.L4 | L | muP, base 0.4e-3 | 0.5599 final (best 0.5685) | 4.165 |
-| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | running (jobs 6055034-37): isolates the 1/d attention rule; epoch-8 loss 4.068 vs L2 4.069 (rule has no loss effect; probe pending) | |
-| P5E.L5 | L | muP, base 3.2e-3 | running (jobs 6055038-41): epoch-8 loss 4.107 vs L2 4.069 -> L loss minimum bracketed, interior at 1.6e-3 | |
-| P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | released 2026-10-19 12:08, pending on H200 availability (jobs 6055169-6055172): standard muP width scaling (d_head grows with width) vs L2/L2a | |
+| P5E.L2a | L | muP, base 1.6e-3, SP attention scale | DONE 2026-10-22 (link 1 TIMEOUT at 24 h, link 2 waited 2 d for an H200 node): final loss 4.041 vs L2 4.043 (attention rule has no loss effect); probe 3072k 0.5960 vs L2 0.5901, paired +0.0056 [+0.0039,+0.0073] -> the 1/d rule costs probe, not loss | |
+| P5E.L5 | L | muP, base 3.2e-3 | DONE 2026-10-22: final loss 4.068 vs L2 4.043 -> L loss minimum bracketed, interior at 1.6e-3; probe 3072k 0.5944, paired vs L2 +0.0044 [+0.0025,+0.0063] (probe prefers the higher rate despite the worse loss) | |
+| P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | DONE 2026-10-22 (ran 2026-10-21 10:22 -> 10-22 10:14 on pax010): final loss 4.080 (worst of the 1.6e-3 trio, = L3 level) but BEST probe of all muP L cells: 3072k 0.6040, paired vs L2 +0.0094 [+0.0075,+0.0113], vs L2a +0.0038 [+0.0018,+0.0057], vs SP L1 -0.0015 [-0.0040,+0.0011] (closes the L1 probe gap within noise) | |
 | P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | queued 2026-10-20 (jobs 6111394-95, held; CHAINS after L6): 4th point of the width fit at C/4, ~14 h | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
@@ -132,16 +132,25 @@ to the C/4 tier (different composition, un-annealed schedule).
 | L3 - L4 (0.8e-3 vs 0.4e-3) | +0.0180 | [+0.0161, +0.0200] | as above |
 | L1 - L2 (SP 2e-4 vs muP 1.6e-3) | +0.0109 | [+0.0083, +0.0135] | SP L1 beats every muP L cell on the probe while losing on loss (4.140 vs 4.043; ~4.20 vs 4.043 after the data-version offset). Not explained by data version (<= 0.004). L is the only width where the muP 1/d attention rule changes the model (head_dim 16 vs 8 at S and M): L2a (muP rates, SP attention scale) isolates it |
 | S9 - S10 (1.6e-3 vs 3.2e-3) | +0.0067 | [+0.0045, +0.0088] | S optimum at 1.6e-3; S11 (6.4e-3) final 0.5335 / loss 4.288 closes the S sweep (per-event eval pending) |
+| L2a - L2 (SP attn vs 1/d attn, both muP 1.6e-3) | +0.0056 | [+0.0039, +0.0073] | 2026-10-23, `bootstrap/l_bracket_2026-10-23.md`: the 1/d attention rule costs probe at zero loss cost (loss 4.041 vs 4.043) |
+| L5 - L2 (3.2e-3 vs 1.6e-3) | +0.0044 | [+0.0025, +0.0063] | probe prefers the higher rate; loss prefers 1.6e-3 (4.068 vs 4.043). Loss and probe optima differ at L |
+| L6 - L2 (fixed heads 86.9M vs L 90.8M, both 1.6e-3) | +0.0094 | [+0.0075, +0.0113] | fixed-heads geometry (head_dim 24, S head counts) probes best of all muP L cells while having the worst loss of the trio (4.080); gains in proton/gamma/michel |
+| L6 - L1 (fixed heads muP vs SP 2e-4) | -0.0015 | [-0.0040, +0.0011] | the SP-L1 probe advantage is gone with the fixed-heads geometry (P flip 0.13); L2a - L1 still -0.0053 [-0.0081,-0.0024] |
 
 Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
 
 ## Compute tiers C/36 and C/12 (configs prepared 2026-10-20, nothing launched yet)
 
-L loss bracket at C/4 from the epoch-8 train loss (L5 still running):
-L4 0.4e-3 4.182 / L3 0.8e-3 4.098 / L2 1.6e-3 4.069 / L2a 1.6e-3 SP-attn
-4.068 / L5 3.2e-3 4.107. The minimum is interior at the transferred 1.6e-3
-and the attention rule does not move the loss (L2a == L2 to 0.001), so the
-relative-muP recipe holds on the loss axis at S, M and L. PI 2026-10-20:
+L loss bracket at C/4, final (epoch-9) train loss, all done 2026-10-22:
+L4 0.4e-3 4.165 / L3 0.8e-3 4.079 / L2 1.6e-3 4.043 / L2a 1.6e-3 SP-attn
+4.041 / L5 3.2e-3 4.068 / L6 fixed-heads 1.6e-3 4.080. The minimum is
+interior at the transferred 1.6e-3 and the attention rule does not move
+the loss (L2a == L2 to 0.002), so the relative-muP recipe holds on the
+loss axis at S, M and L. Probe axis (3072k, 2026-10-23 bootstrap) orders
+the 1.6e-3 trio the other way: L6 0.6040 > L2a 0.5960 > L2 0.5901, and
+L5 (3.2e-3) 0.5944 > L2 -- so for the L TIER cells the probe favours the
+fixed-heads (L6) or SP-attention (L2a, = Lc36sp/Lc12sp configs) recipe
+over the 1/d rule; the loss is indifferent. Decision pending (PI). PI 2026-10-20:
 build the images-seen axis as a 4-point S LR sweep per tier, then M and L
 at the transferred rate with a +-2x bracket as the per-tier check; start
 with the cheap tiers, full C last. Tiers = integer epoch counts with their
