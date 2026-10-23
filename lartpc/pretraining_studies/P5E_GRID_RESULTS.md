@@ -44,7 +44,7 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.L2a | L | muP, base 1.6e-3, SP attention scale | DONE 2026-10-22 (link 1 TIMEOUT at 24 h, link 2 waited 2 d for an H200 node): final loss 4.041 vs L2 4.043 (attention rule has no loss effect); probe 3072k 0.5960 vs L2 0.5901, paired +0.0056 [+0.0039,+0.0073] -> the 1/d rule costs probe, not loss | |
 | P5E.L5 | L | muP, base 3.2e-3 | DONE 2026-10-22: final loss 4.068 vs L2 4.043 -> L loss minimum bracketed, interior at 1.6e-3; probe 3072k 0.5944, paired vs L2 +0.0044 [+0.0025,+0.0063] (probe prefers the higher rate despite the worse loss) | |
 | P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | DONE 2026-10-22 (ran 2026-10-21 10:22 -> 10-22 10:14 on pax010): final loss 4.080 (worst of the 1.6e-3 trio, = L3 level) but BEST probe of all muP L cells: 3072k 0.6040, paired vs L2 +0.0094 [+0.0075,+0.0113], vs L2a +0.0038 [+0.0018,+0.0057], vs SP L1 -0.0015 [-0.0040,+0.0011] (closes the L1 probe gap within noise) | |
-| P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | DONE 2026-10-23 (job 6111394, ~1 d incl. queue): final (epoch-9) loss 4.339 (S9 4.313 same epoch... see fit); probes 2304k 0.5107, 3072k 0.5208 (precomplete protocol, head last). 4th point of the width fit; update plot_width_scaling.py | |
+| P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | DONE 2026-10-23 (job 6111394, ~1 d incl. queue): final (epoch-9) loss 4.339; probes 2304k 0.5107, 3072k 0.5208 (precomplete protocol, head last). 4th point of the width fit: 4-pt floor form E 3.925, alpha 0.35, max residual 0.003 | |
 | P5E.L7 | L IN-FAMILY: ch (48,96,192,384,512), heads (6,12,24,48,64), head_dim 8 (the fixed-head_dim family of XS/S/M), 90.75M enc params (= L1-L5) | muP, base 1.6e-3 (1/d attention rule is a constant at head_dim 8) | queued 2026-10-23 (jobs 6241430-32, head held; CHAINS first): the L point of the width fit; ~1 d on 4xH200 | |
 | P5E.L8 | as L7 | muP, base 0.8e-3 | queued 2026-10-23 (jobs 6241433-35): lower bracket of L7 | |
 | P5E.L9 | as L7 | muP, base 3.2e-3 | queued 2026-10-23 (jobs 6241436-39): upper bracket of L7 | |
@@ -199,6 +199,20 @@ noise/point): a 4th point at XS pins alpha to [0.39,0.55], an intermediate
 at XS, 0.02 at 181M, 0.05 at XL). Probe column (0.556 / 0.568 / 0.590) has
 no curvature at all (gains rising per log N) -> no saturating fit exists;
 straight line in log N gives XL ~0.61. Hence XS1 queued.
+XS1 RESULT (2026-10-23): final loss 4.339, probe 3072k 0.5208. The 4-point
+least-squares floor form (XS/S/M/L, 3 parameters, 1 dof) is E 3.925 +
+A/N^0.35 with residuals -0.000 / +0.003 / -0.003 / +0.001 (all inside the
++-0.01 loss noise); the S/M/L-exact form (E 3.969, alpha 0.48) over-predicted
+XS by 0.043 and the pure power law under-predicted it by 0.076, so the
+floor form with a lower floor and a shallower exponent is selected.
+Predictions: LL (155M) 4.022, XL (363M) 3.997. Probe column 0.521 / 0.556 /
+0.568 / 0.590: the XS->S gain (0.035 per 0.6 decade) is larger than S->M
+(0.012 per 0.37) and M->L (0.022 per 0.6), still no saturating form.
+Figure `exp/probes/analysis/scaling_loglog_2026-10-23.png`
+(`plot_width_scaling.py`). NOTE the L point will move to L7 (in-family
+geometry) when it finishes; the fit also needs a decision on the loss axis
+(train-log final vs eval-mode held-out loss; see the L-puzzle report
+`exp/probes/analysis/l_puzzle_2026-10-23.md` §1).
 Fit note: the C/4 column's probe point (3.07M) is mid-schedule; the
 annealed C/4 model is model/epoch_9.pth (3.74M) and should be probed for
 the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).

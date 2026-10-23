@@ -1,7 +1,8 @@
 #!/bin/bash
 # Per-event val counts for one or more finished probes (bootstrap-CI input).
 #   sbatch per_event_eval.sbatch exp/probes/<run>/img<N> [more probe dirs...]
-# Env: SEED (default 0), HEADS (default "best last"), NUM_WORKERS (default 12)
+# Env: SEED (default 0), HEADS (default "best last"), NUM_WORKERS (default 12),
+#      HEAD_ROOT (default probe_heads; expanded-protocol probes: .../probe_heads_expanded)
 #SBATCH --job-name=probe_pev
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
@@ -20,6 +21,6 @@ RC=0
 for PD in "$@"; do
     echo "=== $PD  $(date)"
     apptainer exec --nv --bind /cluster:/cluster "$CONTAINER" bash -c \
-      "cd ${REPO} && export PYTHONPATH=${REPO}:\$PYTHONPATH && python3 ${TOOL} --probe-dir ${PD} --seed ${SEED:-0} --heads ${HEADS:-best last} --num-workers ${NUM_WORKERS:-12}" || RC=1
+      "cd ${REPO} && export PYTHONPATH=${REPO}:\$PYTHONPATH && python3 ${TOOL} --probe-dir ${PD} --seed ${SEED:-0} --heads ${HEADS:-best last} --num-workers ${NUM_WORKERS:-12} ${HEAD_ROOT:+--head-root $HEAD_ROOT}" || RC=1
 done
 echo "all done rc=$RC $(date)"; exit $RC
