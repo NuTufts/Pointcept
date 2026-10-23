@@ -7,6 +7,7 @@
 #
 #   ./launch_s_lr_extension.sh            # M5 M6 L3 L4 (muP brackets; M4/L2 ran 2026-10-12..13)
 #   ./launch_s_lr_extension.sh S9         # subset
+#   ./launch_s_lr_extension.sh L7 L8 L9   # in-family L point + bracket (2026-10-23)
 #   DRY_RUN=1 ./launch_s_lr_extension.sh  # print only
 #
 # Each cell: link 1 fresh (RESUME=0), link 2 resume (afterany) for safety --
@@ -40,13 +41,17 @@ CFG[L5]=pretrain-sonata-p5e-l5-mc-lm-416k-c4-mup-lr32;  RUN[L5]=sonata/p5e/P5E.L
 CFG[L6]=pretrain-sonata-p5e-l6-mc-lm-416k-c4-mup-fixheads; RUN[L6]=sonata/p5e/P5E.L6-mc_lm_416k_c4_mup_fixheads-s0
 # XS1 (2026-10-20): fourth width point at C/4, muP from the S base; ~14 h (0.6 s/iter floor)
 CFG[XS1]=pretrain-sonata-p5e-xs1-mc-lm-416k-c4-mup; RUN[XS1]=sonata/p5e/P5E.XS1-mc_lm_416k_c4_mup-s0
-declare -A LINKS; LINKS[M4]=3; LINKS[L2]=4; LINKS[M5]=3; LINKS[M6]=3; LINKS[L3]=4; LINKS[L4]=4; LINKS[L2a]=4; LINKS[L5]=4; LINKS[L6]=4; LINKS[XS1]=2
+# L7/L8/L9 (2026-10-23): in-family L (head_dim 8, heads (6,12,24,48,64)) at 1.6e-3 and its +-2x bracket; ~1 d each on 4xH200
+CFG[L7]=pretrain-sonata-p5e-l7-mc-lm-416k-c4-mup-hd8;      RUN[L7]=sonata/p5e/P5E.L7-mc_lm_416k_c4_mup_hd8-s0
+CFG[L8]=pretrain-sonata-p5e-l8-mc-lm-416k-c4-mup-hd8-lr8;  RUN[L8]=sonata/p5e/P5E.L8-mc_lm_416k_c4_mup_hd8_lr8-s0
+CFG[L9]=pretrain-sonata-p5e-l9-mc-lm-416k-c4-mup-hd8-lr32; RUN[L9]=sonata/p5e/P5E.L9-mc_lm_416k_c4_mup_hd8_lr32-s0
+declare -A LINKS; LINKS[M4]=3; LINKS[L2]=4; LINKS[M5]=3; LINKS[M6]=3; LINKS[L3]=4; LINKS[L4]=4; LINKS[L2a]=4; LINKS[L5]=4; LINKS[L6]=4; LINKS[XS1]=2; LINKS[L7]=3; LINKS[L8]=3; LINKS[L9]=3
 
 CELLS=("$@"); [ ${#CELLS[@]} -eq 0 ] && CELLS=(M5 M6 L3 L4)
 EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
-    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S9P S10 S11 M4 L2 M5 M6 L3 L4 L2a L5 L6 XS1)"; exit 1; }
+    [ -n "${CFG[$CELL]:-}" ] || { echo "unknown cell: $CELL (S8 S9 S9P S10 S11 M4 L2 M5 M6 L3 L4 L2a L5 L6 XS1 L7 L8 L9)"; exit 1; }
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}.py; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- use launch_p5e_resumes.sh-style resume instead"; exit 1; }

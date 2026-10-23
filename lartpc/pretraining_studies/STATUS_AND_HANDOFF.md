@@ -375,6 +375,26 @@ it the expanded heads would have overwritten the precomplete ones).
 `analysis_gpu.sbatch` (single command or --cmdfile array). Smoke tests passed
 (`exp/probes/analysis/smoke/`). Note: all probes so far are the precomplete
 protocol; no expanded-protocol probe existed before this.
+Campaign status 13:20 2026-10-23: all three parts finished (19 pretext-loss
+json, 10 feature-stats json, 6 expanded probes running); NOT yet tabulated.
+XS1 finished 2026-10-23 (final loss 4.339; probes 2304k 0.5107, 3072k 0.5208).
+
+*2026-10-23 geometry family decided; in-family L cells L7/L8/L9 queued (PI).*
+The width fit keeps ONE family: head_dim 8, heads grow with channels (XS, S,
+M and all Isambard S/M cells are in it). New L cells, 90.75M params like
+L1-L5 but heads (6,12,24,48,64): L7 base_lr 1.6e-3 (the fit's L point), L8
+0.8e-3 and L9 3.2e-3 (bracket). Generator block `WIDTH_L_HD8` + probe config
+`linearprobe-sonata-p5e-lhd8-tufts.py` (head_in 1088, heads (6,12,24,48,64))
+in `gen_p05_configs.py`; `launch_probe_sweep.py` PROBE_MAP entries P5E.L7/L8/L9
+(mup_base_head_dim=8, a no-op at d_head 8); `launch_s_lr_extension.sh L7 L8 L9`
+submitted 3-link chains 6241430-32 / 6241433-35 / 6241436-39 (heads held);
+`pacer.conf` CHAINS now starts "P5E.L7 P5E.L8 P5E.L9". MAX_CELLS stays 3, so
+all three can start together (12 GPUs) and probes wait until a cell ends
+(~1 d); set MAX_CELLS=2 to keep 4 GPUs for probes. L2-L6 become the
+head-geometry side study; Lc36/Lc12 tier configs still carry the L2 geometry
+and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
+`{}` = default L heads) before any L tier launch.
+
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS
 

@@ -1044,6 +1044,15 @@ PROBE_RUNS["PROBE-p5e-lfixheads"] = (
      "P_OUT_LINE": "1200,  # 48+96+192+384+480 at up_cast_level=4 (L fixed-heads)"},
 )
 
+PROBE_RUNS["PROBE-p5e-lhd8"] = (
+    "linearprobe-sonata-p5e-lhd8-tufts.py",
+    "Linear probe for P5E.L7/L8/L9 head_dim-8 L snapshots (enc (48,96,192,384,512), heads (6,12,24,48,64)).",
+    {"AUG": "detsym", "SWAP": "(0, 1)",
+     "P_ENC_CHANNELS": "(48, 96, 192, 384, 512)",
+     "P_ENC_HEADS": "(6, 12, 24, 48, 64)", "P_HEAD_IN": 1088,
+     "P_OUT_LINE": "1232,  # 48+96+192+384+512 at up_cast_level=4 (L, head_dim 8)"},
+)
+
 
 def build_probe(run_id, filename, header, overrides):
     aug_block = DETSYM_AUG.replace("@SWAP@", overrides.get("SWAP", "(0, 1)"))
@@ -1605,6 +1614,31 @@ _p5e("P5E.L6-mc_lm_416k_c4_mup_fixheads-s0",
      "(48,96,192,384,480; head_dim 24): standard muP width scaling, relative\n"
      "muP from the S base at the transferred base_lr 1.6e-3 (vs L2 / L2a).",
      EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_L_FIXHEADS, **MUP_REL_S_BASE)
+
+# L7/L8/L9 (2026-10-23, PI): the IN-FAMILY L point for the width fit. The
+# fit uses ONE geometry family -- head_dim fixed at 8 and the head count
+# growing with the channels (XS (1,2,4,8,10), S (2,4,8,16,20), M (3,6,12,24,32);
+# the PTv3/Sonata stock, ViT and LLaMA convention). L (48,96,192,384,512) in
+# that family has heads (6,12,24,48,64) -- same 90.75M encoder params as L1-L5
+# (head count does not change the qkv/proj sizes), head_dim 8 like every
+# other fit point, so the muP 1/d attention rule is a constant and the
+# transfer is the init + rate rules the M bracket verified. L7 at the
+# transferred 1.6e-3, L8/L9 the +-2x bracket (C/4 brackets at every width
+# is the paper's standard). L2-L6 (head_dim 16 / 24) become the head-geometry
+# side study (at equal loss, L3 vs L6 probe differs by 0.027). Probe config
+# linearprobe-sonata-p5e-lhd8-tufts.py (head_in 1088, heads (6,12,24,48,64)).
+WIDTH_L_HD8 = dict(
+    ENC_CHANNELS="(48, 96, 192, 384, 512)", ENC_HEADS="(6, 12, 24, 48, 64)",
+    HEAD_IN_LINE="1088,  # up_cast_level=2: 192 + 384 + 512 (L, head_dim 8)")
+for tag, lr, lrtag in (("l7", 1.6e-3, ""), ("l8", 0.8e-3, "_lr8"), ("l9", 3.2e-3, "_lr32")):
+    _p5e(f"P5E.{tag.upper()}-mc_lm_416k_c4_mup_hd8{lrtag}-s0",
+         f"pretrain-sonata-p5e-{tag}-mc-lm-416k-c4-mup-hd8{lrtag.replace('_', '-')}.py",
+         "P5E L-width in the fixed-head_dim-8 family (channels (48,96,192,384,512),\n"
+         f"heads (6,12,24,48,64)), full data, C/4, relative muP from the S base at\n"
+         f"base_lr {lr}" + (" (the transferred rate)" if not lrtag else " (bracket point around 1.6e-3)")
+         + ": the in-family L point of the width fit.",
+         EPOCH=9, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, **WIDTH_L_HD8,
+         **dict(MUP_REL_S_BASE, BASE_LR=lr))
 
 # -----------------------------------------------------------------------------
 # Compute tiers below C/4 (2026-10-20, PI). The L loss minimum is bracketed

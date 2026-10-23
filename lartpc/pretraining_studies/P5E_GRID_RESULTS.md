@@ -44,7 +44,10 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.L2a | L | muP, base 1.6e-3, SP attention scale | DONE 2026-10-22 (link 1 TIMEOUT at 24 h, link 2 waited 2 d for an H200 node): final loss 4.041 vs L2 4.043 (attention rule has no loss effect); probe 3072k 0.5960 vs L2 0.5901, paired +0.0056 [+0.0039,+0.0073] -> the 1/d rule costs probe, not loss | |
 | P5E.L5 | L | muP, base 3.2e-3 | DONE 2026-10-22: final loss 4.068 vs L2 4.043 -> L loss minimum bracketed, interior at 1.6e-3; probe 3072k 0.5944, paired vs L2 +0.0044 [+0.0025,+0.0063] (probe prefers the higher rate despite the worse loss) | |
 | P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | DONE 2026-10-22 (ran 2026-10-21 10:22 -> 10-22 10:14 on pax010): final loss 4.080 (worst of the 1.6e-3 trio, = L3 level) but BEST probe of all muP L cells: 3072k 0.6040, paired vs L2 +0.0094 [+0.0075,+0.0113], vs L2a +0.0038 [+0.0018,+0.0057], vs SP L1 -0.0015 [-0.0040,+0.0011] (closes the L1 probe gap within noise) | |
-| P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | queued 2026-10-20 (jobs 6111394-95, held; CHAINS after L6): 4th point of the width fit at C/4, ~14 h | |
+| P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | DONE 2026-10-23 (job 6111394, ~1 d incl. queue): final (epoch-9) loss 4.339 (S9 4.313 same epoch... see fit); probes 2304k 0.5107, 3072k 0.5208 (precomplete protocol, head last). 4th point of the width fit; update plot_width_scaling.py | |
+| P5E.L7 | L IN-FAMILY: ch (48,96,192,384,512), heads (6,12,24,48,64), head_dim 8 (the fixed-head_dim family of XS/S/M), 90.75M enc params (= L1-L5) | muP, base 1.6e-3 (1/d attention rule is a constant at head_dim 8) | queued 2026-10-23 (jobs 6241430-32, head held; CHAINS first): the L point of the width fit; ~1 d on 4xH200 | |
+| P5E.L8 | as L7 | muP, base 0.8e-3 | queued 2026-10-23 (jobs 6241433-35): lower bracket of L7 | |
+| P5E.L9 | as L7 | muP, base 3.2e-3 | queued 2026-10-23 (jobs 6241436-39): upper bracket of L7 | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
@@ -150,7 +153,20 @@ loss axis at S, M and L. Probe axis (3072k, 2026-10-23 bootstrap) orders
 the 1.6e-3 trio the other way: L6 0.6040 > L2a 0.5960 > L2 0.5901, and
 L5 (3.2e-3) 0.5944 > L2 -- so for the L TIER cells the probe favours the
 fixed-heads (L6) or SP-attention (L2a, = Lc36sp/Lc12sp configs) recipe
-over the 1/d rule; the loss is indifferent. Decision pending (PI). PI 2026-10-20:
+over the 1/d rule; the loss is indifferent. DECISION (PI 2026-10-23): the
+width fit uses ONE geometry family, head_dim fixed at 8 with the head count
+growing with the channels (XS/S/M already are; the PTv3/Sonata, ViT, LLaMA
+convention; keeps every Isambard S and M cell in-family). The L point of
+the fit is therefore a NEW cell L7 = (48,96,192,384,512) with heads
+(6,12,24,48,64) at the transferred 1.6e-3, bracketed by L8 (0.8e-3) and L9
+(3.2e-3) -- queued 2026-10-23 as the first CHAINS entries. L2-L6 (head_dim
+16/24) leave the fit and become the head-geometry side study: at equal loss
+(L3 vs L6, 4.08) the probe differs by 0.027, reported as a measured bound on
+what a loss-based law can say downstream; wider heads are future work (the
+field moves head_dim up at scale, and 64/80/120 heads at d=8 for L/LL/XL
+are expected to be kernel-inefficient). L tier configs (Lc36/Lc12) are
+still in the L2 geometry and must be regenerated in the L7 geometry before
+launch. PI 2026-10-20:
 build the images-seen axis as a 4-point S LR sweep per tier, then M and L
 at the transferred rate with a +-2x bracket as the per-tier check; start
 with the cheap tiers, full C last. Tiers = integer epoch counts with their
