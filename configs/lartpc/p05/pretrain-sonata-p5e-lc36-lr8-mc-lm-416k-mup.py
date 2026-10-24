@@ -69,7 +69,7 @@ model = dict(
         stride=(2, 2, 2, 2),
         enc_depths=(3, 3, 3, 9, 3),
         enc_channels=(48, 96, 192, 384, 512),
-        enc_num_head=(3, 6, 12, 24, 32),
+        enc_num_head=(6, 12, 24, 48, 64),
         enc_patch_size=(256, 256, 256, 256, 256),
         mlp_ratio=4,
         qkv_bias=True,
@@ -94,7 +94,7 @@ model = dict(
         proj_drop=0.0,
         drop_path=0.0,
     ),
-    head_in_channels=1088,  # up_cast_level=2: 192 + 384 + 512
+    head_in_channels=1088,  # up_cast_level=2: 192 + 384 + 512 (L, head_dim 8)
     head_hidden_channels=2048,
     head_embed_channels=256,
     head_num_prototypes=4096,

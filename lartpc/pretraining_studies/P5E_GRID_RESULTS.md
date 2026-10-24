@@ -45,9 +45,9 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.L5 | L | muP, base 3.2e-3 | DONE 2026-10-22: final loss 4.068 vs L2 4.043 -> L loss minimum bracketed, interior at 1.6e-3; probe 3072k 0.5944, paired vs L2 +0.0044 [+0.0025,+0.0063] (probe prefers the higher rate despite the worse loss) | |
 | P5E.L6 | L fixed-heads: ch (48,96,192,384,480) = 3x S, heads (2,4,8,16,20) as S, head_dim 24, 86.9M enc params (L 90.8M) | muP, base 1.6e-3 | DONE 2026-10-22 (ran 2026-10-21 10:22 -> 10-22 10:14 on pax010): final loss 4.080 (worst of the 1.6e-3 trio, = L3 level) but BEST probe of all muP L cells: 3072k 0.6040, paired vs L2 +0.0094 [+0.0075,+0.0113], vs L2a +0.0038 [+0.0018,+0.0057], vs SP L1 -0.0015 [-0.0040,+0.0011] (closes the L1 probe gap within noise) | |
 | P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | DONE 2026-10-23 (job 6111394, ~1 d incl. queue): final (epoch-9) loss 4.339; probes 2304k 0.5107, 3072k 0.5208 (precomplete protocol, head last). 4th point of the width fit: 4-pt floor form E 3.925, alpha 0.35, max residual 0.003 | |
-| P5E.L7 | L IN-FAMILY: ch (48,96,192,384,512), heads (6,12,24,48,64), head_dim 8 (the fixed-head_dim family of XS/S/M), 90.75M enc params (= L1-L5) | muP, base 1.6e-3 (1/d attention rule is a constant at head_dim 8) | queued 2026-10-23 (jobs 6241430-32, head held; CHAINS first): the L point of the width fit; ~1 d on 4xH200 | |
-| P5E.L8 | as L7 | muP, base 0.8e-3 | queued 2026-10-23 (jobs 6241433-35): lower bracket of L7 | |
-| P5E.L9 | as L7 | muP, base 3.2e-3 | queued 2026-10-23 (jobs 6241436-39): upper bracket of L7 | |
+| P5E.L7 | L IN-FAMILY: ch (48,96,192,384,512), heads (6,12,24,48,64), head_dim 8 (the fixed-head_dim family of XS/S/M), 90.75M enc params (= L1-L5) | muP, base 1.6e-3 (1/d attention rule is a constant at head_dim 8) | DONE 2026-10-24 (jobs 6241430-31, 25.5 h incl. a mid-epoch-9 walltime resume): per-epoch loss 5.3208 4.5700 4.3827 4.2794 4.2081 4.1553 4.1104 4.0712 **4.0435** = L2 (4.0430) to 0.0005 at every epoch (max |diff| 0.006): head width 8 vs 16 does not move the loss. New L point of the width fit (fit unchanged). Probes running (pacer); held-out loss job 6273952 | |
+| P5E.L8 | as L7 | muP, base 0.8e-3 | DONE 2026-10-24: final loss 4.0800 (L3, same lr in the L2 geometry: 4.0790). Lower bracket: +0.037 above L7 | |
+| P5E.L9 | as L7 | muP, base 3.2e-3 | DONE 2026-10-24: final loss 4.0604 (L5, same lr in the L2 geometry: 4.0677). Upper bracket: +0.017 above L7 -> in-family L optimum interior at 1.6e-3, muP transfer holds at head_dim 8 | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
@@ -228,7 +228,7 @@ Figure `exp/probes/analysis/scaling_loglog_2026-10-23.png`
 (`plot_width_scaling.py`). NOTE the L point will move to L7 (in-family
 geometry) when it finishes; the fit also needs a decision on the loss axis
 (train-log final vs eval-mode held-out loss; see the L-puzzle report
-`exp/probes/analysis/l_puzzle_2026-10-23.md` §1).
+`exp/probes/analysis/l_puzzle_2026-10-23. L7 RESULT (2026-10-24): final loss 4.0435 vs L2 4.0430 -- the fit's L point moves to L7 with no change in E / alpha / predictions (per-epoch curves identical within 0.006). In-family bracket L8/L7/L9 = 4.0800 / 4.0435 / 4.0604 (L2 geometry: 4.0790 / 4.0430 / 4.0677): interior optimum at the transferred 1.6e-3 in both geometries.md` §1).
 Fit note: the C/4 column's probe point (3.07M) is mid-schedule; the
 annealed C/4 model is model/epoch_9.pth (3.74M) and should be probed for
 the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).

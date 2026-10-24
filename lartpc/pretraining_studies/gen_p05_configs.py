@@ -1684,7 +1684,9 @@ for tier in ("c36", "c12"):
                    f"P5E S-width LR-sweep point (lr={lr}) at {tier_doc}.\n"
                    "Sets the tier's base rate for M/L.",
                    BASE_LR=lr, **WIDTH_S)
-    for W, width in (("M", WIDTH_M), ("L", {})):   # M, L: muP, transferred rate +-2x
+    # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
+    # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
+    for W, width in (("M", WIDTH_M), ("L", WIDTH_L_HD8)):   # M, L: muP, transferred rate +-2x
         for lr, lrtag in TIER_LR_TAGS[:3]:
             _tier_cell(f"P5E.{W}{tier}.{lrtag}", f"mc_lm_416k_{tier}_mup_{lrtag}",
                        f"pretrain-sonata-p5e-{W.lower()}{tier}-{lrtag}-mc-lm-416k-mup.py",
