@@ -228,7 +228,7 @@ Figure `exp/probes/analysis/scaling_loglog_2026-10-23.png`
 (`plot_width_scaling.py`). NOTE the L point will move to L7 (in-family
 geometry) when it finishes; the fit also needs a decision on the loss axis
 (train-log final vs eval-mode held-out loss; see the L-puzzle report
-`exp/probes/analysis/l_puzzle_2026-10-23. L7 RESULT (2026-10-24): final loss 4.0435 vs L2 4.0430 -- the fit's L point moves to L7 with no change in E / alpha / predictions (per-epoch curves identical within 0.006). In-family bracket L8/L7/L9 = 4.0800 / 4.0435 / 4.0604 (L2 geometry: 4.0790 / 4.0430 / 4.0677): interior optimum at the transferred 1.6e-3 in both geometries.md` §1).
+`exp/probes/analysis/l_puzzle_2026-10-23.md` §1). L7 RESULT (2026-10-24): final loss 4.0435 vs L2 4.0430 -- the fit's L point moves to L7 with no change in E / alpha / predictions (per-epoch curves identical within 0.006). In-family bracket L8/L7/L9 = 4.0800 / 4.0435 / 4.0604 (L2 geometry: 4.0790 / 4.0430 / 4.0677): interior optimum at the transferred 1.6e-3 in both geometries.
 Fit note: the C/4 column's probe point (3.07M) is mid-schedule; the
 annealed C/4 model is model/epoch_9.pth (3.74M) and should be probed for
 the tier fit (symlink it into snapshot/ as snapshot_iter0077940_img3741120.pth).
