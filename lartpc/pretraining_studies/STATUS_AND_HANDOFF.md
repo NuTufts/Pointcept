@@ -375,9 +375,18 @@ it the expanded heads would have overwritten the precomplete ones).
 `analysis_gpu.sbatch` (single command or --cmdfile array). Smoke tests passed
 (`exp/probes/analysis/smoke/`). Note: all probes so far are the precomplete
 protocol; no expanded-protocol probe existed before this.
-Campaign status 13:20 2026-10-23: all three parts finished (19 pretext-loss
-json, 10 feature-stats json, 6 expanded probes running); NOT yet tabulated.
-XS1 finished 2026-10-23 (final loss 4.339; probes 2304k 0.5107, 3072k 0.5208).
+Campaign DONE and tabulated 2026-10-23 15:30: report
+`exp/probes/analysis/l_puzzle_2026-10-23.md` + figure `.png`
+(`lartpc/pretraining_studies/plot_l_puzzle.py`, reads the json files; rerun
+after new pretext/feature evaluations). 27 checkpoints have a common-input
+held-out loss (second batch `cmds_pretext_loss_2.txt`: XS1, L0/M1/S1,
+S2/S3/S4/M2); the eval-mode loss is 0.35-0.5 above the train-log final with
+an lr-dependent offset (unexplained; see report §1) -- PI must pick the fit
+axis. Expanded-protocol per-event eval (job 6242444, HEAD_ROOT passthrough
+added to per_event_eval.sbatch) -> bootstrap. Results summary in
+P5E_GRID_RESULTS.md ("L-PUZZLE CAMPAIGN RESULT").
+XS1 finished 2026-10-23 (final loss 4.339; probes 2304k 0.5107, 3072k 0.5208);
+4-pt floor form E 3.925 alpha 0.35 (max resid 0.003), figure updated.
 
 *2026-10-23 geometry family decided; in-family L cells L7/L8/L9 queued (PI).*
 The width fit keeps ONE family: head_dim 8, heads grow with channels (XS, S,
@@ -394,6 +403,7 @@ all three can start together (12 GPUs) and probes wait until a cell ends
 head-geometry side study; Lc36/Lc12 tier configs still carry the L2 geometry
 and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
 `{}` = default L heads) before any L tier launch.
+  STATUS 2026-10-24 13:50: all three cells in epoch 9/9 on link 1 (started 13:40 10-23); each hits the 24 h walltime inside the epoch, link 2 resumes (L7 link 2 started 13:56). Epoch-8 train loss L7 4.0712 / L8 4.0972 / L9 4.1000 vs L2 4.0691 / L3 4.0976 / L5 4.1068 (L6 4.1036): head width 8 = width 16 on the loss axis. Expanded-protocol bootstrap done (job 6242444; exp/probes/analysis/expanded_bootstrap_2026-10-24.md). When L7-L9 finish: pretext_val_loss.py + feature_stats.py at 3072k, probes via the pacer, fit L point -> L7.
 
 
 ## 3c. Dataset reprocessing event (2026-08-19) — READ BEFORE RESUMING RUNS

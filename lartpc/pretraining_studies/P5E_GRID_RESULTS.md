@@ -140,7 +140,7 @@ to the C/4 tier (different composition, un-annealed schedule).
 | L6 - L2 (fixed heads 86.9M vs L 90.8M, both 1.6e-3) | +0.0094 | [+0.0075, +0.0113] | fixed-heads geometry (head_dim 24, S head counts) probes best of all muP L cells while having the worst loss of the trio (4.080); gains in proton/gamma/michel |
 | L6 - L1 (fixed heads muP vs SP 2e-4) | -0.0015 | [-0.0040, +0.0011] | the SP-L1 probe advantage is gone with the fixed-heads geometry (P flip 0.13); L2a - L1 still -0.0053 [-0.0081,-0.0024] |
 
-Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
+Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. CONFIRMED 2026-10-23 by re-evaluating every final checkpoint in eval mode on common asis inputs (`pretext_val_loss.py`, 5k val + 5k train-subset events, bs 48): eval-val minus train-log final is 0.395 +- 0.031 over 13 Tufts asis cells and 0.455 +- 0.011 over the 5 Isambard cells (+0.06); S9P on common inputs = S9 + 0.012. Common-input held-out losses (val): L0 4.272, L2 4.421, L2a 4.419, L3 4.431, L6 4.452, L5 4.481, L4 4.511, L1 4.599, M1 4.442, M4 4.527, M5 4.530, M6 4.563, M3 4.713, S1 4.490, S9 4.615, S8 4.626, S10 4.652, S7 4.674, S11 4.706, S5 4.858, S6 5.126, XS1 4.779; subsets S2 4.465, M2 4.456, S3 4.481, S4 4.602 (6.5k x 2304 repetitions cost 0.11 held-out while the train log reads equal to S1). Full table + figure: `exp/probes/analysis/l_puzzle_2026-10-23.md` / `.png`. CAVEAT: eval-mode loss sits 0.35-0.50 above the train-log final and the offset grows with lr (L4 0.35 .. L5 0.41); cause not understood; the held-out axis keeps the cell ordering but is steeper in width (XS1/S9/M4/L2 4.779/4.615/4.527/4.421). Decide the fit axis before L7-L9 land. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
 
 ## Compute tiers C/36 and C/12 (configs prepared 2026-10-20, nothing launched yet)
 
@@ -166,7 +166,23 @@ what a loss-based law can say downstream; wider heads are future work (the
 field moves head_dim up at scale, and 64/80/120 heads at d=8 for L/LL/XL
 are expected to be kernel-inefficient). L tier configs (Lc36/Lc12) are
 still in the L2 geometry and must be regenerated in the L7 geometry before
-launch. PI 2026-10-20:
+launch.
+L-PUZZLE CAMPAIGN RESULT (2026-10-23, report `exp/probes/analysis/l_puzzle_2026-10-23.md`):
+(1) memorisation ruled out -- train-subset minus val held-out loss is -0.02..-0.05 for every
+cell and SMALLEST for L2/L6; the held-out ordering equals the train-log ordering. (2) The probe
+tracks feature geometry, not loss: over the 7 L cells the 3072k probe correlates -0.89 with the
+effective rank of the features and +0.96 with a closed-form shrinkage-LDA readout; the best
+probers (L6 148, L1 138 effective dims) are more compact and better class-separated
+(muon/pion/proton pairs) than L2/L2a (155) and L3/L4 (161/168). (3) Expanded-label probes
+(first ever; L1/L2/L2a/L6/M4/S9) cost ~0.035 mIoU, nearly all in the led class (0.56 -> 0.36),
+with proton/pion/electron/gamma within 0.01 -- the precomplete protocol does not mask dE/dx
+information. Expanded ordering (probe log): L2a 0.5609 = L6 0.5606 > L1 0.5567 > L2 0.5558 > M4 0.5361 >
+S9 0.5215 (L1 loses most, -0.045). Paired event bootstrap 2026-10-24 (per-event re-eval, same crops,
+SE 0.001 per pair): L6 - L2 +0.011 [+0.009, +0.013], L6 - L2a +0.005 [+0.003, +0.007], L2a - L2 +0.005
+[+0.004, +0.007], L1 - L2 +0.001 [-0.002, +0.004] (zero within noise); L6 gains in proton/pion/michel/gamma,
+led identical across L cells; width steps S9 -> M4 -> L2 = +0.014, +0.018. Verdict: objective decoupling -- lower Sonata loss means
+finer prototype matching and higher-rank features, which the linear class readout does not
+reward; the head geometry (L6) is the largest single lever at fixed loss. PI 2026-10-20:
 build the images-seen axis as a 4-point S LR sweep per tier, then M and L
 at the transferred rate with a +-2x bracket as the per-tier check; start
 with the cheap tiers, full C last. Tiers = integer epoch counts with their
