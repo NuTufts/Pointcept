@@ -416,7 +416,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   Mc36/Lc36 DONE 2026-10-25 14:10: last-ninth loss Mc36.lr32 4.9120; Lc36 lr16/lr32/lr64 = 4.8807 / 4.8402 /
   4.9154 -> interior at the transferred lr32, muP transfer holds at C/36 (parabola 2.88e-3). C/36 column
   S/M/L 4.986 / 4.912 / 4.840 has the SAME width gaps as C/4 (0.07 each) and a uniform 0.80 tier gap: the
-  additive fit form is supported. Held-out loss job 6494696; probes via the pacer. NEXT: Sc12 sweep (4 cells,
+  additive fit form is supported on the train-log axis. Held-out (job 6494696, done 14:31) val Mc36 5.256, Lc36
+  lr16/32/64 5.226 / 5.191 / 5.246 (interior at lr32); held-out width gaps are smaller at C/36 (0.06) than at
+  C/4 (0.09-0.11), so additivity is not exact on that axis; probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.

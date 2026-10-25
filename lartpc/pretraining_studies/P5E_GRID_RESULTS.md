@@ -244,8 +244,13 @@ moves off-grid. C/36 column at the tier optimum (last-ninth axis): S 4.9858 / M 
 gaps 0.074 / 0.072 -- the same as at C/4 (S9/M4/L7 4.183 / 4.112 / 4.0435: 0.071 / 0.069), and the tier
 gaps C/36 - C/4 are 0.80 / 0.80 / 0.80 at S / M / L. The width and data terms are additive to 0.005 over a
 9x range in images seen, which is exactly the separable form E + A/N^alpha + B/D^beta assumes. Held-out
-losses for the four cells: job 6494696 (cmds_pretext_loss_5.txt); probes via the pacer (generic M entry
-and the lhd8 L entry with mup_base_head_dim=8).
+losses for the four cells (job 6494696, done 14:31; val / train-subset): Mc36.lr32 5.256 / 5.226; Lc36 lr16
+5.226 / 5.200, lr32 5.191 / 5.163, lr64 5.246 / 5.227 -- same ordering, interior at lr32 on the held-out axis
+too. Held-out C/36 column S/M/L 5.312 / 5.256 / 5.191 (gaps 0.056 / 0.065) vs C/4 held-out S9/M4/L7 4.615 /
+4.527 / 4.418 (0.088 / 0.109): the held-out axis is steeper in width at C/4 than at C/36 and its tier gap grows
+with width (0.70 / 0.73 / 0.77), so the additivity seen on the train-log axis is NOT exact on the held-out axis
+(the eval-mode offset above the train log is 0.33-0.35 at C/36 vs 0.37-0.43 at C/4, lr- and width-dependent).
+Probes via the pacer (generic M entry and the lhd8 L entry with mup_base_head_dim=8), running 14:30.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
