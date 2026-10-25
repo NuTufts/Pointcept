@@ -403,6 +403,10 @@ all three can start together (12 GPUs) and probes wait until a cell ends
 head-geometry side study; Lc36/Lc12 tier configs still carry the L2 geometry
 and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
 `{}` = default L heads) before any L tier launch.
+  L7 PROBE/GEOMETRY DONE 2026-10-24 21:00: L7 probe 0.5915 = L2 (paired +0.0007, CI straddles 0), rank 155.0 = L2,
+  held-out 4.418 = L2; L8 0.5806 = L3. Head count at fixed width is a no-op; L6's +0.009 is the wide-head end.
+  Width figure now uses L7 (loss + probe; fit unchanged E 3.928 alpha 0.35). L9 probes still running (pacer);
+  then feature_stats line 3 of cmds_feature_stats_2.txt + per_event_eval for L8/L9 if wanted. Report §5.
   DONE 2026-10-24 15:08: L7 4.0435 / L8 4.0800 / L9 4.0604 (L2/L3/L5: 4.0430 / 4.0790 / 4.0677) --
   head width 8 = width 16 on the loss axis, in-family optimum interior at 1.6e-3. Held-out loss
   job 6273952 (array of 3); L7 probes launched by the pacer 14:17 (24k-192k running); feature_stats

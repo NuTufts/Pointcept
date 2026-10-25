@@ -38,13 +38,13 @@ for run, d in sorted(feat.items()):
     c = short(run); y = cells[run]["probes"]["3072000"]; x = d["global"]["effective_rank"]
     B.plot(x, y, "o", ms=8, color=col[width(c)], mec="#fcfcfb", mew=1.5); B.annotate(c, (x, y), xytext=(5, 3), textcoords="offset points", fontsize=7.5, color="#0b0b0b")
 B.set_xlabel("effective rank exp(H) of the feature covariance (probe val set)"); B.set_ylabel("linear-probe mIoU (3072k)")
-B.set_title("Probe vs feature effective rank (L: r = -0.89)", fontsize=10, loc="left")
+B.set_title("Probe vs feature effective rank (9 L cells: r = -0.89)", fontsize=10, loc="left")
 # C: probe vs shrinkage-LDA readout
 C = ax[2]
 for run, d in sorted(feat.items()):
     c = short(run); y = cells[run]["probes"]["3072000"]; x = d["lda"]["miou"]
     C.plot(x, y, "o", ms=8, color=col[width(c)], mec="#fcfcfb", mew=1.5); C.annotate(c, (x, y), xytext=(5, 3), textcoords="offset points", fontsize=7.5, color="#0b0b0b")
 C.set_xlabel("shrinkage-LDA mIoU (closed-form linear readout, odd batches)"); C.set_ylabel("linear-probe mIoU (3072k)")
-C.set_title("Trained probe vs closed-form readout (L: r = +0.96)", fontsize=10, loc="left")
-fig.suptitle("P5E L puzzle: pretext loss, feature geometry and the linear probe (2026-10-23)", fontsize=12, x=0.01, ha="left", color="#0b0b0b")
+C.set_title("Trained probe vs closed-form readout (9 L cells: r = +0.96)", fontsize=10, loc="left")
+fig.suptitle("P5E L puzzle: pretext loss, feature geometry and the linear probe (2026-10-24, incl. in-family L7/L8)", fontsize=12, x=0.01, ha="left", color="#0b0b0b")
 fig.tight_layout(rect=(0, 0, 1, 0.95)); fig.savefig(out, dpi=150); print("wrote", out)

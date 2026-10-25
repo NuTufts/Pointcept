@@ -1,6 +1,6 @@
 # Log-log width-scaling figure for the P5E C/4 cells (numbers inlined from the train logs / probe logs on 2026-10-23;
 # run in the container: apptainer exec --bind /cluster:/cluster <pointcept_cuml.sif> python3 lartpc/pretraining_studies/plot_width_scaling.py
-# from the repo root; writes exp/probes/analysis/scaling_loglog_<date>.png). XS1 final numbers entered 2026-10-23 (loss 4.339, probe 0.5208).
+# from the repo root; writes exp/probes/analysis/scaling_loglog_<date>.png). XS1 final numbers entered 2026-10-23 (loss 4.339, probe 0.5208). L point = L7 (in-family head_dim 8; loss 4.0435, probe 0.5915) since 2026-10-24.
 import numpy as np, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from scipy.optimize import brentq
@@ -15,7 +15,7 @@ img = np.array([24,48,96,192,384,768,1536,2304,3072])*1000
 probe = {"XS":[0.2466,0.2867,0.3257,0.3678,0.4062,0.4423,0.4838,0.5107,0.5208],
          "S":[0.2710,0.3034,0.3319,0.3767,0.4295,0.4794,0.5200,0.5450,0.5562],
          "M":[0.2867,0.3194,0.3445,0.3902,0.4396,0.4875,0.5388,0.5596,0.5678],
-         "L":[0.3099,0.3384,0.3687,0.4079,0.4677,0.5117,0.5611,0.5824,0.5901]}  # TODO 2026-10-24: still the L2 probes; replace with L7's when its 3072k probe lands
+         "L":[0.3099,0.3382,0.3672,0.4085,0.4684,0.5144,0.5648,0.5838,0.5915]}  # L7 probes since 2026-10-24; L2 was [0.3099,0.3384,0.3687,0.4079,0.4677,0.5117,0.5611,0.5824,0.5901]
 # --- width fit on the three tuned C/4 cells (S, M, L): floor form E + A N^-a (exact, 3 pts) and pure power law
 n3 = np.array([N["S"],N["M"],N["L"]]); l3 = np.array([loss["S"][-1],loss["M"][-1],loss["L"][-1]])
 def resid(a):  # with E, A solved from two points, residual on the third
