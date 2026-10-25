@@ -6,6 +6,7 @@ matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from scipy.optimize import brentq
 N = {"XS":2.43e6,"S":9.68e6,"M":22.71e6,"L":90.75e6}
 col = {"XS":"#2a78d6","S":"#eb6834","M":"#1baf7a","L":"#c98500"}
+LBL = {"XS":"XS (XS1)","S":"S (S9)","M":"M (M4)","L":"L (L7)"}  # cell behind each fit point
 EP = 415_680
 loss = {"XS":[5.5077,4.7982,4.6510,4.5651,4.5084,4.4678,4.4261,4.3775,4.3392],
         "S":[5.5192,4.7276,4.5435,4.4395,4.3688,4.3134,4.2627,4.2152,4.1832],
@@ -35,7 +36,7 @@ A_ = ax[0,0]
 A_.plot(ng, E4 + A4*ng**-a4, color="#0b0b0b", lw=1.8, label=f"floor form, 4-pt LSQ: {E4:.3f} + A/N^{a4:.2f} (max resid {np.abs(res4).max():.3f})")
 A_.plot(ng, E + A*ng**-a, color="#52514e", lw=1.2, ls="-.", label=f"floor form, S/M/L exact: {E:.3f} + A/N^{a:.2f} (XS resid {loss['XS'][-1]-(E+A*N['XS']**-a):+.3f})")
 A_.plot(ng, np.exp(c)*ng**b, color="#52514e", lw=1.2, ls="--", label=f"pure power law S/M/L, exponent {-b:.3f} (XS resid {loss['XS'][-1]-np.exp(c)*N['XS']**b:+.3f})")
-for w in ["XS","S","M","L"]: A_.plot(N[w], loss[w][-1], "o", ms=9, color=col[w], mec="#fcfcfb", mew=1.5); A_.annotate(f"{w}  {loss[w][-1]:.3f}", (N[w], loss[w][-1]), xytext=(8,6), textcoords="offset points", color="#0b0b0b", fontsize=9)
+for w in ["XS","S","M","L"]: A_.plot(N[w], loss[w][-1], "o", ms=9, color=col[w], mec="#fcfcfb", mew=1.5); A_.annotate(f"{LBL[w]}  {loss[w][-1]:.3f}", (N[w], loss[w][-1]), xytext=(8,6), textcoords="offset points", color="#0b0b0b", fontsize=9)
 A_.axvline(3.63e8, color="#c3c2b7", lw=1, ls=":"); A_.text(3.63e8, 4.40, " XL (2x L)", color="#52514e", fontsize=8, rotation=90, va="top")
 A_.set_xscale("log"); A_.set_yscale("log"); A_.set_xlabel("backbone parameters N"); A_.set_ylabel("final train loss at C/4 (9 epochs, 3.74M images)")
 A_.set_yticks([4.0,4.1,4.2,4.3,4.4,4.5]); A_.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter()); A_.set_ylim(3.97, 4.42)
@@ -47,7 +48,7 @@ for k, i, mk, lab in [(7, 7, "s", "2304k images"), (8, 8, "o", "3072k images (la
     B_.plot([N[w] for w in ws], [probe[w][i] for w in ws], "-", color="#c3c2b7", lw=1, zorder=1)
     for w in ws: B_.plot(N[w], probe[w][i], mk, ms=9, color=col[w], mec="#fcfcfb", mew=1.5, zorder=2)
     B_.plot([], [], mk, color="#52514e", label=lab)
-for w in ["XS","S","M","L"]: B_.annotate(f"{w}  {probe[w][8]:.4f}", (N[w], probe[w][8]), xytext=(8,4), textcoords="offset points", fontsize=9, color="#0b0b0b")
+for w in ["XS","S","M","L"]: B_.annotate(f"{LBL[w]}  {probe[w][8]:.4f}", (N[w], probe[w][8]), xytext=(8,4), textcoords="offset points", fontsize=9, color="#0b0b0b")
 B_.set_xscale("log"); B_.set_yscale("log"); B_.set_xlabel("backbone parameters N"); B_.set_ylabel("linear-probe mIoU (precomplete labels)")
 B_.set_yticks([0.5,0.52,0.54,0.56,0.58,0.6]); B_.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter()); B_.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); B_.set_ylim(0.49, 0.61)
 B_.legend(frameon=False, fontsize=8, loc="lower right"); B_.set_title("Probe vs width", fontsize=10, loc="left")
@@ -67,9 +68,9 @@ for w in ["XS","S","M","L"]:
 D_.set_xscale("log"); D_.set_yscale("log"); D_.set_xlabel("images seen D (snapshot probes along the C/4 run)"); D_.set_ylabel("linear-probe mIoU")
 D_.set_yticks([0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6]); D_.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter()); D_.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); D_.legend(frameon=False, fontsize=8)
 D_.set_title("Probe along the C/4 run", fontsize=10, loc="left")
-fig.suptitle("P5E width scaling at C/4 (2026-10-23; XS1 final)", fontsize=12, x=0.01, ha="left", color="#0b0b0b")
+fig.suptitle("P5E width scaling at C/4 (2026-10-24; XS1 / S9 / M4 / L7, fixed head_dim 8)", fontsize=12, x=0.01, ha="left", color="#0b0b0b")
 fig.tight_layout(rect=(0,0,1,0.97))
-out = "exp/probes/analysis/scaling_loglog_2026-10-23.png"; fig.savefig(out, dpi=150); print("wrote", out)
+out = "exp/probes/analysis/scaling_loglog_2026-10-24.png"; fig.savefig(out, dpi=150); print("wrote", out)
 print(f"floor form: E={E:.4f} A={A:.4g} alpha={a:.3f}; XS pred {E + A*N['XS']**-a:.3f}; XL pred {E + A*3.63e8**-a:.3f}")
 print(f"pure power law: exponent {-b:.4f}; XS pred {np.exp(c)*N['XS']**b:.3f}; XL pred {np.exp(c)*3.63e8**b:.3f}")
 print(f"4-pt LSQ floor form: E={E4:.4f} A={A4:.4g} alpha={a4:.3f}; residuals XS/S/M/L {np.round(res4,4)}; XL pred {E4 + A4*3.63e8**-a4:.3f}; LL(155M) pred {E4 + A4*1.55e8**-a4:.3f}")

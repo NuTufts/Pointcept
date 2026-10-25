@@ -224,7 +224,7 @@ floor form with a lower floor and a shallower exponent is selected.
 Predictions: LL (155M) 4.022, XL (363M) 3.997. Probe column 0.521 / 0.556 /
 0.568 / 0.590: the XS->S gain (0.035 per 0.6 decade) is larger than S->M
 (0.012 per 0.37) and M->L (0.022 per 0.6), still no saturating form.
-Figure `exp/probes/analysis/scaling_loglog_2026-10-23.png`
+Figure `exp/probes/analysis/scaling_loglog_2026-10-24.png` (L = L7; the 10-23 file is the L2 version)
 (`plot_width_scaling.py`). NOTE the L point will move to L7 (in-family
 geometry) when it finishes; the fit also needs a decision on the loss axis
 (train-log final vs eval-mode held-out loss; see the L-puzzle report
