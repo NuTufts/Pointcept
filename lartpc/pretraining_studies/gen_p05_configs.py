@@ -1686,7 +1686,7 @@ for tier in ("c36", "c12"):
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in (("M", WIDTH_M), ("L", WIDTH_L_HD8)):   # M, L: muP, transferred rate +-2x
-        for lr, lrtag in TIER_LR_TAGS[:3]:
+        for lr, lrtag in TIER_LR_TAGS:   # lr64 added 2026-10-25: C/36 S optimum = lr32, so the L bracket is lr16/lr64
             _tier_cell(f"P5E.{W}{tier}.{lrtag}", f"mc_lm_416k_{tier}_mup_{lrtag}",
                        f"pretrain-sonata-p5e-{W.lower()}{tier}-{lrtag}-mc-lm-416k-mup.py",
                        f"P5E {W}-width, relative muP from the S base at base_lr {lr},\n"

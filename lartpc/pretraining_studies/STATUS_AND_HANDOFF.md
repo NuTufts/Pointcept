@@ -403,6 +403,17 @@ all three can start together (12 GPUs) and probes wait until a cell ends
 head-geometry side study; Lc36/Lc12 tier configs still carry the L2 geometry
 and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
 `{}` = default L heads) before any L tier launch.
+  C/36 S SWEEP DONE 2026-10-25 02:40: last-ninth mean loss lr8/16/32/64 = 5.172 / 5.045 / 4.986 / 5.008
+  (the log's whole-run "Train result" 5.820 / 5.675 / 5.600 / 5.605 is NOT the C/4 axis, gotcha 13). Parabola
+  in log-lr: minimum 3.8e-3, within 0.0003 of the lr32 cell -> C/36 S optimum = lr32 (3.2e-3, 2x the C/4
+  optimum), bracket interior (lr64 +0.022). Held-out pretext loss job 6403105 (cmds_pretext_loss_4.txt);
+  S probes via the pacer (lr16 + lr32 24k/48k running 03:00, lr8/lr64 queued). lr64 M/L tier configs
+  generated (TIER_LR_TAGS full; 24 tier cells). NEXT, needs PI go-ahead: Mc36.lr32 + Lc36.lr32 with the L
+  bracket Lc36.lr16/Lc36.lr64 -- `launch_p5e_tier_cells.sh P5E.Mc36.lr32 P5E.Lc36.lr16 P5E.Lc36.lr32
+  P5E.Lc36.lr64`, then add them to CHAINS. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
+  ~1 GB plus probes; extract probe heads first if it gets tight.
+  L9 GEOMETRY DONE 2026-10-25: rank 148.8, PR 59.9, LDA 0.5462, probe 0.5974 = L5 twin (147.5 / 0.5441 /
+  0.5944); 10 L cells r(rank) -0.89, r(LDA) +0.96. Figure l_puzzle_2026-10-25.png, report §5, cells json.
   C/36 S SWEEP LAUNCHED 2026-10-25 (PI): P5E.Sc36.lr8/lr16/lr32/lr64 = jobs 6317627/32/33/34, one 24 h link
   each, heads held, first in pacer CHAINS (MAX_CELLS 3 -> three start together, the fourth when one ends;
   ~2 h per cell on 4xH200). Plan agreed 2026-10-25: per tier, S sweep -> parabola in log-lr -> M and L at that
@@ -568,3 +579,10 @@ checkpoints with its own re-measured ceiling -- see
     resume to A100 for throughput would confound the comparison; cross-
     architecture behaviour needs its own study first. When the H200 nodes
     are saturated by other groups, leave the chains queued.
+13. For ONE-EPOCH cells (C/36 tier) the log's "Train result: loss" is the
+    mean over the whole run (it starts near 8), not a final loss: Sc36.lr32
+    reads 5.600 there but 4.986 over the last ninth of its iterations. The
+    C/4 cells' loss axis is the last-epoch mean = the last ninth of the run,
+    so for tier cells average the per-iteration "Train:" lines over the
+    last 1/9 of the iterations (or use pretext_val_loss.py on the final
+    checkpoint). Found 2026-10-25 on the Sc36 sweep.

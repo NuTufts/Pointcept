@@ -47,7 +47,7 @@ L=(48..512) 98.4M (as logged, Sonata student+teacher).
 | P5E.XS1 | XS (8,16,32,64,80), heads (1,2,4,8,10), head_dim 8, 2.43M enc params | muP from S base, 1.6e-3 (hidden/output lr x2, init std x1.41 since m_in = 0.5) | DONE 2026-10-23 (job 6111394, ~1 d incl. queue): final (epoch-9) loss 4.339; probes 2304k 0.5107, 3072k 0.5208 (precomplete protocol, head last). 4th point of the width fit: 4-pt floor form E 3.925, alpha 0.35, max residual 0.003 | |
 | P5E.L7 | L IN-FAMILY: ch (48,96,192,384,512), heads (6,12,24,48,64), head_dim 8 (the fixed-head_dim family of XS/S/M), 90.75M enc params (= L1-L5) | muP, base 1.6e-3 (1/d attention rule is a constant at head_dim 8) | DONE 2026-10-24 (jobs 6241430-31, 25.5 h incl. a mid-epoch-9 walltime resume): per-epoch loss 5.3208 4.5700 4.3827 4.2794 4.2081 4.1553 4.1104 4.0712 **4.0435** = L2 (4.0430) to 0.0005 at every epoch (max |diff| 0.006): head width 8 vs 16 does not move the loss. New L point of the width fit (fit unchanged). Probe 3072k 0.5915 (= L2 0.5901: paired bootstrap +0.0007 [-0.0009, +0.0024]); held-out val 4.418 (L2 4.421); eff. rank 155.0 (L2 154.8), LDA 0.5406: head width 8 vs 16 is a no-op on every axis. L6 - L7 = +0.0087 [+0.0067, +0.0107] | |
 | P5E.L8 | as L7 | muP, base 0.8e-3 | DONE 2026-10-24: final loss 4.0800 (L3, same lr in the L2 geometry: 4.0790). Lower bracket: +0.037 above L7. Probe 3072k 0.5806 (L3 0.5771); held-out val 4.433; eff. rank 159.8 (L3 161.1) | |
-| P5E.L9 | as L7 | muP, base 3.2e-3 | DONE 2026-10-24: final loss 4.0604 (L5, same lr in the L2 geometry: 4.0677). Upper bracket: +0.017 above L7 -> in-family L optimum interior at 1.6e-3, muP transfer holds at head_dim 8 | |
+| P5E.L9 | as L7 | muP, base 3.2e-3 | DONE 2026-10-24: final loss 4.0604 (L5, same lr in the L2 geometry: 4.0677). Upper bracket: +0.017 above L7 -> in-family L optimum interior at 1.6e-3, muP transfer holds at head_dim 8. Probe 3072k 0.5974 (L5 0.5944), rank 148.8 / PR 59.9 / LDA 0.5462 (L5 147.5 / 59.4 / 0.5441): the lr32 twin reproduces too (2026-10-25) | |
 
 Rows filled 2026-10-19 quote the FINAL-epoch probe mIoU with the best-epoch value in parentheses (best carries +0.005..0.010 selection bias; earlier rows quote best: S9 best 0.5622 / final 0.5562, M4 0.5775 / 0.5678, L2 0.5984 / 0.5901). S9P ran on H200 with pre-expansion labels; all other Tufts cells on expanded (asis) labels.
 
@@ -142,7 +142,7 @@ to the C/4 tier (different composition, un-annealed schedule).
 
 Loss-axis consequence: Isambard cells (S5-S7, M3, L1; pre-expansion inputs) sit ~0.06 LOWER in loss than the same model would on the Tufts (expanded) inputs. CONFIRMED 2026-10-23 by re-evaluating every final checkpoint in eval mode on common asis inputs (`pretext_val_loss.py`, 5k val + 5k train-subset events, bs 48): eval-val minus train-log final is 0.395 +- 0.031 over 13 Tufts asis cells and 0.455 +- 0.011 over the 5 Isambard cells (+0.06); S9P on common inputs = S9 + 0.012. Common-input held-out losses (val): L0 4.272, L2 4.421, L2a 4.419, L3 4.431, L6 4.452, L5 4.481, L4 4.511, L1 4.599, M1 4.442, M4 4.527, M5 4.530, M6 4.563, M3 4.713, S1 4.490, S9 4.615, S8 4.626, S10 4.652, S7 4.674, S11 4.706, S5 4.858, S6 5.126, XS1 4.779; subsets S2 4.465, M2 4.456, S3 4.481, S4 4.602 (6.5k x 2304 repetitions cost 0.11 held-out while the train log reads equal to S1). Full table + figure: `exp/probes/analysis/l_puzzle_2026-10-23.md` / `.png`. CAVEAT: eval-mode loss sits 0.35-0.50 above the train-log final and the offset grows with lr (L4 0.35 .. L5 0.41); cause not understood; the held-out axis keeps the cell ordering but is steeper in width (XS1/S9/M4/L2 4.779/4.615/4.527/4.421). Decide the fit axis before L7-L9 land. A loss-primary fit must not mix the two groups without that offset (or a common-input re-evaluation of the checkpoints); probe comparisons across clusters stand.
 
-## Compute tiers C/36 and C/12 (configs prepared 2026-10-20, nothing launched yet)
+## Compute tiers C/36 and C/12 (configs 2026-10-20; Sc36 S sweep DONE 2026-10-25)
 
 L loss bracket at C/4, final (epoch-9) train loss, all done 2026-10-22:
 L4 0.4e-3 4.165 / L3 0.8e-3 4.079 / L2 1.6e-3 4.043 / L2a 1.6e-3 SP-attn
@@ -182,7 +182,7 @@ SE 0.001 per pair): L6 - L2 +0.011 [+0.009, +0.013], L6 - L2a +0.005 [+0.003, +0
 [+0.004, +0.007], L1 - L2 +0.001 [-0.002, +0.004] (zero within noise); L6 gains in proton/pion/michel/gamma,
 led identical across L cells; width steps S9 -> M4 -> L2 = +0.014, +0.018. Verdict: objective decoupling -- lower Sonata loss means
 finer prototype matching and higher-rank features, which the linear class readout does not
-reward; the head geometry (L6) is the largest single lever at fixed loss. L7/L8 ADDENDUM (2026-10-24): the in-family head_dim-8 cells reproduce their head_dim-16 twins on every axis (L7 = L2: loss, held-out loss, rank 155, LDA, probe +0.0007 paired), so head count at fixed width is irrelevant and the L6 effect is specific to WIDE heads (16 -> 24: -0.035 loss, +0.009 probe, rank 155 -> 148). The fit family is probe-equivalent to the L2 recipe. Report §5. PI 2026-10-20:
+reward; the head geometry (L6) is the largest single lever at fixed loss. L7/L8 ADDENDUM (2026-10-24): the in-family head_dim-8 cells reproduce their head_dim-16 twins on every axis (L7 = L2: loss, held-out loss, rank 155, LDA, probe +0.0007 paired), so head count at fixed width is irrelevant and the L6 effect is specific to WIDE heads (16 -> 24: -0.035 loss, +0.009 probe, rank 155 -> 148). The fit family is probe-equivalent to the L2 recipe. Report §5. L9 (2026-10-25): rank 148.8, LDA 0.5462, probe 0.5974 = its head_dim-16 twin L5 (147.5 / 0.5441 / 0.5944); over the 10 L cells r(rank) = -0.89, r(LDA) = +0.96 (figure `exp/probes/analysis/l_puzzle_2026-10-25.png`). PI 2026-10-20:
 build the images-seen axis as a 4-point S LR sweep per tier, then M and L
 at the transferred rate with a +-2x bracket as the per-tier check; start
 with the cheap tiers, full C last. Tiers = integer epoch counts with their
@@ -195,18 +195,43 @@ precomplete stays confined to S9P as the data-version check.
 
 | tier | epochs | images | snapshots (images) | cells (cell id = P5E.<W><tier>.<lrtag>) | wall per cell on 4xH200 |
 |---|---|---|---|---|---|
-| C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP); Mc36 lr8/lr16/lr32 (muP); Lc36 lr8/lr16/lr32 (muP) | S,M ~2 h; L ~3 h |
-| C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32; Lc12 lr8/lr16/lr32 | S ~5 h; M ~6 h; L ~8 h |
+| C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP = muP base) DONE 2026-10-25, optimum lr32; Mc36 lr8/lr16/lr32/lr64 (muP); Lc36 lr8/lr16/lr32/lr64 (muP) | S,M ~2 h; L ~3 h |
+| C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32/lr64; Lc12 lr8/lr16/lr32/lr64 | S ~5 h; M ~6 h; L ~8 h |
 | C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9, M4, L2/L2a/L5/L6 (asis) -- usable as is; S9P = data-version check | S 15 h; M 18 h; L ~2 d |
 | C | 36 | 14,964,480 | existing anchors | not configured; S sweep first (2.5 d/cell), M ~3 d, L ~8 d | |
 
-LAUNCHED 2026-10-25: Sc36 sweep (jobs 6317627/32/33/34, held heads, pacer CHAINS first).
+Sc36 S SWEEP DONE 2026-10-25 02:40 (jobs 6317627/32/33/34, ~1 h 45 each on 4xH200, 8660 iters):
+
+| cell | lr | whole-run mean ("Train result") | last-ninth mean (iters 7699-8660 = the C/4 last-epoch axis) | mask / roll / unmask (last ninth) |
+|---|---|---|---|---|
+| Sc36.lr8 | 0.8e-3 | 5.8201 | 5.1720 | 4.756 / 5.084 / 5.424 |
+| Sc36.lr16 | 1.6e-3 | 5.6745 | 5.0448 | 4.613 / 4.957 / 5.305 |
+| Sc36.lr32 | 3.2e-3 | 5.5997 | **4.9858** | 4.543 / 4.900 / 5.250 |
+| Sc36.lr64 | 6.4e-3 | 5.6054 | 5.0077 | 4.563 / 4.922 / 5.273 |
+
+LOSS AXIS for one-epoch cells: the log's "Train result" is the mean over the WHOLE run (it
+starts near 8), so it is NOT the C/4 cells' last-epoch mean. Use the mean of the per-iteration
+"Train:" lines over the last ninth of the iterations (962 of 8660 = what one epoch is of a
+9-epoch run); tail-500 and tail-200 means agree within 0.004. Held-out eval-mode loss
+(pretext_val_loss.py, final checkpoints, 5k val + 5k train events, bs 48) submitted as job
+6403105 (cmds_pretext_loss_4.txt) for a second, schedule-independent axis.
+Parabola in log2(lr) through the four points: minimum at 3.8e-3 on the last-ninth axis (4.4e-3
+on the whole-run axis; 3-point fits through lr16/32/64 agree), residuals <= 0.002; the fitted
+minimum 4.9855 is within 0.0003 of the measured lr32 cell. The C/36 S optimum is therefore the
+lr32 grid point (3.2e-3), 2x the C/4 optimum of 1.6e-3: the one-epoch schedule wants a higher
+rate (fewer steps), as expected. Bracket interior: lr64 +0.022, lr16 +0.059 above lr32.
+First images-seen pair at S width on the last-ninth / last-epoch axis: 4.986 at 415k images
+(C/36) vs 4.183 at 3.74M (S9, C/4).
+NEXT (per the 2026-10-25 plan, needs PI go-ahead): Mc36.lr32 and Lc36.lr32, L bracket
+Lc36.lr16 / Lc36.lr64 (lr64 M/L tier configs generated 2026-10-25); then the Sc12 sweep.
+Sc36 probes run via the pacer (lr16 all six snapshots and lr32 24k/48k running at 03:00,
+lr8/lr64 queued).
 Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
 Mc36/Lc36 at the Sc36 optimum (+-2x at L) -> Mc12/Lc12 at the Sc12 optimum.
 Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`
 (configs and run dirs from `gen_p05_configs.py --tier-cells`; held heads,
 add the cells to CHAINS in pacer.conf). Probe map: S via the generic S
-entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8 (no-op at head_dim 8). Lc36sp/Lc12sp DROPPED 2026-10-25 (PI: tiers use muP consistently; 20 tier cells remain).
+entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8 (no-op at head_dim 8). Lc36sp/Lc12sp DROPPED 2026-10-25 (PI: tiers use muP consistently; 20 tier cells remain); lr64 M/L bracket configs added 2026-10-25 (24 tier cells).
 Width fit from the tuned C/4 column (2026-10-20, S9/M4/L2 loss 4.183 /
 4.112 / 4.043 at N 9.68M / 22.7M / 90.8M): E + A/N^alpha exactly determined
 with E 3.968, alpha 0.47, gaps to E 0.215 / 0.144 / 0.075, XL (363M) pred
