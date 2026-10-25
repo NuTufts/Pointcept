@@ -200,6 +200,7 @@ precomplete stays confined to S9P as the data-version check.
 | C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9, M4, L2/L2a/L5/L6 (asis) -- usable as is; S9P = data-version check | S 15 h; M 18 h; L ~2 d |
 | C | 36 | 14,964,480 | existing anchors | not configured; S sweep first (2.5 d/cell), M ~3 d, L ~8 d | |
 
+LAUNCHED 2026-10-25: Sc36 sweep (jobs 6317627/32/33/34, held heads, pacer CHAINS first).
 Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
 Mc36/Lc36 at the Sc36 optimum (+-2x at L) -> Mc12/Lc12 at the Sc12 optimum.
 Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`

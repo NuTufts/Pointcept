@@ -403,6 +403,12 @@ all three can start together (12 GPUs) and probes wait until a cell ends
 head-geometry side study; Lc36/Lc12 tier configs still carry the L2 geometry
 and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
 `{}` = default L heads) before any L tier launch.
+  C/36 S SWEEP LAUNCHED 2026-10-25 (PI): P5E.Sc36.lr8/lr16/lr32/lr64 = jobs 6317627/32/33/34, one 24 h link
+  each, heads held, first in pacer CHAINS (MAX_CELLS 3 -> three start together, the fourth when one ends;
+  ~2 h per cell on 4xH200). Plan agreed 2026-10-25: per tier, S sweep -> parabola in log-lr -> M and L at that
+  rate; L bracket (lr8/lr32) at C/36 as the transfer check, at C/12 only if C/36 is off-centre. If the
+  optimum is 6.4e-3, M/L lr64 tier configs must be generated. Probes via the generic P5E.S map entry.
+  Disk: wongjiradlabnu at 99% (173 GB free) at launch -- watch it.
   L7 PROBE/GEOMETRY DONE 2026-10-24 21:00: L7 probe 0.5915 = L2 (paired +0.0007, CI straddles 0), rank 155.0 = L2,
   held-out 4.418 = L2; L8 0.5806 = L3. Head count at fixed width is a no-op; L6's +0.009 is the wide-head end.
   Width figure now uses L7 (loss + probe; fit unchanged E 3.928 alpha 0.35). L9 probes still running (pacer);
