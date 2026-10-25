@@ -84,13 +84,11 @@ PROBE_MAP = [
     ("P5E.L9", "configs/lartpc/p05/linearprobe-sonata-p5e-lhd8-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     # compute tiers C/36, C/12 (2026-10-20): S = SP (generic entry below);
-    # M/L = relative muP (mup_base_head_dim=8); L<tier>sp = SP attention scale.
+    # M/L = relative muP (mup_base_head_dim=8). (L<tier>sp cells dropped 2026-10-25.)
     ("P5E.Mc36", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.Mc12", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
-    ("P5E.Lc36sp", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
-    ("P5E.Lc12sp", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),
     ("P5E.Lc36", "configs/lartpc/p05/linearprobe-sonata-p5e-lhd8-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.Lc12", "configs/lartpc/p05/linearprobe-sonata-p5e-lhd8-tufts.py",

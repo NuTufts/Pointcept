@@ -314,7 +314,7 @@ epoch 8: loss L3 4.098 / L2 4.069 / L2a 4.068 / L5 4.107 -> L loss minimum
 interior at 1.6e-3, attention rule irrelevant for loss; muP recipe taken as
 valid. 22 configs generated (gen_p05_configs.py "Compute tiers below C/4"):
 C/36 (1 epoch) and C/12 (3 epochs), each: S lr8/16/32/64 (SP), M and L
-lr8/16/32 (muP), L<tier>sp lr16 (L2a recipe); label_version asis (PI,
+lr8/16/32 (muP); L<tier>sp cells DROPPED 2026-10-25 (PI: consistent muP; 20 cells); label_version asis (PI,
 revised from precomplete the same day: same inputs as every tuned C/4
 cell, so the fit spans one data version with no reruns). Launcher `launch_p5e_tier_cells.sh` (held heads; add cells to CHAINS
 in pacer.conf before the pacer will release them); PROBE_MAP entries added.
@@ -412,8 +412,7 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   job 6273952 (array of 3); L7 probes launched by the pacer 14:17 (24k-192k running); feature_stats
   for L7-L9 (cmds_feature_stats_2.txt) after their 3072k probes. Lc36/Lc12 tier configs REGENERATED
   in the L7 geometry (probe map -> lhd8 config); L<tier>sp cells stay in the L2a geometry (head_dim 16),
-  since at head_dim 8 the attention rule is a no-op and an sp variant of L7 would duplicate it -- PI to
-  confirm whether the sp tier cells are still wanted. plot_width_scaling.py: L loss = L7, L probe = L2 until L7's lands.
+  since at head_dim 8 the attention rule is a no-op. PI 2026-10-25: sp tier cells dropped (consistent muP). plot_width_scaling.py: L loss = L7, L probe = L2 until L7's lands.
   EARLIER STATUS 2026-10-24 13:50: all three cells in epoch 9/9 on link 1 (started 13:40 10-23); each hits the 24 h walltime inside the epoch, link 2 resumes (L7 link 2 started 13:56). Epoch-8 train loss L7 4.0712 / L8 4.0972 / L9 4.1000 vs L2 4.0691 / L3 4.0976 / L5 4.1068 (L6 4.1036): head width 8 = width 16 on the loss axis. Expanded-protocol bootstrap done (job 6242444; exp/probes/analysis/expanded_bootstrap_2026-10-24.md). When L7-L9 finish: pretext_val_loss.py + feature_stats.py at 3072k, probes via the pacer, fit L point -> L7.
 
 

@@ -195,8 +195,8 @@ precomplete stays confined to S9P as the data-version check.
 
 | tier | epochs | images | snapshots (images) | cells (cell id = P5E.<W><tier>.<lrtag>) | wall per cell on 4xH200 |
 |---|---|---|---|---|---|
-| C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP); Mc36 lr8/lr16/lr32 (muP); Lc36 lr8/lr16/lr32 (muP); Lc36sp lr16 (muP rates, SP attention) | S,M ~2 h; L ~5 h |
-| C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32; Lc12 lr8/lr16/lr32; Lc12sp lr16 | S ~5 h; M ~6 h; L ~16 h |
+| C/36 | 1 | 415,680 | 24k 48k 96k 192k 384k 415.7k | Sc36 lr8/lr16/lr32/lr64 (SP); Mc36 lr8/lr16/lr32 (muP); Lc36 lr8/lr16/lr32 (muP) | S,M ~2 h; L ~3 h |
+| C/12 | 3 | 1,247,040 | 24k .. 768k, 1,247k | Sc12 lr8/lr16/lr32/lr64; Mc12 lr8/lr16/lr32; Lc12 lr8/lr16/lr32 | S ~5 h; M ~6 h; L ~8 h |
 | C/4 | 9 | 3,741,120 (last anchor 3,072,000 = 82%) | existing | S9, M4, L2/L2a/L5/L6 (asis) -- usable as is; S9P = data-version check | S 15 h; M 18 h; L ~2 d |
 | C | 36 | 14,964,480 | existing anchors | not configured; S sweep first (2.5 d/cell), M ~3 d, L ~8 d | |
 
@@ -205,7 +205,7 @@ Mc36/Lc36 at the Sc36 optimum (+-2x at L) -> Mc12/Lc12 at the Sc12 optimum.
 Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`
 (configs and run dirs from `gen_p05_configs.py --tier-cells`; held heads,
 add the cells to CHAINS in pacer.conf). Probe map: S via the generic S
-entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8; Lc36sp/Lc12sp without.
+entry; Mc36/Mc12/Lc36/Lc12 with mup_base_head_dim=8 (no-op at head_dim 8). Lc36sp/Lc12sp DROPPED 2026-10-25 (PI: tiers use muP consistently; 20 tier cells remain).
 Width fit from the tuned C/4 column (2026-10-20, S9/M4/L2 loss 4.183 /
 4.112 / 4.043 at N 9.68M / 22.7M / 90.8M): E + A/N^alpha exactly determined
 with E 3.968, alpha 0.47, gaps to E 0.215 / 0.144 / 0.075, XL (363M) pred

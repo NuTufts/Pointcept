@@ -1658,8 +1658,7 @@ for tag, lr, lrtag in (("l7", 1.6e-3, ""), ("l8", 0.8e-3, "_lr8"), ("l9", 3.2e-3
 # the fit spans one data version with no reruns; it is also what downstream
 # training uses. precomplete (frozen protocol) is confined to S9P as the
 # data-version check (probe -0.004, loss -0.06 offset).
-# Cell ids: P5E.<W><tier>.<lrtag> (S SP; M/L relative muP; L<tier>sp = the
-# L2a recipe, muP rates with the SP attention scale).
+# Cell ids: P5E.<W><tier>.<lrtag> (S SP = the muP base; M/L relative muP).
 ITERS_PER_EPOCH_416K = N_MC_TRAIN_FILES // BATCH_SIZE   # 8,660 at batch 48
 TIER_EPOCHS = {"c36": 1, "c12": 3}
 TIER_SNAPSHOT_ITERS = {
@@ -1693,11 +1692,8 @@ for tier in ("c36", "c12"):
                        f"P5E {W}-width, relative muP from the S base at base_lr {lr},\n"
                        f"{tier_doc}.",
                        **width, **dict(MUP_REL_S_BASE, BASE_LR=lr))
-    _tier_cell(f"P5E.L{tier}sp.lr16", f"mc_lm_416k_{tier}_mup_spattn_lr16",
-               f"pretrain-sonata-p5e-l{tier}sp-lr16-mc-lm-416k-mup-spattn.py",
-               f"P5E L-width, relative muP (base_lr 0.0016) with the SP attention\n"
-               f"scale (the L2a recipe), {tier_doc}.",
-               **dict(MUP_REL_S_BASE, BACKBONE_EXTRA=""))
+    # L<tier>sp (L2a recipe: muP rates, SP attention scale) dropped 2026-10-25 (PI):
+    # the tiers use muP consistently; at head_dim 8 the attention rule is a no-op anyway.
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
