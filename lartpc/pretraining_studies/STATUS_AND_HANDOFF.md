@@ -409,9 +409,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   optimum), bracket interior (lr64 +0.022). Held-out pretext loss (job 6405310, done 03:03) val lr8/16/32/64 = 5.484 / 5.364 / 5.312 / 5.322, train-subset
   0.02 lower, parabola 4.0e-3 -> confirms lr32;
   S probes via the pacer (lr16 + lr32 24k/48k running 03:00, lr8/lr64 queued). lr64 M/L tier configs
-  generated (TIER_LR_TAGS full; 24 tier cells). NEXT, needs PI go-ahead: Mc36.lr32 + Lc36.lr32 with the L
-  bracket Lc36.lr16/Lc36.lr64 -- `launch_p5e_tier_cells.sh P5E.Mc36.lr32 P5E.Lc36.lr16 P5E.Lc36.lr32
-  P5E.Lc36.lr64`, then add them to CHAINS. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
+  generated (TIER_LR_TAGS full; 24 tier cells). LAUNCHED 2026-10-25 03:20 (PI): Mc36.lr32 6491191, Lc36.lr32 6491192, Lc36.lr16
+  6491193, Lc36.lr64 6491194 (held heads, first in CHAINS; three start together under MAX_CELLS 3 and the
+  Sc36 lr8/lr64 probes wait until a cell ends). Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.
   L9 GEOMETRY DONE 2026-10-25: rank 148.8, PR 59.9, LDA 0.5462, probe 0.5974 = L5 twin (147.5 / 0.5441 /
   0.5944); 10 L cells r(rank) -0.89, r(LDA) +0.96. Figure l_puzzle_2026-10-25.png, report §5, cells json.

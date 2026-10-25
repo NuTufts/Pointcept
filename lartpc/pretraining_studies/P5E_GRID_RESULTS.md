@@ -225,8 +225,9 @@ lr32 grid point (3.2e-3), 2x the C/4 optimum of 1.6e-3: the one-epoch schedule w
 rate (fewer steps), as expected. Bracket interior: lr64 +0.022, lr16 +0.059 above lr32.
 First images-seen pair at S width on the last-ninth / last-epoch axis: 4.986 at 415k images
 (C/36) vs 4.183 at 3.74M (S9, C/4).
-NEXT (per the 2026-10-25 plan, needs PI go-ahead): Mc36.lr32 and Lc36.lr32, L bracket
-Lc36.lr16 / Lc36.lr64 (lr64 M/L tier configs generated 2026-10-25); then the Sc12 sweep.
+LAUNCHED 2026-10-25 (PI): Mc36.lr32 (job 6491191), Lc36.lr32 (6491192) and the L bracket Lc36.lr16 /
+Lc36.lr64 (6491193 / 6491194), held heads first in pacer CHAINS (MAX_CELLS 3: three start together, the
+fourth when one ends; M ~2 h, L ~3-5 h on 4xH200). Then the Sc12 sweep.
 Sc36 probes run via the pacer (lr16 all six snapshots and lr32 24k/48k running at 03:00,
 lr8/lr64 queued).
 Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
