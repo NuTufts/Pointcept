@@ -214,7 +214,7 @@ starts near 8), so it is NOT the C/4 cells' last-epoch mean. Use the mean of the
 "Train:" lines over the last ninth of the iterations (962 of 8660 = what one epoch is of a
 9-epoch run); tail-500 and tail-200 means agree within 0.004. Held-out eval-mode loss
 (pretext_val_loss.py, final checkpoints, 5k val + 5k train events, bs 48) submitted as job
-6403105 (cmds_pretext_loss_4.txt) for a second, schedule-independent axis.
+6405310 (cmds_pretext_loss_4.txt) for a second, schedule-independent axis.
 Parabola in log2(lr) through the four points: minimum at 3.8e-3 on the last-ninth axis (4.4e-3
 on the whole-run axis; 3-point fits through lr16/32/64 agree), residuals <= 0.002; the fitted
 minimum 4.9855 is within 0.0003 of the measured lr32 cell. The C/36 S optimum is therefore the

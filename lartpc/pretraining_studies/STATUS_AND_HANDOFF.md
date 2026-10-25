@@ -406,7 +406,7 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   C/36 S SWEEP DONE 2026-10-25 02:40: last-ninth mean loss lr8/16/32/64 = 5.172 / 5.045 / 4.986 / 5.008
   (the log's whole-run "Train result" 5.820 / 5.675 / 5.600 / 5.605 is NOT the C/4 axis, gotcha 13). Parabola
   in log-lr: minimum 3.8e-3, within 0.0003 of the lr32 cell -> C/36 S optimum = lr32 (3.2e-3, 2x the C/4
-  optimum), bracket interior (lr64 +0.022). Held-out pretext loss job 6403105 (cmds_pretext_loss_4.txt);
+  optimum), bracket interior (lr64 +0.022). Held-out pretext loss job 6405310 (cmds_pretext_loss_4.txt);
   S probes via the pacer (lr16 + lr32 24k/48k running 03:00, lr8/lr64 queued). lr64 M/L tier configs
   generated (TIER_LR_TAGS full; 24 tier cells). NEXT, needs PI go-ahead: Mc36.lr32 + Lc36.lr32 with the L
   bracket Lc36.lr16/Lc36.lr64 -- `launch_p5e_tier_cells.sh P5E.Mc36.lr32 P5E.Lc36.lr16 P5E.Lc36.lr32
