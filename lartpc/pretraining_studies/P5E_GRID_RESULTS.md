@@ -228,6 +228,24 @@ First images-seen pair at S width on the last-ninth / last-epoch axis: 4.986 at 
 LAUNCHED 2026-10-25 (PI): Mc36.lr32 (job 6491191), Lc36.lr32 (6491192) and the L bracket Lc36.lr16 /
 Lc36.lr64 (6491193 / 6491194), held heads first in pacer CHAINS (MAX_CELLS 3: three start together, the
 fourth when one ends; M ~2 h, L ~3-5 h on 4xH200). Then the Sc12 sweep.
+Mc36/Lc36 DONE 2026-10-25 14:10 (jobs 6491191-94; M 2 h 05, L 2 h 45-2 h 55 on 4xH200):
+
+| cell | lr | whole-run mean | last-ninth mean | note |
+|---|---|---|---|---|
+| Mc36.lr32 | 3.2e-3 | 5.5445 | **4.9120** | transferred rate |
+| Lc36.lr16 | 1.6e-3 | 5.5248 | 4.8807 | bracket -2x |
+| Lc36.lr32 | 3.2e-3 | 5.4620 | **4.8402** | transferred rate |
+| Lc36.lr64 | 6.4e-3 | 5.5277 | 4.9154 | bracket +2x |
+
+TRANSFER CHECK PASSED at C/36: the L minimum is interior at the S-derived lr32 (lr16 +0.040, lr64 +0.075
+above it; parabola in log-lr at 2.88e-3, i.e. the lr32 grid point). muP transfer therefore holds
+at the one-epoch tier as it did at C/4, so the C/12 tier needs no L bracket unless its S optimum
+moves off-grid. C/36 column at the tier optimum (last-ninth axis): S 4.9858 / M 4.9120 / L 4.8402, width
+gaps 0.074 / 0.072 -- the same as at C/4 (S9/M4/L7 4.183 / 4.112 / 4.0435: 0.071 / 0.069), and the tier
+gaps C/36 - C/4 are 0.80 / 0.80 / 0.80 at S / M / L. The width and data terms are additive to 0.005 over a
+9x range in images seen, which is exactly the separable form E + A/N^alpha + B/D^beta assumes. Held-out
+losses for the four cells: job 6494696 (cmds_pretext_loss_5.txt); probes via the pacer (generic M entry
+and the lhd8 L entry with mup_base_head_dim=8).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

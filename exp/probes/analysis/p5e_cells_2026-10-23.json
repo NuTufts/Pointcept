@@ -4075,5 +4075,45 @@
    "384000": 0.4176,
    "415680": 0.4177
   }
+ },
+ "P5E.Mc36.lr32-mc_lm_416k_c36_mup_lr32-s0": {
+  "epochs": [
+   5.5445
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 4.912,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations",
+  "probes": {}
+ },
+ "P5E.Lc36.lr16-mc_lm_416k_c36_mup_lr16-s0": {
+  "epochs": [
+   5.5248
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 4.8807,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations",
+  "probes": {}
+ },
+ "P5E.Lc36.lr32-mc_lm_416k_c36_mup_lr32-s0": {
+  "epochs": [
+   5.462
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 4.8402,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations",
+  "probes": {}
+ },
+ "P5E.Lc36.lr64-mc_lm_416k_c36_mup_lr64-s0": {
+  "epochs": [
+   5.5277
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 4.9154,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations",
+  "probes": {}
  }
 }

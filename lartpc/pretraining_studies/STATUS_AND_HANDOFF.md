@@ -412,7 +412,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   S probes via the pacer (lr16 + lr32 24k/48k running 03:00, lr8/lr64 queued). lr64 M/L tier configs
   generated (TIER_LR_TAGS full; 24 tier cells). LAUNCHED 2026-10-25 09:03 (PI): Mc36.lr32 6491191, Lc36.lr32 6491192, Lc36.lr16
   6491193, Lc36.lr64 6491194 (held heads, first in CHAINS; three start together under MAX_CELLS 3 and the
-  Sc36 lr8/lr64 probes wait until a cell ends). Disk 168 GB free (99%): each L cell writes ~6 snapshots of
+  Sc36 lr8/lr64 probes wait until a cell ends).
+  Mc36/Lc36 DONE 2026-10-25 14:10: last-ninth loss Mc36.lr32 4.9120; Lc36 lr16/lr32/lr64 = 4.8807 / 4.8402 /
+  4.9154 -> interior at the transferred lr32, muP transfer holds at C/36 (parabola 2.88e-3). C/36 column
+  S/M/L 4.986 / 4.912 / 4.840 has the SAME width gaps as C/4 (0.07 each) and a uniform 0.80 tier gap: the
+  additive fit form is supported. Held-out loss job 6494696; probes via the pacer. NEXT: Sc12 sweep (4 cells,
+  ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
+  cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.
   L9 GEOMETRY DONE 2026-10-25: rank 148.8, PR 59.9, LDA 0.5462, probe 0.5974 = L5 twin (147.5 / 0.5441 /
   0.5944); 10 L cells r(rank) -0.89, r(LDA) +0.96. Figure l_puzzle_2026-10-25.png, report §5, cells json.
