@@ -407,7 +407,8 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (the log's whole-run "Train result" 5.820 / 5.675 / 5.600 / 5.605 is NOT the C/4 axis, gotcha 13). Parabola
   in log-lr: minimum 3.8e-3, within 0.0003 of the lr32 cell -> C/36 S optimum = lr32 (3.2e-3, 2x the C/4
   optimum), bracket interior (lr64 +0.022). Held-out pretext loss (job 6405310, done 03:03) val lr8/16/32/64 = 5.484 / 5.364 / 5.312 / 5.322, train-subset
-  0.02 lower, parabola 4.0e-3 -> confirms lr32;
+  0.02 lower, parabola 4.0e-3 -> confirms lr32; PROBES DONE 09:00: final 415.68k lr8/16/32/64 = 0.4094 / 0.4237 / 0.4239 /
+  0.4177 (flat lr16-lr32, consistent);
   S probes via the pacer (lr16 + lr32 24k/48k running 03:00, lr8/lr64 queued). lr64 M/L tier configs
   generated (TIER_LR_TAGS full; 24 tier cells). LAUNCHED 2026-10-25 09:03 (PI): Mc36.lr32 6491191, Lc36.lr32 6491192, Lc36.lr16
   6491193, Lc36.lr64 6491194 (held heads, first in CHAINS; three start together under MAX_CELLS 3 and the

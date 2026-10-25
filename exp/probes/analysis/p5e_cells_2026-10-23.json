@@ -4003,5 +4003,77 @@
    "2304000": 0.5874,
    "3072000": 0.5974
   }
+ },
+ "P5E.Sc36.lr8-mc_lm_416k_c36_lr8-s0": {
+  "epochs": [
+   5.8201
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 5.172,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations (the C/4 last-epoch axis)",
+  "heldout_val_loss": 5.484,
+  "probes": {
+   "24000": 0.311,
+   "48000": 0.3461,
+   "96000": 0.3615,
+   "192000": 0.3855,
+   "384000": 0.4093,
+   "415680": 0.4094
+  }
+ },
+ "P5E.Sc36.lr16-mc_lm_416k_c36_lr16-s0": {
+  "epochs": [
+   5.6745
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 5.0448,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations (the C/4 last-epoch axis)",
+  "heldout_val_loss": 5.364,
+  "probes": {
+   "24000": 0.3156,
+   "48000": 0.3471,
+   "96000": 0.3687,
+   "192000": 0.4029,
+   "384000": 0.4236,
+   "415680": 0.4237
+  }
+ },
+ "P5E.Sc36.lr32-mc_lm_416k_c36_lr32-s0": {
+  "epochs": [
+   5.5997
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 4.9858,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations (the C/4 last-epoch axis)",
+  "heldout_val_loss": 5.312,
+  "probes": {
+   "24000": 0.3243,
+   "48000": 0.3497,
+   "96000": 0.3744,
+   "192000": 0.4024,
+   "384000": 0.4238,
+   "415680": 0.4239
+  }
+ },
+ "P5E.Sc36.lr64-mc_lm_416k_c36_lr64-s0": {
+  "epochs": [
+   5.6054
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c36",
+  "final_loss_last_ninth": 5.0077,
+  "note": "1-epoch cell: epochs[0] is the whole-run mean; final_loss_last_ninth = mean of the last 962 iterations (the C/4 last-epoch axis)",
+  "heldout_val_loss": 5.322,
+  "probes": {
+   "24000": 0.334,
+   "48000": 0.3561,
+   "96000": 0.3696,
+   "192000": 0.3972,
+   "384000": 0.4176,
+   "415680": 0.4177
+  }
  }
 }

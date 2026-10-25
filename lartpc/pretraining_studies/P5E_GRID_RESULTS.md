@@ -228,8 +228,11 @@ First images-seen pair at S width on the last-ninth / last-epoch axis: 4.986 at 
 LAUNCHED 2026-10-25 (PI): Mc36.lr32 (job 6491191), Lc36.lr32 (6491192) and the L bracket Lc36.lr16 /
 Lc36.lr64 (6491193 / 6491194), held heads first in pacer CHAINS (MAX_CELLS 3: three start together, the
 fourth when one ends; M ~2 h, L ~3-5 h on 4xH200). Then the Sc12 sweep.
-Sc36 probes run via the pacer (lr16 all six snapshots and lr32 24k/48k running at 03:00,
-lr8/lr64 queued).
+Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
+lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
+0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
+apart), -0.006 at lr64, -0.014 at lr8: consistent with the loss optimum at lr32. At S width the C/36 point is
+0.424 vs 0.556 at C/4 (S9, 3072k) on the probe axis.
 Launch order proposed: Sc36 sweep (4 cells, ~8 h total) -> Sc12 sweep ->
 Mc36/Lc36 at the Sc36 optimum (+-2x at L) -> Mc12/Lc12 at the Sc12 optimum.
 Launcher: `probe_orchestration/launch_p5e_tier_cells.sh <cell|prefix> ...`
