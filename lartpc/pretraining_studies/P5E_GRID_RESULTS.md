@@ -250,7 +250,13 @@ too. Held-out C/36 column S/M/L 5.312 / 5.256 / 5.191 (gaps 0.056 / 0.065) vs C/
 4.527 / 4.418 (0.088 / 0.109): the held-out axis is steeper in width at C/4 than at C/36 and its tier gap grows
 with width (0.70 / 0.73 / 0.77), so the additivity seen on the train-log axis is NOT exact on the held-out axis
 (the eval-mode offset above the train log is 0.33-0.35 at C/36 vs 0.37-0.43 at C/4, lr- and width-dependent).
-Probes via the pacer (generic M entry and the lhd8 L entry with mup_base_head_dim=8), running 14:30.
+Mc36/Lc36 PROBES DONE 2026-10-25 20:00 (final 415.68k, head last): Mc36.lr32 0.4368; Lc36 lr16 0.4650, lr32
+0.4598, lr64 0.4590 (curves 24k..384k: M 0.338/0.365/0.387/0.420/0.437; L16 0.353/0.377/0.403/0.444/0.465;
+L32 0.357/0.376/0.408/0.446/0.460; L64 0.362/0.377/0.412/0.442/0.459). At L the probe prefers lr16 by 0.005
+over lr32 (the loss-optimal rate), the usual loss/probe decoupling at the 0.005 level. C/36 column at lr32 on
+the probe axis: S 0.424 / M 0.437 / L 0.460, width gaps 0.013 / 0.023 vs C/4 (S9/M4/L7 0.556 / 0.568 / 0.592:
+0.012 / 0.024) and a tier gap of 0.132 / 0.131 / 0.132 at S / M / L -- the probe is additive in width and
+images seen to 0.002 as well, i.e. the C/36 column is the C/4 column shifted by a constant on both axes.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
