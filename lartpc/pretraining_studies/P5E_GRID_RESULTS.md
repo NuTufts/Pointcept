@@ -257,6 +257,11 @@ over lr32 (the loss-optimal rate), the usual loss/probe decoupling at the 0.005 
 the probe axis: S 0.424 / M 0.437 / L 0.460, width gaps 0.013 / 0.023 vs C/4 (S9/M4/L7 0.556 / 0.568 / 0.592:
 0.012 / 0.024) and a tier gap of 0.132 / 0.131 / 0.132 at S / M / L -- the probe is additive in width and
 images seen to 0.002 as well, i.e. the C/36 column is the C/4 column shifted by a constant on both axes.
+Sc12 SWEEP LAUNCHED 2026-10-26 (PI): P5E.Sc12.lr8/lr16/lr32/lr64 = jobs 6507045/46/47/48, held heads first in
+pacer CHAINS (3 start together, ~5 h each; 3 epochs = 25,980 iters, snapshots 24k..768k + 1,247k). Loss axis
+for 3-epoch cells: the epoch-3 'Train result' is a last-third mean; quote ALSO the last-ninth mean (2887 iters)
+for consistency with C/36 and C/4. Disk 449 GB free at launch (PI freed ~200 GB; merged_sp repack running on
+the kpv2 tree, which the 416k list does not touch).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

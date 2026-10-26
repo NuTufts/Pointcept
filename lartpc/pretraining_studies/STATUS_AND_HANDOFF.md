@@ -420,7 +420,8 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   lr16/32/64 5.226 / 5.191 / 5.246 (interior at lr32); held-out width gaps are smaller at C/36 (0.06) than at
   C/4 (0.09-0.11), so additivity is not exact on that axis; PROBES DONE 20:00: Mc36 0.4368, Lc36 lr16/32/64 0.4650 / 0.4598 /
   0.4590 -> C/36 column at lr32 S/M/L 0.424 / 0.437 / 0.460 = the C/4 column (0.556 / 0.568 / 0.592) minus 0.132 at
-  every width; probes via the pacer. NEXT: Sc12 sweep (4 cells,
+  every width. Sc12 SWEEP LAUNCHED 2026-10-26: jobs 6507045-48 (held, first in CHAINS), ~5 h each; then Mc12/Lc12
+  at the Sc12 optimum (no L bracket unless off-grid). Disk 449 GB free; probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.
