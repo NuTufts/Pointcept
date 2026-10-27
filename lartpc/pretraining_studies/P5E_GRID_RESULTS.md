@@ -319,13 +319,14 @@ C/12 PROBES (final snapshot 1,247,040, head last; curves 24k/48k/96k/192k/384k/7
   Sc12.lr32  0.299/0.331/0.363/0.401/0.440/0.470/**0.4823**
   Sc12.lr64  0.308/0.341/0.372/0.399/0.431/0.457/**0.4738**
   Mc12.lr32  0.317/0.346/0.374/0.411/0.450/0.486/**0.4996**
-  Lc12.lr32  0.336/0.370/0.395/0.442/0.482/0.513/ (1247k running)
+  Lc12.lr32  0.336/0.370/0.395/0.442/0.482/0.513/**0.5244** (done 09:25)
 Probe optimum at S is lr16 (0.4896), -0.013 at lr8, -0.007 at lr32 and -0.016 at lr64 (all four done 08:00;
 parabola in log-lr 2.03e-3, interior): the probe prefers a LOWER rate than the
 loss (lr32) at this tier, as at C/36 (flat lr16-lr32) but now with a clear slope. Probe is the secondary axis; the
 M/L rate was fixed by the loss. Width gaps on the probe axis at C/12 (lr32 column): S->M +0.017 (C/36 +0.013,
-C/4 +0.012); M->L at 768k +0.027 (C/36 +0.023, C/4 +0.024). Tier step C/36 -> C/12 on the probe axis: S +0.058,
-M +0.063. Mc12 probe 0.4996 vs M4 (C/4) 0.5678.
+C/4 +0.012); M->L +0.025 (C/36 +0.023, C/4 +0.024). Tier step C/36 -> C/12 on the probe axis: S +0.058,
+M +0.063, L +0.065; C/12 -> C/4: S +0.074 (S9), M +0.068 (M4), L +0.067 (L7). Probe column C/12 S/M/L =
+0.4823 / 0.4996 / 0.5244. C/12 TIER COMPLETE on all three axes (2026-10-27 09:25).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
