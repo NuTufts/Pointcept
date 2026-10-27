@@ -262,6 +262,27 @@ pacer CHAINS (3 start together, ~5 h each; 3 epochs = 25,980 iters, snapshots 24
 for 3-epoch cells: the epoch-3 'Train result' is a last-third mean; quote ALSO the last-ninth mean (2887 iters)
 for consistency with C/36 and C/4. Disk 449 GB free at launch (PI freed ~200 GB; merged_sp repack running on
 the kpv2 tree, which the 416k list does not touch).
+Sc12 S SWEEP DONE 2026-10-26 20:40 (jobs 6507045-48, ~5 h each on 4xH200, 25,980 iters):
+
+| cell | lr | epoch means 1 / 2 / 3 | last-third (= epoch 3) | last-ninth (2887 iters) | tail-500 |
+|---|---|---|---|---|---|
+| Sc12.lr8 | 0.8e-3 | 5.724 / 4.814 / 4.651 | 4.6507 | 4.6327 | 4.6295 |
+| Sc12.lr16 | 1.6e-3 | 5.605 / 4.748 / 4.572 | 4.5718 | 4.5493 | 4.5462 |
+| Sc12.lr32 | 3.2e-3 | 5.503 / 4.716 / 4.518 | **4.5177** | 4.4872 | 4.4830 |
+| Sc12.lr64 | 6.4e-3 | 5.458 / 4.729 / 4.521 | 4.5206 | **4.4804** | 4.4741 |
+
+The C/12 S optimum is at the TOP of the grid: lr32 and lr64 are within 0.003 (last-third) / 0.007 (last-ninth)
+of each other and the two axes pick opposite members of the pair. Parabola in log2(lr): last-ninth
+5.8e-3, last-third 4.8e-3, whole-run 5.9e-3 -- i.e. ~6e-3, the lr64 grid point, NOT
+bracketed above (no S cell at 1.28e-2). Tier optima so far: C/4 1.6e-3 (S sweep), C/36 3.2-3.8e-3, C/12 ~6e-3:
+the one- and three-epoch schedules want 2-4x the C/4 rate, but the C/36 < C/12 ordering rests on 0.007 between
+two cells, which is at the noise level of a single run. Held-out eval-mode loss for the four finals: job 6527348
+(cmds_pretext_loss_6.txt). Probes via the pacer (running 20:45).
+S width images-seen axis (last-ninth / last-epoch): 4.986 (415k, C/36) -> 4.487 (1.25M, C/12, lr32) -> 4.183
+(3.74M, C/4): steps -0.50 and -0.30 per 3x in data, i.e. not a pure power law in D over this range.
+OPTIONS for Mc12/Lc12 (PI decision): (a) lr64 as the parabola says (configs exist; L bracket lr32/lr128 would need
+an lr128 config); (b) lr32, within 0.007 of lr64 and safer for M/L if the true optimum is below 6e-3; (c) first
+close the S bracket with an Sc12.lr128 cell (5 h, 1.2 GB) before committing the M/L cells.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
