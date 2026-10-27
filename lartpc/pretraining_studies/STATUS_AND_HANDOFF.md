@@ -435,7 +435,7 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   the S cell whose train-log optimum is >= lr32). Held-out job 6549825 (cmds_pretext_loss_7.txt) submitted 07:05 --
   decides whether the S->M shortfall survives on the schedule-independent axis. Probes: Mc12 0.4996 final; Lc12
   0.5133 at 768k (final running); Sc12 lr16/32/64 = 0.4896 / 0.4823 / 0.4738 (probe optimum lr16, loss optimum
-  lr32), lr8 running. Cells json updated. HELD-OUT DONE 07:15: Mc12 4.874, Lc12 4.783 (Sc12 4.955) -> width gaps
+  lr32); lr8 0.4769 (08:00) -> probe parabola 2.03e-3, bracketed. Cells json updated. HELD-OUT DONE 07:15: Mc12 4.874, Lc12 4.783 (Sc12 4.955) -> width gaps
   0.081 / 0.091, between C/36 (0.056/0.065) and C/4 (0.088/0.109): the train-log S->M anomaly is a train-log
   artefact (S eval-minus-log offset 0.47 vs M 0.43, L 0.41). C/12 LOSS COLUMN COMPLETE. NEXT: last probes (Lc12
   final, Sc12 lr8), then the 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all

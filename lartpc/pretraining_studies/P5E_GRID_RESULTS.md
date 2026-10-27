@@ -314,13 +314,14 @@ train-log anomaly. Held-out tier steps: S 5.312 -> 4.955 -> 4.615 (-0.357, -0.34
 (-0.382, -0.347); L 5.191 -> 4.783 -> 4.418 (-0.408, -0.365). The held-out axis is the one on which the
 width and data effects behave regularly across all three tiers; recommended as the primary fit axis (PI call).
 C/12 PROBES (final snapshot 1,247,040, head last; curves 24k/48k/96k/192k/384k/768k/1247k):
-  Sc12.lr8   0.280/0.326/0.348/0.379/0.424/ (768k, 1247k running)
+  Sc12.lr8   0.280/0.326/0.348/0.379/0.424/0.465/**0.4769**
   Sc12.lr16  0.292/0.323/0.354/0.396/0.440/0.479/**0.4896**
   Sc12.lr32  0.299/0.331/0.363/0.401/0.440/0.470/**0.4823**
   Sc12.lr64  0.308/0.341/0.372/0.399/0.431/0.457/**0.4738**
   Mc12.lr32  0.317/0.346/0.374/0.411/0.450/0.486/**0.4996**
   Lc12.lr32  0.336/0.370/0.395/0.442/0.482/0.513/ (1247k running)
-Probe optimum at S is lr16 (0.4896), -0.007 at lr32 and -0.016 at lr64: the probe prefers a LOWER rate than the
+Probe optimum at S is lr16 (0.4896), -0.013 at lr8, -0.007 at lr32 and -0.016 at lr64 (all four done 08:00;
+parabola in log-lr 2.03e-3, interior): the probe prefers a LOWER rate than the
 loss (lr32) at this tier, as at C/36 (flat lr16-lr32) but now with a clear slope. Probe is the secondary axis; the
 M/L rate was fixed by the loss. Width gaps on the probe axis at C/12 (lr32 column): S->M +0.017 (C/36 +0.013,
 C/4 +0.012); M->L at 768k +0.027 (C/36 +0.023, C/4 +0.024). Tier step C/36 -> C/12 on the probe axis: S +0.058,
