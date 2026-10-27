@@ -159,7 +159,9 @@ if __name__ == "__main__":
         a_.axvline(11_223_360, color="#c3c2b7", lw=0.8, ls="--"); a_.text(11_223_360, a_.get_ylim()[1], " C", color="#52514e", fontsize=8, va="top")
         a_.set_xscale("log"); a_.set_xlabel("images seen D"); a_.set_title(ttl, fontsize=10, loc="left")
         a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s.set_color("#c3c2b7") for s in a_.spines.values()]
-        a_.text(0.02, 0.04 if axis != "probe" else 0.96, f"E {p['E']:.3f}  α {p['alpha']:.2f}  β {p['beta']:.2f}  rms {R[axis]['rms_resid']:.3f}",
+        lab = (f"E {p['E']:.3f}  α {p['alpha']:.2f}  β {p['beta']:.2f}  rms {R[axis]['rms_resid']:.3f}" if axis != "probe" else
+               f"saturating form degenerate (β at bound); linear in logs: +{R['probe']['linear_in_logs']['per_decade_N']:.3f}/dec N, +{R['probe']['linear_in_logs']['per_decade_D']:.3f}/dec D")
+        a_.text(0.02, 0.04 if axis != "probe" else 0.96, lab,
                 transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
     ax[0].legend(fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
     fig.suptitle("P5E compute surface: E + A/N^α + B/D^β over C/36, C/12, C/4 (2026-10-27; tier-tuned muP cells, L = head_dim-8 family)", fontsize=11, x=0.01, ha="left")
