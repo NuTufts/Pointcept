@@ -289,6 +289,8 @@ RECOMMENDATION (2026-10-26 21:20): Mc12.lr32 and Lc12.lr32 -- the held-out axis 
 same parabola optimum as C/36, and the train-log axes put lr32 within 0.007 of their minimum; no L bracket
 (the C/36 transfer check passed). Alternatives: lr64 (train-log parabola) or an Sc12.lr128 cell to extend the
 train-log bracket (5 h) -- PI decision.
+LAUNCHED 2026-10-26 21:30 (PI): Mc12.lr32 (job 6528580) and Lc12.lr32 (6528581), no bracket, held heads first
+in pacer CHAINS (M ~6 h, L ~9 h on 4xH200; 3 epochs, 25,980 iters). Disk 6.0 TB free.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
