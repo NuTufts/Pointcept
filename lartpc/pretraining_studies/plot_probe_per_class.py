@@ -59,6 +59,6 @@ if __name__ == "__main__":
         ax.text(0.98, 0.04, f"+{f['per_decade_N']:.3f}/dec N  +{f['per_decade_D']:.3f}/dec D  rms {f['rms']:.3f}", transform=ax.transAxes, fontsize=7.5, ha="right", color="#52514e")
         if j >= 6: ax.set_xlabel("images seen D")
         if j % 3 == 0: ax.set_ylabel("IoU")
-    axes.flat[0].legend(fontsize=8, frameon=False, loc="upper left")
+    axes.flat[0].legend(fontsize=8, frameon=False, loc="lower right")
     fig.suptitle("P5E linear-probe IoU per class vs images seen (final snapshots; C/36, C/12, C/4 tier cells; L0 reference)", fontsize=11, x=0.01, ha="left")
     fig.tight_layout(); fig.savefig(out, dpi=120); print("wrote", out)
