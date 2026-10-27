@@ -388,14 +388,22 @@ brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3).
     rounded), 718.6M in the full Sonata student. Probe config linearprobe-sonata-p5e-xlhd8-tufts.py (head_in 2112,
     out 2400). TIER_LR_TAGS_BY_TIER / TIER_MUP_WIDTHS tables select the tags and widths per tier.
   launch_probe_sweep.py PROBE_MAP: P5E.Mc1 / P5E.Lc1 / P5E.XLc1 (mup_base_head_dim=8); S via the generic entry.
-  launch_p5e_tier_cells.sh: c1 cells get afterany resume links by width (S 3, M 4, L 5, XL 13 x 24 h) unless
-    N_LINKS is set; prefix "Lc1" also matches Lc12 -> use "Lc1." / "Sc1." / "XLc1.lr8".
+  launch_p5e_tier_cells.sh: c1 cells get afterany resume links by width (S 3, M 4, L 5, XL 9 x 24 h) unless
+    N_LINKS is set; prefix "Lc1" also matches Lc12 -> use "Lc1." / "Sc1." / "XLc1.lr8". (XL links 13 -> 9 after the smoke test.)
   pacer.conf CHAINS: P5E.Sc1.lr4 P5E.Sc1.lr8 P5E.Sc1.lr16 first (3 cells = the 12-GPU cap; probes wait).
-  Checks: XL smoke test (smoke_xl.sbatch, job 6564751, 40 min on 4xH200: s/iter + peak memory) and the muP
-    coordinate check extended to XL (tools/mup_relative_check.py --widths S,M,L,XL, job 6564772 via mup_check.sbatch)
-    -- results below when they land. Wall-time plan at measured C/12 rates: S ~60 h each (3 in parallel = ~3 d),
-    L ~98 h, XL ~250-300 h (13 links), M ~70 h. Disk: an L cell at C writes ~16 snapshots (~1 GB each) + epoch
-    checkpoints; XL ~4x (~2.9 GB per weights-only snapshot, ~8 GB model_last) -> plan ~150 GB for XL.
+  XL SMOKE TEST DONE (smoke_xl.sbatch, job 6564751, 45 min on 4xH200 pax010, 1150 iters of the XLc1.lr8 config):
+    2.21 s/iter steady (data 0.15 s), i.e. 311,760 iters = 191 h = 8.0 days for the full cell; peak GPU memory
+    55 GB of 144 GB (nvidia-smi, 1-min samples) -> 12 events/GPU fits with 2.6x headroom. Loss 7.80 -> 7.05 over
+    the warmup. Launcher XL link count set to 9 x 24 h. Throwaway run dir sonata/p5e/_smoke_XLc1 (15 GB) to delete.
+  muP COORDINATE CHECK incl. XL (tools/mup_relative_check.py --widths S+M+L+XL, jobs 6566183; 8 synthetic steps at
+    base_lr 1.6e-3 for every width): activation RMS at step 7, enc3 / enc4 / head_embed --
+    S SP 6.77 / 3.07 / 11.0; M muP 6.33 / 3.53 / 8.72; L muP 6.58 / 3.32 / 8.74; XL muP 6.60 / 2.96 / 7.22
+    (vs L SP 8.96 / 10.5 / 58.9). XL stays within ~20% of M and L on every stage: the relative-muP rules hold at
+    m = 6. (At init head_embed shrinks 0.49 / 0.42 / 0.27 / 0.18 with width -- the muP output-layer init rule,
+    std x 1/m_in, as intended.) First pass (job 6564772/6564790) ran XL at its own 0.8e-3 and was not comparable.
+    Wall-time plan at measured rates: S ~60 h each (3 in parallel = ~3 d), L ~98 h, XL 191 h (9 links), M ~70 h.
+    Disk: an L cell at C writes ~16 snapshots (~1 GB each) + epoch checkpoints; XL ~2.9 GB per weights-only
+    snapshot + ~8.6 GB model_last -> plan ~150 GB for XL.
   LAUNCH (not done; PI): `./launch_p5e_tier_cells.sh Sc1.` releases via the pacer; when the sweep is in, add the
     L and XL cells to CHAINS and launch `./launch_p5e_tier_cells.sh P5E.Lc1.<tag> P5E.XLc1.<tag>`.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,

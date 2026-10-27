@@ -10,5 +10,5 @@
 #SBATCH --output=logs/mup_check.%j.log
 REPO=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept
 CONTAINER=${CONTAINER:-/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif}
-module load apptainer/1.2.4-suid
-apptainer exec --nv --bind /cluster:/cluster "$CONTAINER" bash -c "cd $REPO && PYTHONPATH=$REPO python3 tools/mup_relative_check.py --steps ${STEPS:-8} --widths ${WIDTHS:-S,M,L}"
+module load modtree/deprecated; module load apptainer/1.2.4-suid
+apptainer exec --nv --bind /cluster:/cluster "$CONTAINER" bash -c "cd $REPO && PYTHONPATH=$REPO python3 tools/mup_relative_check.py --steps ${STEPS:-8} --widths ${WIDTHS:-S+M+L}"   # -separated: commas split sbatch --export

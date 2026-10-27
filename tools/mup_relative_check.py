@@ -26,7 +26,7 @@ CFGS = {
     "L": ("configs/lartpc/p05/pretrain-sonata-p5e-l1-mc-lm-416k-c4.py",
           "configs/lartpc/p05/pretrain-sonata-p5e-l2-mc-lm-416k-c4-mup.py"),
     # XL (2026-10-27): no SP twin exists; muP only (m = 6 from the S base).
-    "XL": (None, "configs/lartpc/p05/pretrain-sonata-p5e-xlc1-lr8-mc-lm-416k-mup.py"),
+    "XL": (None, "configs/lartpc/p05/pretrain-sonata-p5e-xlc1-lr16-mc-lm-416k-mup.py"),  # lr16 = the same base rate as the M/L muP configs
 }
 
 
@@ -81,12 +81,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1.6e-3)
-    ap.add_argument("--widths", default="S,M,L", help="comma-separated subset of S,M,L,XL")
+    ap.add_argument("--widths", default="S,M,L", help="subset of S,M,L,XL separated by ',' or '+' (use '+' through sbatch --export)")
     args = ap.parse_args()
     get_root_logger(log_file=None)
     rows = []
     for w, (sp_path, mup_path) in CFGS.items():
-        if w not in args.widths.split(","):
+        if w not in args.widths.replace("+", ",").split(","):
             continue
         if sp_path:
             sp = sp_at_lr(Config.fromfile(sp_path), args.lr)

@@ -15,8 +15,8 @@
 # on 4xH200); N_LINKS=n adds afterany resume links (a no-op link still
 # occupies a chain slot for a few minutes while the pacer cycles).
 # Full-C tier (c1, 36 epochs; 2026-10-27): links default by width unless
-# N_LINKS is set -- S 3 (~60 h), M 4 (~70 h), L 5 (~98 h), XL 13 (~300 h,
-# measured by the smoke test); a finished cell's leftover PD links must be
+# N_LINKS is set -- S 3 (~60 h), M 4 (~70 h), L 5 (~98 h), XL 9 (~191 h at
+# the smoke-tested 2.21 s/iter, peak 55 GB/GPU); a finished cell's leftover PD links must be
 # scancel'd together (they count as an active chain for the pacer).
 # NOTE prefix matching: "Lc1" also matches Lc12 cells -- use "Lc1." for the
 # full-C tier, e.g. ./launch_p5e_tier_cells.sh Sc1. XLc1.lr8
@@ -56,7 +56,7 @@ for CELL in "${CELLS[@]}"; do
     if squeue -u "$USER" -h -o "%j" | grep -q "^p05_${CELL}_"; then echo "$CELL: already queued"; continue; fi
     LINKS=$N_LINKS
     if [ -z "${N_LINKS_SET:-}" ] && [[ "$CELL" == *c1.* ]]; then
-        case "$CELL" in P5E.S*) LINKS=3;; P5E.M*) LINKS=4;; P5E.L*) LINKS=5;; P5E.XL*) LINKS=13;; esac
+        case "$CELL" in P5E.S*) LINKS=3;; P5E.M*) LINKS=4;; P5E.L*) LINKS=5;; P5E.XL*) LINKS=9;; esac
     fi
     DEP=""; CHAIN=""
     for i in $(seq 1 "$LINKS"); do
