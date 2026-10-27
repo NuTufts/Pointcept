@@ -304,6 +304,15 @@ on the annealed train-log axis S may be closer to its own optimum than M is; the
 pending) is the test -- if the S->M gap is restored there, the train-log S->M shortfall is the lr-flattering
 offset, not a width effect. Tier step C/12 -> C/4 (last-ninth vs last-epoch mean): S 4.487 -> 4.183 (-0.30),
 M 4.447 -> 4.112 (M4, -0.34), L 4.376 -> 4.043 (L2/L7, -0.33).
+HELD-OUT (job 6549825, done 07:15, eval mode, 5k val / 5k train-subset): Mc12.lr32 **4.874** / 4.839, Lc12.lr32
+**4.783** / 4.750 (Sc12.lr32 4.955 / 4.913). Width gaps on the held-out axis at C/12: S->M 0.081, M->L 0.091
+(C/36: 0.056 / 0.065; C/4 S9/M4/L7: 0.088 / 0.109). So the S->M shortfall seen on the train-log axis (0.040)
+does NOT survive on the schedule-independent axis: there the C/12 S->M gap (0.081) sits between the C/36 and C/4
+values, and both width gaps grow monotonically with the data tier. Eval-minus-train-log offset at C/12 by width:
+S 0.468, M 0.427, L 0.407 -- the train log flatters the S cell by ~0.04 more than M/L, which is the whole
+train-log anomaly. Held-out tier steps: S 5.312 -> 4.955 -> 4.615 (-0.357, -0.340); M 5.256 -> 4.874 -> 4.527
+(-0.382, -0.347); L 5.191 -> 4.783 -> 4.418 (-0.408, -0.365). The held-out axis is the one on which the
+width and data effects behave regularly across all three tiers; recommended as the primary fit axis (PI call).
 C/12 PROBES (final snapshot 1,247,040, head last; curves 24k/48k/96k/192k/384k/768k/1247k):
   Sc12.lr8   0.280/0.326/0.348/0.379/0.424/ (768k, 1247k running)
   Sc12.lr16  0.292/0.323/0.354/0.396/0.440/0.479/**0.4896**
