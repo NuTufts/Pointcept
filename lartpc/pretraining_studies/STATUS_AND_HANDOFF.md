@@ -438,7 +438,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   lr32); lr8 0.4769 (08:00) -> probe parabola 2.03e-3, bracketed. Cells json updated. HELD-OUT DONE 07:15: Mc12 4.874, Lc12 4.783 (Sc12 4.955) -> width gaps
   0.081 / 0.091, between C/36 (0.056/0.065) and C/4 (0.088/0.109): the train-log S->M anomaly is a train-log
   artefact (S eval-minus-log offset 0.47 vs M 0.43, L 0.41). C/12 LOSS COLUMN COMPLETE. PROBES DONE 09:25: Lc12 0.5244 (M->L +0.025 = other
-  tiers). C/12 TIER COMPLETE on all axes. NEXT: the 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  tiers). C/12 TIER COMPLETE on all axes. SURFACE FIT DONE 2026-10-27 10:00 (`fit_compute_surface.py`,
+  `exp/probes/analysis/compute_surface_2026-10-27.{png,json}`): train-log axis separable, E 3.26 alpha 0.38 beta 0.35
+  (rms 0.007, N* ~ C^0.48, L@C 3.83); held-out axis NOT separable (width gaps grow with tier, E 0.41 unphysical,
+  structured resid 0.02); probe linear in logs, +0.042/decade N, +0.136/decade D, no saturation. PI must pick the
+  axis; candidate next cells: XS at C/36 and C/12 (configs needed), full-C tier unconfigured. The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of

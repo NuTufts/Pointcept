@@ -327,6 +327,32 @@ M/L rate was fixed by the loss. Width gaps on the probe axis at C/12 (lr32 colum
 C/4 +0.012); M->L +0.025 (C/36 +0.023, C/4 +0.024). Tier step C/36 -> C/12 on the probe axis: S +0.058,
 M +0.063, L +0.065; C/12 -> C/4: S +0.074 (S9), M +0.068 (M4), L +0.067 (L7). Probe column C/12 S/M/L =
 0.4823 / 0.4996 / 0.5244. C/12 TIER COMPLETE on all three axes (2026-10-27 09:25).
+
+### First 3-tier compute surface fit (2026-10-27; `fit_compute_surface.py`, figure `exp/probes/analysis/compute_surface_2026-10-27.png`, json alongside)
+10 points, one per cell at the end of its own annealed run at the tier-tuned muP rate: C/36 S/M/L (lr32), C/12 S/M/L
+(lr32), C/4 XS1/S9/M4/L7. N = encoder params 2.43M / 9.68M / 22.7M / 90.8M; D = images seen 415,680 / 1,247,040 /
+3,741,120. Form E + A/N^alpha + B/D^beta (Chinchilla), 5 params; 68% bands from a Monte Carlo with 0.01 loss noise
+(0.004 probe) per point; LOO = leave-one-out range.
+  TRAIN-LOG TAIL AXIS (last-ninth / last-epoch mean): E 3.257, alpha 0.38 [0.33, 0.44], beta 0.35 [0.32, 0.39];
+    rms 0.007, max |resid| 0.015 (Sc12, the lr-flattered cell); LOO alpha 0.32..0.41, beta 0.31..0.37. Width gaps
+    equal at every tier (0.074/0.072, 0.040*/0.071, 0.071/0.068) = separable. Compute-optimal allocation
+    N* ~ C^(beta/(alpha+beta)) = C^0.48, i.e. Chinchilla-like equal scaling of N and D. Predictions: L at full C
+    (11.2M images) 3.83, XL (363M) at C 3.79, XL at C/4 4.01.
+  HELD-OUT AXIS: the separable form FAILS. Best fit E 0.41 (unphysical), beta 0.08, rms 0.012 with a STRUCTURED
+    residual (Sc36 +0.021, Lc36 -0.022, S9 -0.015, L7 +0.018): the width gaps grow with the tier (S->M 0.056 ->
+    0.081 -> 0.088; M->L 0.065 -> 0.091 -> 0.109), which an additive width + data form cannot produce. A Kaplan-type
+    form with interaction, E + [(Nc/N)^(aN/aD) + Dc/D]^aD, fits worse still (rms 0.03). So the two axes disagree on
+    the STRUCTURE, not just the numbers: train-log is additive but carries an lr-dependent offset; held-out is
+    clean per cell but the width effect strengthens with data. Possible reading: in eval mode (no augmentation,
+    teacher = student EMA at the end of the anneal) a larger model's advantage shows more the longer it trained;
+    on the train-log tail the anneal equalises. Which axis to fit is a PI decision; the fit script takes both.
+  PROBE AXIS: the saturating form P_inf - a/N^a - b/D^b is degenerate (beta pinned at the bound) -- there is still
+    no curvature in either variable over this range. Linear in logs: mIoU = -0.64 + 0.042 log10 N + 0.136 log10 D,
+    rms 0.003: a decade of data is worth 3.2x a decade of width on the probe. Extrapolation (no saturation
+    assumed) L at C 0.657, XL at C 0.68. Probe width gaps are tier-independent (S->M 0.013/0.017/0.012, M->L
+    0.023/0.025/0.024) = additive, like the train-log axis.
+  Open: the full-C tier (36 epochs) is not configured (S ~2.5 d, L ~8 d per cell); without it the data exponent
+    rests on a 9x range. Next cheapest point: XS at C/36 and C/12 (XS tier cells do not exist yet; ~1 h / ~3 h).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
