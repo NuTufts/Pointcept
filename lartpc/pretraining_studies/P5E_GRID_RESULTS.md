@@ -273,8 +273,8 @@ Sc12 S SWEEP DONE 2026-10-26 20:40 (jobs 6507045-48, ~5 h each on 4xH200, 25,980
 
 The C/12 S optimum is at the TOP of the grid: lr32 and lr64 are within 0.003 (last-third) / 0.007 (last-ninth)
 of each other and the two axes pick opposite members of the pair. Parabola in log2(lr): last-ninth
-5.8e-3, last-third 4.8e-3, whole-run 5.9e-3 -- i.e. ~6e-3, the lr64 grid point, NOT
-bracketed above (no S cell at 1.28e-2). Tier optima so far: C/4 1.6e-3 (S sweep), C/36 3.2-3.8e-3, C/12 ~6e-3:
+5.8e-3, last-third 4.8e-3, whole-run 5.9e-3 -- i.e. between lr32 and lr64 (log-midpoint 4.5e-3), nearer lr64
+on two of the three axes, and NOT bracketed above (no S cell at 1.28e-2). Tier optima so far: C/4 1.6e-3 (S sweep), C/36 3.2-3.8e-3, C/12 4.8-5.9e-3:
 the one- and three-epoch schedules want 2-4x the C/4 rate, but the C/36 < C/12 ordering rests on 0.007 between
 two cells, which is at the noise level of a single run. Held-out eval-mode loss for the four finals: job 6527348
 (cmds_pretext_loss_6.txt). Probes via the pacer (running 20:45).
