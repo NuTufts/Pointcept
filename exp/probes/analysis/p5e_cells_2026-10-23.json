@@ -4158,7 +4158,8 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.6327,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {}
+  "probes": {},
+  "heldout_val_loss": 5.045
  },
  "P5E.Sc12.lr16-mc_lm_416k_c12_lr16-s0": {
   "epochs": [
@@ -4170,7 +4171,8 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.5493,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {}
+  "probes": {},
+  "heldout_val_loss": 4.987
  },
  "P5E.Sc12.lr32-mc_lm_416k_c12_lr32-s0": {
   "epochs": [
@@ -4182,7 +4184,8 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.4872,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {}
+  "probes": {},
+  "heldout_val_loss": 4.955
  },
  "P5E.Sc12.lr64-mc_lm_416k_c12_lr64-s0": {
   "epochs": [
@@ -4194,6 +4197,7 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.4804,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {}
+  "probes": {},
+  "heldout_val_loss": 4.968
  }
 }

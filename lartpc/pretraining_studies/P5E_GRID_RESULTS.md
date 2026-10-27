@@ -276,13 +276,19 @@ of each other and the two axes pick opposite members of the pair. Parabola in lo
 5.8e-3, last-third 4.8e-3, whole-run 5.9e-3 -- i.e. between lr32 and lr64 (log-midpoint 4.5e-3), nearer lr64
 on two of the three axes, and NOT bracketed above (no S cell at 1.28e-2). Tier optima so far: C/4 1.6e-3 (S sweep), C/36 3.2-3.8e-3, C/12 4.8-5.9e-3:
 the one- and three-epoch schedules want 2-4x the C/4 rate, but the C/36 < C/12 ordering rests on 0.007 between
-two cells, which is at the noise level of a single run. Held-out eval-mode loss for the four finals: job 6527348
-(cmds_pretext_loss_6.txt). Probes via the pacer (running 20:45).
+two cells, which is at the noise level of a single run. Held-out eval-mode loss for the four finals (job 6527348, done 21:15; val / train-subset): lr8 5.045 / 5.010,
+lr16 4.987 / 4.947, lr32 **4.955** / 4.913, lr64 4.968 / 4.924 -- on the schedule-independent axis the C/12
+optimum IS bracketed: interior at lr32, lr64 +0.013, parabola 3.8e-3 = the C/36 value (3.8e-3 last-ninth /
+4.0e-3 held-out). The train-log tail axes lean to lr64 because the eval-minus-train-log offset grows with lr
+(0.41 at lr8 -> 0.49 at lr64 here; same pattern at C/4): the annealed train loss flatters the high-rate cell.
+Held-out S column by tier: 5.312 (C/36) / 4.955 (C/12) / 4.615 (C/4, S9), steps -0.36 / -0.34 per 3x data.
+Probes via the pacer (lr16/32/64 done by 21:15, lr8 running).
 S width images-seen axis (last-ninth / last-epoch): 4.986 (415k, C/36) -> 4.487 (1.25M, C/12, lr32) -> 4.183
 (3.74M, C/4): steps -0.50 and -0.30 per 3x in data, i.e. not a pure power law in D over this range.
-OPTIONS for Mc12/Lc12 (PI decision): (a) lr64 as the parabola says (configs exist; L bracket lr32/lr128 would need
-an lr128 config); (b) lr32, within 0.007 of lr64 and safer for M/L if the true optimum is below 6e-3; (c) first
-close the S bracket with an Sc12.lr128 cell (5 h, 1.2 GB) before committing the M/L cells.
+RECOMMENDATION (2026-10-26 21:20): Mc12.lr32 and Lc12.lr32 -- the held-out axis brackets lr32 at C/12 with the
+same parabola optimum as C/36, and the train-log axes put lr32 within 0.007 of their minimum; no L bracket
+(the C/36 transfer check passed). Alternatives: lr64 (train-log parabola) or an Sc12.lr128 cell to extend the
+train-log bracket (5 h) -- PI decision.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

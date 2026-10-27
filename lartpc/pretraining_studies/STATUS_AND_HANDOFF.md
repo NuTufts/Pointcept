@@ -424,8 +424,10 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   at the Sc12 optimum (no L bracket unless off-grid). Disk 449 GB free; Sc12 SWEEP DONE 20:40: last-ninth loss
   lr8/16/32/64 = 4.633 / 4.549 / 4.487 / 4.480 (last-third 4.651 / 4.572 / 4.518 / 4.521): optimum at the top of
   the grid, lr32 = lr64 within 0.007, parabola 4.8-5.9e-3 by axis (between lr32 and lr64, nearer lr64) -- NOT bracketed
-  above. Held-out job 6527348; probes via the pacer. PI to choose: Mc12/Lc12 at lr64 (parabola), at lr32, or close the
-  S bracket first with an Sc12.lr128 cell (needs a config: TIER_LR_TAGS + lr128). Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
+  above. Held-out (job 6527348, done 21:15) val lr8/16/32/64 = 5.045 / 4.987 / 4.955 / 4.968: interior at lr32,
+  parabola 3.8e-3 = C/36 -> RECOMMEND Mc12.lr32 + Lc12.lr32, no bracket (`launch_p5e_tier_cells.sh P5E.Mc12.lr32
+  P5E.Lc12.lr32`, add to CHAINS); alternatives lr64 or an Sc12.lr128 cell (needs TIER_LR_TAGS + lr128). Probes via
+  the pacer (lr8 still running 21:15). Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.
