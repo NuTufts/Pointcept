@@ -452,9 +452,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   muP m=6; probe config xlhd8), PROBE_MAP entries, launcher link counts by width (XL 13 x 24 h), Sc1 sweep first
   in CHAINS. XL SMOKE TEST (6564751): 2.21 s/iter -> 191 h (8 d) per XL cell, peak 55 GB/GPU (fits); XL links set
   to 9. muP COORD CHECK with XL at matched lr (6566183): XL activations within ~20% of M/L at step 7 (head_embed
-  7.2 vs 8.7; L SP 58.9) -> relative muP holds at m = 6. READY, NOT LAUNCHED -- PI: `cd probe_orchestration &&
-  ./launch_p5e_tier_cells.sh Sc1.` (3 cells, ~60 h each, released by the pacer), then L/XL at the S optimum
-  (add to CHAINS first). Delete sonata/p5e/_smoke_XLc1 (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  7.2 vs 8.7; L SP 58.9) -> relative muP holds at m = 6. Sc1 SWEEP LAUNCHED 2026-10-27 16:50 (PI): lr4 6567436,
+  lr8 6567439, lr16 6567442 (+2 resume links each; ~60 h per cell, 3 in parallel). When done (~10-30): last-ninth
+  (last 4 epochs = 34,640 iters) + epoch-36 means, pretext_val_loss.py on the finals, parabola in log-lr -> add
+  P5E.Lc1.<tag> + P5E.XLc1.<tag> to CHAINS and launch them (L ~98 h, XL ~191 h). Delete sonata/p5e/_smoke_XLc1
+  (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of

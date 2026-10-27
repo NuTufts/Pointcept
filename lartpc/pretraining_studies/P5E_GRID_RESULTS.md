@@ -404,8 +404,11 @@ brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3).
     Wall-time plan at measured rates: S ~60 h each (3 in parallel = ~3 d), L ~98 h, XL 191 h (9 links), M ~70 h.
     Disk: an L cell at C writes ~16 snapshots (~1 GB each) + epoch checkpoints; XL ~2.9 GB per weights-only
     snapshot + ~8.6 GB model_last -> plan ~150 GB for XL.
-  LAUNCH (not done; PI): `./launch_p5e_tier_cells.sh Sc1.` releases via the pacer; when the sweep is in, add the
-    L and XL cells to CHAINS and launch `./launch_p5e_tier_cells.sh P5E.Lc1.<tag> P5E.XLc1.<tag>`.
+  LAUNCHED 2026-10-27 16:50 (PI): Sc1 sweep -- lr4 6567436->37->38, lr8 6567439->40->41, lr16 6567442->43->45
+    (3 x 24 h links each, heads held, pacer 6559453 releases them; ~60 h per cell, all three in parallel = the
+    12-GPU cap, probes wait). Disk 5.9 TB free. When the sweep is in (~2026-10-30): last-ninth + held-out losses,
+    parabola in log-lr, then add the L and XL cells at the optimum to CHAINS and
+    `./launch_p5e_tier_cells.sh P5E.Lc1.<tag> P5E.XLc1.<tag>`.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
