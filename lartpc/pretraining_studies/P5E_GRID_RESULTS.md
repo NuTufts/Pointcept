@@ -353,6 +353,28 @@ M +0.063, L +0.065; C/12 -> C/4: S +0.074 (S9), M +0.068 (M4), L +0.067 (L7). Pr
     0.023/0.025/0.024) = additive, like the train-log axis.
   Open: the full-C tier (36 epochs) is not configured (S ~2.5 d, L ~8 d per cell); without it the data exponent
     rests on a 9x range. Next cheapest point: XS at C/36 and C/12 (XS tier cells do not exist yet; ~1 h / ~3 h).
+  L0 CROSS-CHECK (full C = 36 epochs, L width, untuned SP 2e-4, Isambard inputs; NOT a fit point): train-log final
+    3.847 vs fit 3.83; held-out 4.272 vs 4.12 (held-out form wrong); probe 0.6675 at 13.8M vs 0.657 linear-in-logs
+    at 11.2M. Held-out generalisation gap (val minus train-subset, same eval mode) is 0.01-0.04 on every cell and
+    flat in epochs (1 -> 36) and width: no memorisation; the 0.35-0.5 held-out-minus-train-log offset is the
+    measurement mode, not overfitting.
+  PER-CLASS PROBE SCALING (`plot_probe_per_class.py`, `exp/probes/analysis/probe_per_class_2026-10-27.{png,json}`;
+    final snapshots, C/4 at the 3.07M snapshot; linear in log N, log D; supervised A.1 ceiling overlaid):
+      class    /dec N  /dec D   L7@3.07M  supervised   D at L width to reach supervised (no saturation)
+      mIoU     0.041   0.150    0.5915    0.858        3e8 (800 epochs)
+      electron 0.025   0.065    0.698     0.947        3e10
+      muon     0.019   0.079    0.911     0.975        2e7 (50 epochs)
+      pion     0.040   0.141    0.319     0.773        5e9
+      proton   0.076   0.390    0.745     0.933        8e6 (20 epochs)
+      gamma    0.038   0.117    0.495     0.909        1e10
+      michel   0.067   0.224    0.411     0.818        3e8 (L0 already 0.659 at 13.8M, above the line)
+      delta    0.044   0.139    0.590     0.816        1.5e8
+      led      0.019   0.042    0.564     0.691        3e9
+    Proton and michel scale fastest with data (0.39 / 0.22 per decade) and are where the frozen probe is closing on
+    the supervised ceiling; electron, gamma and pion are the slow classes (<0.15 per decade, 0.25-0.45 below
+    supervised). Width buys 3-5x less per decade than data in every class. Iso-mIoU (surface law, D at end of run):
+    0.65 needs L x 24 epochs or XL x 16; 0.70 needs L x 57 or XL x 37; the supervised 0.858 would need ~800 epochs
+    at L if nothing saturates -- a frozen linear probe is not the right comparison for that target (fine-tuning is).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
