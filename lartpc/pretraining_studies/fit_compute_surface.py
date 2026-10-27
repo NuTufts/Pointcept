@@ -166,3 +166,28 @@ if __name__ == "__main__":
     ax[0].legend(fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
     fig.suptitle("P5E compute surface: E + A/N^α + B/D^β over C/36, C/12, C/4 (2026-10-27; tier-tuned muP cells, L = head_dim-8 family)", fontsize=11, x=0.01, ha="left")
     fig.tight_layout(); fig.savefig(out + ".png", dpi=130); print("wrote", out + ".png/.json")
+
+    # ---- second view: x = model width, one curve per data tier (plus the law at full C, dashed)
+    TIERS = [("c36", "C/36", "#9ca3af"), ("c12", "C/12", "#0e9f6e"), ("c4", "C/4", "#7c3aed")]
+    nn = np.logspace(np.log10(1.5e6), np.log10(5e8), 100)
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4.6))
+    for a_, axis, ttl in zip(ax, ("heldout", "trainlog", "probe"), ("held-out eval loss", "train-log tail loss", "linear-probe mIoU (final snapshot)")):
+        sign = -1 if axis == "probe" else +1
+        p = R[axis]["params"]; pv = [p["E"], np.log(p["A"]), p["alpha"], np.log(p["B"]), p["beta"]]
+        lin = R["probe"]["linear_in_logs"]
+        curve = (lambda n_, d_: lin["c"] + lin["per_decade_N"] * np.log10(n_) + lin["per_decade_D"] * np.log10(d_)) if axis == "probe" else (lambda n_, d_: model(pv, n_, d_, sign))
+        for t, name, col in TIERS:
+            ks = [k for k in AXES[axis] if k[1] == t]
+            a_.plot(nn, curve(nn, D[t]), color=col, lw=1.5, alpha=0.8)
+            a_.plot([N[k[0]] for k in ks], [AXES[axis][k] for k in ks], "o", color=col, ms=6, label=name)
+            a_.annotate(name, (5e8, curve(5e8, D[t])), color=col, fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
+        a_.plot(nn, curve(nn, 11_223_360), color="#dc2626", lw=1.0, ls="--", alpha=0.7); a_.annotate("C (law)", (5e8, curve(5e8, 11_223_360)), color="#dc2626", fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
+        a_.set_xscale("log"); a_.set_xticks([N["XS"], N["S"], N["M"], N["L"], 363e6]); a_.set_xticklabels(["XS\n2.4M", "S\n9.7M", "M\n23M", "L\n91M", "XL\n363M"], fontsize=8); a_.minorticks_off()
+        a_.set_xlabel("encoder parameters N"); a_.set_title(ttl, fontsize=10, loc="left")
+        a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s_.set_color("#c3c2b7") for s_ in a_.spines.values()]
+        lab = (f"E {p['E']:.3f}  α {p['alpha']:.2f}  β {p['beta']:.2f}  rms {R[axis]['rms_resid']:.3f}" if axis != "probe" else
+               f"linear in logs: +{lin['per_decade_N']:.3f}/dec N, +{lin['per_decade_D']:.3f}/dec D")
+        a_.text(0.02, 0.04 if axis != "probe" else 0.96, lab, transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
+    ax[0].legend(fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
+    fig.suptitle("P5E compute surface vs model width (same fits; one curve per data tier; dashed = law at full C)", fontsize=11, x=0.01, ha="left")
+    fig.tight_layout(); fig.savefig(out + "_vsN.png", dpi=130); print("wrote", out + "_vsN.png")

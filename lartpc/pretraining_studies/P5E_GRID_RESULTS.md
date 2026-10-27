@@ -359,6 +359,7 @@ M +0.063, L +0.065; C/12 -> C/4: S +0.074 (S9), M +0.068 (M4), L +0.067 (L7). Pr
     flat in epochs (1 -> 36) and width: no memorisation; the 0.35-0.5 held-out-minus-train-log offset is the
     measurement mode, not overfitting.
   PER-CLASS PROBE SCALING (`plot_probe_per_class.py`, `exp/probes/analysis/probe_per_class_2026-10-27.{png,json}`;
+    width-on-x versions: `probe_per_class_2026-10-27_vsN.png` and `compute_surface_2026-10-27_vsN.png`, one line per tier;
     final snapshots, C/4 at the 3.07M snapshot; linear in log N, log D; supervised A.1 ceiling overlaid):
       class    /dec N  /dec D   L7@3.07M  supervised   D at L width to reach supervised (no saturation)
       mIoU     0.041   0.150    0.5915    0.858        3e8 (800 epochs)

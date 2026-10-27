@@ -6,6 +6,7 @@ Points: final-snapshot probe of each tier cell (C/36 at 415,680; C/12 at 1,247,0
 Per class: linear-in-logs fit IoU = c + u log10 N + v log10 D on the 10 protocol cells.
 Run inside the analysis container from the repo root:
   python3 lartpc/pretraining_studies/plot_probe_per_class.py exp/probes/analysis/probe_per_class_2026-10-27.png
+Also writes <out>_vsN.png: the same data with encoder parameters on the x-axis, one line per data tier.
 """
 import sys, json, numpy as np
 N = {"XS": 2.43e6, "S": 9.68e6, "M": 22.7e6, "L": 90.8e6}
@@ -62,3 +63,31 @@ if __name__ == "__main__":
     axes.flat[0].legend(fontsize=8, frameon=False, loc="lower right")
     fig.suptitle("P5E linear-probe IoU per class vs images seen (final snapshots; C/36, C/12, C/4 tier cells; L0 reference)", fontsize=11, x=0.01, ha="left")
     fig.tight_layout(); fig.savefig(out, dpi=120); print("wrote", out)
+
+    # ---- second view: x = model width (encoder params), one line per data tier
+    TIERS = [("C/36", 415680, "#9ca3af"), ("C/12", 1247040, "#0e9f6e"), ("C/4", 3072000, "#7c3aed"), ("L0 (full C)", 13824000, "#dc2626")]
+    nn = np.logspace(np.log10(1.5e6), np.log10(5e8), 50)
+    fig, axes = plt.subplots(3, 3, figsize=(14, 11))
+    for ax, (j, c) in zip(axes.flat, enumerate(CLS)):
+        f = F[c]
+        for name, Dt, col in TIERS:
+            pts = [(N[v[0]], v[2][j]) for v in ROWS.values() if v[1] == Dt]
+            if pts:
+                ax.plot(nn, f["c"] + f["per_decade_N"] * np.log10(nn) + f["per_decade_D"] * np.log10(Dt), color=col, lw=1.3, alpha=0.8)
+                ax.plot(*zip(*pts), "o", color=col, ms=6, label=name if j == 0 else None)
+                ax.annotate(name, (5e8, f["c"] + f["per_decade_N"] * np.log10(5e8) + f["per_decade_D"] * np.log10(Dt)), color=col, fontsize=8, va="center", xytext=(3, 0), textcoords="offset points")
+            else:  # L0: single reference point, with the law's prediction at its D as a dashed line
+                ax.plot(nn, f["c"] + f["per_decade_N"] * np.log10(nn) + f["per_decade_D"] * np.log10(Dt), color=col, lw=1.0, ls="--", alpha=0.6)
+                ax.plot(N["L"], L0[2][j], "s", mfc="none", mec=col, ms=8, label=name + " point, dashed = law at 13.8M" if j == 0 else None)
+        if c in SUPERVISED:
+            ax.axhline(SUPERVISED[c], color="#0b0b0b", lw=0.8, ls=":"); ax.text(1.6e6, SUPERVISED[c], f" supervised {SUPERVISED[c]:.3f}", fontsize=8, va="top", color="#0b0b0b")
+        for w, nw in N.items(): ax.axvline(nw, color="#e4e3df", lw=0.6)
+        ax.set_xscale("log"); ax.set_title(c, fontsize=10, loc="left"); ax.set_facecolor("#fcfcfb"); ax.grid(True, color="#e4e3df", lw=0.8)
+        [sp.set_color("#c3c2b7") for sp in ax.spines.values()]
+        ax.set_xticks([N["XS"], N["S"], N["M"], N["L"], 363e6]); ax.set_xticklabels(["XS\n2.4M", "S\n9.7M", "M\n23M", "L\n91M", "XL\n363M"], fontsize=8); ax.minorticks_off()
+        ax.text(0.98, 0.04, f"+{f['per_decade_N']:.3f}/dec N  +{f['per_decade_D']:.3f}/dec D  rms {f['rms']:.3f}", transform=ax.transAxes, fontsize=7.5, ha="right", color="#52514e")
+        if j >= 6: ax.set_xlabel("encoder parameters N")
+        if j % 3 == 0: ax.set_ylabel("IoU")
+    axes.flat[0].legend(fontsize=8, frameon=False, loc="center left")
+    fig.suptitle("P5E linear-probe IoU per class vs model width (final snapshots; one line per data tier; L0 reference)", fontsize=11, x=0.01, ha="left")
+    out2 = out.replace(".png", "_vsN.png"); fig.tight_layout(); fig.savefig(out2, dpi=120); print("wrote", out2)
