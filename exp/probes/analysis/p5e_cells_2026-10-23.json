@@ -4158,7 +4158,13 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.6327,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {},
+  "probes": {
+   "24000": 0.2803,
+   "48000": 0.3255,
+   "96000": 0.3478,
+   "192000": 0.3792,
+   "384000": 0.4243
+  },
   "heldout_val_loss": 5.045
  },
  "P5E.Sc12.lr16-mc_lm_416k_c12_lr16-s0": {
@@ -4171,7 +4177,15 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.5493,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {},
+  "probes": {
+   "24000": 0.292,
+   "48000": 0.3233,
+   "96000": 0.354,
+   "192000": 0.3961,
+   "384000": 0.4399,
+   "768000": 0.4788,
+   "1247040": 0.4896
+  },
   "heldout_val_loss": 4.987
  },
  "P5E.Sc12.lr32-mc_lm_416k_c12_lr32-s0": {
@@ -4184,7 +4198,15 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.4872,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {},
+  "probes": {
+   "24000": 0.2986,
+   "48000": 0.3308,
+   "96000": 0.3625,
+   "192000": 0.4012,
+   "384000": 0.4398,
+   "768000": 0.4702,
+   "1247040": 0.4823
+  },
   "heldout_val_loss": 4.955
  },
  "P5E.Sc12.lr64-mc_lm_416k_c12_lr64-s0": {
@@ -4197,7 +4219,54 @@
   "tier": "c12",
   "final_loss_last_ninth": 4.4804,
   "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
-  "probes": {},
+  "probes": {
+   "24000": 0.3075,
+   "48000": 0.3408,
+   "96000": 0.3724,
+   "192000": 0.3986,
+   "384000": 0.4311,
+   "768000": 0.4573,
+   "1247040": 0.4738
+  },
   "heldout_val_loss": 4.968
+ },
+ "P5E.Mc12.lr32-mc_lm_416k_c12_mup_lr32-s0": {
+  "epochs": [
+   5.4192,
+   4.6563,
+   4.4759
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c12",
+  "final_loss_last_ninth": 4.4472,
+  "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
+  "probes": {
+   "24000": 0.3173,
+   "48000": 0.3457,
+   "96000": 0.374,
+   "192000": 0.411,
+   "384000": 0.4498,
+   "768000": 0.4861,
+   "1247040": 0.4996
+  }
+ },
+ "P5E.Lc12.lr32-mc_lm_416k_c12_mup_lr32-s0": {
+  "epochs": [
+   5.3159,
+   4.5834,
+   4.402
+  ],
+  "iters_per_epoch": 8660,
+  "tier": "c12",
+  "final_loss_last_ninth": 4.376,
+  "note": "3-epoch cell: epochs = per-epoch means (epoch 3 = last third); final_loss_last_ninth = mean of the last 2887 iterations",
+  "probes": {
+   "24000": 0.3361,
+   "48000": 0.3702,
+   "96000": 0.3948,
+   "192000": 0.4424,
+   "384000": 0.4815,
+   "768000": 0.5133
+  }
  }
 }

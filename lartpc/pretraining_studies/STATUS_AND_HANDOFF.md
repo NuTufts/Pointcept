@@ -429,7 +429,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   P5E.Lc12.lr32`, add to CHAINS); alternatives lr64 or an Sc12.lr128 cell (needs TIER_LR_TAGS + lr128). Probes via
   the pacer (lr8 still running 21:15). LAUNCHED 2026-10-26 21:30 (PI): Mc12.lr32 6528580 + Lc12.lr32 6528581, no
   bracket, first in CHAINS. When done: last-ninth + epoch-3 means, pretext_val_loss.py on the finals, probes via the
-  pacer; then the C/12 column joins C/36 and C/4 for the first 3-tier surface fit (C not configured). Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
+  pacer; then the C/12 column joins C/36 and C/4 for the first 3-tier surface fit (C not configured). DONE 2026-10-27
+  07:00: Mc12 last-ninth 4.4472 (epoch-3 4.4759), Lc12 4.3760 (4.4020); M->L gap 0.071 = other tiers, S->M gap
+  0.040 = HALF of C/36 and C/4 (S gained 0.035 more than M/L from C/36 -> C/12; suspect the train-log axis flatters
+  the S cell whose train-log optimum is >= lr32). Held-out job 6549825 (cmds_pretext_loss_7.txt) submitted 07:05 --
+  decides whether the S->M shortfall survives on the schedule-independent axis. Probes: Mc12 0.4996 final; Lc12
+  0.5133 at 768k (final running); Sc12 lr16/32/64 = 0.4896 / 0.4823 / 0.4738 (probe optimum lr16, loss optimum
+  lr32), lr8 running. Cells json updated. NEXT: harvest held-out + the last probes, then the 3-tier surface fit. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of
   ~1 GB plus probes; extract probe heads first if it gets tight.

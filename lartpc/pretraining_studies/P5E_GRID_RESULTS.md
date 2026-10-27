@@ -291,6 +291,31 @@ same parabola optimum as C/36, and the train-log axes put lr32 within 0.007 of t
 train-log bracket (5 h) -- PI decision.
 LAUNCHED 2026-10-26 21:30 (PI): Mc12.lr32 (job 6528580) and Lc12.lr32 (6528581), no bracket, held heads first
 in pacer CHAINS (M ~6 h, L ~9 h on 4xH200; 3 epochs, 25,980 iters). Disk 6.0 TB free.
+Mc12/Lc12 DONE 2026-10-27 (Mc12 5 h 50, Lc12 8 h 08; both 25,980 iters). Epoch means / last-third (= epoch 3) /
+last-ninth (2887 iters) / tail-500:
+  Mc12.lr32  [5.4192, 4.6563, 4.4759]  4.4759  **4.4472**  4.4437
+  Lc12.lr32  [5.3159, 4.5834, 4.4020]  4.4020  **4.3760**  4.3731
+  (Sc12.lr32 [5.5025, 4.7156, 4.5177]  4.5177  **4.4872**  for reference)
+Width gaps at C/12 (last-ninth): S->M 0.040, M->L 0.071 (C/36: 0.074 / 0.072; C/4: 0.071 / 0.069). The M->L gap
+matches the other tiers; the S->M gap is HALF the C/36 and C/4 values. Tier step C/36 -> C/12 by width:
+S -0.499, M -0.465, L -0.464 -- so S gained ~0.035 more than M/L in going to 3 epochs. Candidate causes: the Sc12
+train-log optimum sits above lr32 (lr32 = lr64, parabola ~5e-3) while M/L were run at the held-out optimum lr32, so
+on the annealed train-log axis S may be closer to its own optimum than M is; the held-out axis (job 6549825,
+pending) is the test -- if the S->M gap is restored there, the train-log S->M shortfall is the lr-flattering
+offset, not a width effect. Tier step C/12 -> C/4 (last-ninth vs last-epoch mean): S 4.487 -> 4.183 (-0.30),
+M 4.447 -> 4.112 (M4, -0.34), L 4.376 -> 4.043 (L2/L7, -0.33).
+C/12 PROBES (final snapshot 1,247,040, head last; curves 24k/48k/96k/192k/384k/768k/1247k):
+  Sc12.lr8   0.280/0.326/0.348/0.379/0.424/ (768k, 1247k running)
+  Sc12.lr16  0.292/0.323/0.354/0.396/0.440/0.479/**0.4896**
+  Sc12.lr32  0.299/0.331/0.363/0.401/0.440/0.470/**0.4823**
+  Sc12.lr64  0.308/0.341/0.372/0.399/0.431/0.457/**0.4738**
+  Mc12.lr32  0.317/0.346/0.374/0.411/0.450/0.486/**0.4996**
+  Lc12.lr32  0.336/0.370/0.395/0.442/0.482/0.513/ (1247k running)
+Probe optimum at S is lr16 (0.4896), -0.007 at lr32 and -0.016 at lr64: the probe prefers a LOWER rate than the
+loss (lr32) at this tier, as at C/36 (flat lr16-lr32) but now with a clear slope. Probe is the secondary axis; the
+M/L rate was fixed by the loss. Width gaps on the probe axis at C/12 (lr32 column): S->M +0.017 (C/36 +0.013,
+C/4 +0.012); M->L at 768k +0.027 (C/36 +0.023, C/4 +0.024). Tier step C/36 -> C/12 on the probe axis: S +0.058,
+M +0.063. Mc12 probe 0.4996 vs M4 (C/4) 0.5678.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
