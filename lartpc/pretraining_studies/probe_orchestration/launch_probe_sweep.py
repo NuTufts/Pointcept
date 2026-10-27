@@ -93,6 +93,13 @@ PROBE_MAP = [
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.Lc12", "configs/lartpc/p05/linearprobe-sonata-p5e-lhd8-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
+    # full-C tier c1 (2026-10-27): S = SP (generic entry), M/L/XL relative muP.
+    ("P5E.Mc1", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.Lc1", "configs/lartpc/p05/linearprobe-sonata-p5e-lhd8-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
+    ("P5E.XLc1", "configs/lartpc/p05/linearprobe-sonata-p5e-xlhd8-tufts.py",
+     ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.S", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py", []),
     ("P5E.M", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py", []),
     ("P5E.L", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),

@@ -1044,6 +1044,15 @@ PROBE_RUNS["PROBE-p5e-lfixheads"] = (
      "P_OUT_LINE": "1200,  # 48+96+192+384+480 at up_cast_level=4 (L fixed-heads)"},
 )
 
+PROBE_RUNS["PROBE-p5e-xlhd8"] = (
+    "linearprobe-sonata-p5e-xlhd8-tufts.py",
+    "Linear probe for P5E XL head_dim-8 snapshots (enc (96,192,384,768,960), heads (12,24,48,96,120)).",
+    {"AUG": "detsym", "SWAP": "(0, 1)",
+     "P_ENC_CHANNELS": "(96, 192, 384, 768, 960)",
+     "P_ENC_HEADS": "(12, 24, 48, 96, 120)", "P_HEAD_IN": 2112,
+     "P_OUT_LINE": "2400,  # 96+192+384+768+960 at up_cast_level=4 (XL, head_dim 8)"},
+)
+
 PROBE_RUNS["PROBE-p5e-lhd8"] = (
     "linearprobe-sonata-p5e-lhd8-tufts.py",
     "Linear probe for P5E.L7/L8/L9 head_dim-8 L snapshots (enc (48,96,192,384,512), heads (6,12,24,48,64)).",
@@ -1630,6 +1639,14 @@ _p5e("P5E.L6-mc_lm_416k_c4_mup_fixheads-s0",
 WIDTH_L_HD8 = dict(
     ENC_CHANNELS="(48, 96, 192, 384, 512)", ENC_HEADS="(6, 12, 24, 48, 64)",
     HEAD_IN_LINE="1088,  # up_cast_level=2: 192 + 384 + 512 (L, head_dim 8)")
+# XL (2026-10-27, PI: an XL cell at full C). Same head_dim-8 family as
+# XS/S/M/L7: channels 6x S exactly (96,192,384,768,960; 1024 at the last
+# stage is not divisible into 8-wide heads of the S pattern 2,4,8,16,20 x 6),
+# heads (12,24,48,96,120). ~350M encoder params (CPU count below). Relative
+# muP from the S base (m = 6), probe config linearprobe-sonata-p5e-xlhd8-tufts.py.
+WIDTH_XL_HD8 = dict(
+    ENC_CHANNELS="(96, 192, 384, 768, 960)", ENC_HEADS="(12, 24, 48, 96, 120)",
+    HEAD_IN_LINE="2112,  # up_cast_level=2: 384 + 768 + 960 (XL, head_dim 8)")
 for tag, lr, lrtag in (("l7", 1.6e-3, ""), ("l8", 0.8e-3, "_lr8"), ("l9", 3.2e-3, "_lr32")):
     _p5e(f"P5E.{tag.upper()}-mc_lm_416k_c4_mup_hd8{lrtag}-s0",
          f"pretrain-sonata-p5e-{tag}-mc-lm-416k-c4-mup-hd8{lrtag.replace('_', '-')}.py",
@@ -1660,18 +1677,34 @@ for tag, lr, lrtag in (("l7", 1.6e-3, ""), ("l8", 0.8e-3, "_lr8"), ("l9", 3.2e-3
 # data-version check (probe -0.004, loss -0.06 offset).
 # Cell ids: P5E.<W><tier>.<lrtag> (S SP = the muP base; M/L relative muP).
 ITERS_PER_EPOCH_416K = N_MC_TRAIN_FILES // BATCH_SIZE   # 8,660 at batch 48
-TIER_EPOCHS = {"c36": 1, "c12": 3}
+# Full-C tier "c1" (2026-10-27, PI): 36 epochs = 14,964,480 images, the
+# matched budget of L0 but with the tier protocol (S sweep -> transferred rate).
+# The S optimum fell 3.2e-3 (C/36, C/12) -> 1.6e-3 (C/4), so the C sweep
+# brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3). M/L/XL cells exist
+# at the same three tags; launch only the one at the S optimum (L as the
+# transfer check, XL the target). Snapshots: the P1A/L0 anchors (24k..768k,
+# 1.536M x 1..9) plus the final iteration (14.96M). Wall time on 4xH200 at
+# the measured C/12 rates: S ~60 h, M ~70 h, L ~98 h, XL ~250-300 h (24 h
+# links; launch_p5e_tier_cells.sh picks the link count by width).
+TIER_EPOCHS = {"c36": 1, "c12": 3, "c1": 36}
 TIER_SNAPSHOT_ITERS = {
     "c36": [img // BATCH_SIZE for img in [24_000 * 2 ** i for i in range(5)]]
            + [ITERS_PER_EPOCH_416K],                       # 24k..384k + 415,680
     "c12": [img // BATCH_SIZE for img in [24_000 * 2 ** i for i in range(6)]]
            + [3 * ITERS_PER_EPOCH_416K],                   # 24k..768k + 1,247,040
+    "c1": FULL_SNAPSHOT_ITERS + [36 * ITERS_PER_EPOCH_416K],   # 24k..13.8M + 14,964,480
 }
 TIER_LR_TAGS = ((0.8e-3, "lr8"), (1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, "lr64"))
+TIER_LR_TAGS_BY_TIER = {"c36": TIER_LR_TAGS, "c12": TIER_LR_TAGS,
+                        "c1": ((0.4e-3, "lr4"), (0.8e-3, "lr8"), (1.6e-3, "lr16"))}
+TIER_MUP_WIDTHS = {"c36": (("M", WIDTH_M), ("L", WIDTH_L_HD8)),
+                   "c12": (("M", WIDTH_M), ("L", WIDTH_L_HD8)),
+                   "c1": (("M", WIDTH_M), ("L", WIDTH_L_HD8), ("XL", WIDTH_XL_HD8))}
 P5E_TIER_CELLS = []   # (cell id, run_id, config filename) for the launcher
-for tier in ("c36", "c12"):
+for tier in ("c36", "c12", "c1"):
     ep, snaps = TIER_EPOCHS[tier], TIER_SNAPSHOT_ITERS[tier]
-    tier_doc = (f"compute tier C/{36 // ep} ({ep} epoch{'s' if ep > 1 else ''} of the\n"
+    TIER_LR_TAGS = TIER_LR_TAGS_BY_TIER[tier]
+    tier_doc = (f"compute tier {'C' if ep == 36 else f'C/{36 // ep}'} ({ep} epoch{'s' if ep > 1 else ''} of the\n"
                 f"416k list = {ep * N_MC_TRAIN_FILES:,} images, own schedule)")
     def _tier_cell(cell, run_tail, fname, hdr, **kw):
         run_id = f"{cell}-{run_tail}-s0"
@@ -1685,7 +1718,7 @@ for tier in ("c36", "c12"):
                    BASE_LR=lr, **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
-    for W, width in (("M", WIDTH_M), ("L", WIDTH_L_HD8)):   # M, L: muP, transferred rate +-2x
+    for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x
         for lr, lrtag in TIER_LR_TAGS:   # lr64 added 2026-10-25: C/36 S optimum = lr32, so the L bracket is lr16/lr64
             _tier_cell(f"P5E.{W}{tier}.{lrtag}", f"mc_lm_416k_{tier}_mup_{lrtag}",
                        f"pretrain-sonata-p5e-{W.lower()}{tier}-{lrtag}-mc-lm-416k-mup.py",

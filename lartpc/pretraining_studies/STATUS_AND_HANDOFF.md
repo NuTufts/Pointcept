@@ -446,7 +446,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   on the train-log and probe extrapolations (3.847 / 0.6675) but not the held-out one; held-out val-minus-trainsub
   gap 0.01-0.04, flat in epochs -> no overfitting. Per-class probe scaling: `plot_probe_per_class.py` +
   `exp/probes/analysis/probe_per_class_2026-10-27.{png,json}` (proton/michel fast, electron/gamma/pion slow; supervised
-  A.1 per-class ceilings from exp/logs_isambard/p05.P05A_1-*.err). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  A.1 per-class ceilings from exp/logs_isambard/p05.P05A_1-*.err).
+  FULL-C TIER + XL IMPLEMENTED 2026-10-27 (report "Full-C tier and XL width"): tier c1 (36 ep) cells
+  P5E.{S,M,L,XL}c1.{lr4,lr8,lr16} in gen_p05_configs.py (XL = (96,192,384,768,960)/(12,24,48,96,120), 347.5M enc,
+  muP m=6; probe config xlhd8), PROBE_MAP entries, launcher link counts by width (XL 13 x 24 h), Sc1 sweep first
+  in CHAINS. Smoke test job 6564751 (XL s/iter + memory) and muP coord check 6564772 (S,M,L,XL) submitted. NOT
+  LAUNCHED -- PI: `cd probe_orchestration && ./launch_p5e_tier_cells.sh Sc1.` (3 cells, ~60 h each), then L/XL at
+  the S optimum. Delete sonata/p5e/_smoke_XLc1 after the smoke test. The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of

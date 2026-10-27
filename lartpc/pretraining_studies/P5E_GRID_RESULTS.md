@@ -376,6 +376,28 @@ M +0.063, L +0.065; C/12 -> C/4: S +0.074 (S9), M +0.068 (M4), L +0.067 (L7). Pr
     supervised). Width buys 3-5x less per decade than data in every class. Iso-mIoU (surface law, D at end of run):
     0.65 needs L x 24 epochs or XL x 16; 0.70 needs L x 57 or XL x 37; the supervised 0.858 would need ~800 epochs
     at L if nothing saturates -- a frozen linear probe is not the right comparison for that target (fine-tuning is).
+
+### Full-C tier and XL width: IMPLEMENTED 2026-10-27 (PI: "launch an XL model at C")
+Protocol (tier rule): S sweep at C -> L at the S optimum (transfer check + the L point of the C tier) -> XL at the
+same rate; M at C optional for the fit. The S optimum fell 3.2e-3 (C/36, C/12) -> 1.6e-3 (C/4), so the C sweep
+brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3).
+  gen_p05_configs.py: tier "c1" (36 epochs = 14,964,480 images, own OneCycle schedule; snapshots = the L0/P1A anchors
+    24k..768k, 1.536M x 1..9, plus the final iteration 311,760 = 14.96M); cells P5E.{S,M,L,XL}c1.{lr4,lr8,lr16}
+    (12 configs). XL width = head_dim-8 family, channels 6x S exactly (96,192,384,768,960), heads (12,24,48,96,120),
+    relative muP from the S base (m = 6): 347.5M encoder params (CPU count; the report's earlier "363M" was 4x L
+    rounded), 718.6M in the full Sonata student. Probe config linearprobe-sonata-p5e-xlhd8-tufts.py (head_in 2112,
+    out 2400). TIER_LR_TAGS_BY_TIER / TIER_MUP_WIDTHS tables select the tags and widths per tier.
+  launch_probe_sweep.py PROBE_MAP: P5E.Mc1 / P5E.Lc1 / P5E.XLc1 (mup_base_head_dim=8); S via the generic entry.
+  launch_p5e_tier_cells.sh: c1 cells get afterany resume links by width (S 3, M 4, L 5, XL 13 x 24 h) unless
+    N_LINKS is set; prefix "Lc1" also matches Lc12 -> use "Lc1." / "Sc1." / "XLc1.lr8".
+  pacer.conf CHAINS: P5E.Sc1.lr4 P5E.Sc1.lr8 P5E.Sc1.lr16 first (3 cells = the 12-GPU cap; probes wait).
+  Checks: XL smoke test (smoke_xl.sbatch, job 6564751, 40 min on 4xH200: s/iter + peak memory) and the muP
+    coordinate check extended to XL (tools/mup_relative_check.py --widths S,M,L,XL, job 6564772 via mup_check.sbatch)
+    -- results below when they land. Wall-time plan at measured C/12 rates: S ~60 h each (3 in parallel = ~3 d),
+    L ~98 h, XL ~250-300 h (13 links), M ~70 h. Disk: an L cell at C writes ~16 snapshots (~1 GB each) + epoch
+    checkpoints; XL ~4x (~2.9 GB per weights-only snapshot, ~8 GB model_last) -> plan ~150 GB for XL.
+  LAUNCH (not done; PI): `./launch_p5e_tier_cells.sh Sc1.` releases via the pacer; when the sweep is in, add the
+    L and XL cells to CHAINS and launch `./launch_p5e_tier_cells.sh P5E.Lc1.<tag> P5E.XLc1.<tag>`.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

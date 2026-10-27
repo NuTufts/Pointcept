@@ -11,14 +11,20 @@
 #
 # Cell -> config / run dir comes from `gen_p05_configs.py --tier-cells`, so
 # nothing here needs editing when the generator gains cells. One 24 h link
-# per cell by default (C/36: S/M ~2 h, L ~5 h; C/12: S ~5 h, M ~6 h, L ~16 h
-# on 4xH200); N_LINKS=2 adds an afterany resume link (a no-op link still
+# per cell by default (C/36: S/M ~2 h, L ~5 h; C/12: S ~5 h, M ~6 h, L ~8 h
+# on 4xH200); N_LINKS=n adds afterany resume links (a no-op link still
 # occupies a chain slot for a few minutes while the pacer cycles).
+# Full-C tier (c1, 36 epochs; 2026-10-27): links default by width unless
+# N_LINKS is set -- S 3 (~60 h), M 4 (~70 h), L 5 (~98 h), XL 13 (~300 h,
+# measured by the smoke test); a finished cell's leftover PD links must be
+# scancel'd together (they count as an active chain for the pacer).
+# NOTE prefix matching: "Lc1" also matches Lc12 cells -- use "Lc1." for the
+# full-C tier, e.g. ./launch_p5e_tier_cells.sh Sc1. XLc1.lr8
 set -eu
 cd "$(dirname "$0")"
 FL=lartpc/filelists
 EXCLUDE=${EXCLUDE:-pax009}
-N_LINKS=${N_LINKS:-1}
+N_LINKS_SET=${N_LINKS:-}; N_LINKS=${N_LINKS:-1}
 DRY_RUN=${DRY_RUN:-0}
 REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept}
 GEN=$REPO/lartpc/pretraining_studies/gen_p05_configs.py
@@ -48,8 +54,12 @@ for CELL in "${CELLS[@]}"; do
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG (run gen_p05_configs.py)"; exit 1; }
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- resume it instead"; exit 1; }
     if squeue -u "$USER" -h -o "%j" | grep -q "^p05_${CELL}_"; then echo "$CELL: already queued"; continue; fi
+    LINKS=$N_LINKS
+    if [ -z "${N_LINKS_SET:-}" ] && [[ "$CELL" == *c1.* ]]; then
+        case "$CELL" in P5E.S*) LINKS=3;; P5E.M*) LINKS=4;; P5E.L*) LINKS=5;; P5E.XL*) LINKS=13;; esac
+    fi
     DEP=""; CHAIN=""
-    for i in $(seq 1 "$N_LINKS"); do
+    for i in $(seq 1 "$LINKS"); do
         if [ "$i" = 1 ]; then E="$EXP,RESUME=0"; HOLD="--hold"; else E="$EXP"; HOLD=""; fi
         if [ "$DRY_RUN" = "1" ]; then
             echo "[dry-run] sbatch $HOLD --export=$E --exclude=$EXCLUDE --job-name=p05_${CELL}_${i} $DEP submit_pretrain_tufts.sbatch $CONFIG $RUNDIR"; continue
