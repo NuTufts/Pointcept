@@ -489,6 +489,20 @@ flip: more UNIQUE EVENTS at this compute will not lower the S loss (S2/S3 = S1);
 and width (L0 held-out 4.272 at lr2 / old inputs, 0.22 below S1 at the same budget). Augmentations: the L0 and Sc1
 configs are IDENTICAL (RandomFlipAxis y/z with the (0,1) charge-column swap, jitter, multiplicative jitter; no free
 rotations; prob_random=1.0 crops) -- L0 is directly comparable, and it sits on the bent curve, not the old law.
+
+HELD-OUT LOSS COMPONENTS by tier (val; weights mask 2/8, roll_mask 2/8, unmask 4/8):
+
+| width | tier | total | mask | roll_mask | unmask |
+|---|---|---|---|---|---|
+| S | C/36 / C/12 / C/4 / C(lr4) / C(lr8) | 5.312 / 4.955 / 4.615 / 4.497 / 4.523 | 4.892 / 4.526 / 4.403 / **4.491** / **4.458** | 5.278 / 4.969 / 4.795 / **4.845** / **4.831** | 5.539 / 5.162 / 4.631 / 4.326 / 4.402 |
+| M | C/36 / C/12 / C/4 / C(M1, lr2, old) | 5.256 / 4.874 / 4.527 / 4.442 | 4.800 / 4.485 / 4.390 / 4.394 | 5.205 / 4.908 / 4.769 / 4.742 | 5.509 / 5.052 / 4.474 / 4.316 |
+| L | C/36 / C/12 / C/4 / C(L0, lr2, old) | 5.191 / 4.783 / 4.418 / 4.272 | 4.720 / 4.438 / 4.230 / **4.179** | 5.130 / 4.851 / 4.612 / 4.530 | 5.456 / 4.922 / 4.415 / 4.189 |
+
+The bend is component-specific: from C/4 to C the S masked-prediction terms get WORSE (mask 4.403 -> 4.46-4.49,
+roll_mask 4.795 -> 4.83-4.85) while the unmasked view-consistency term keeps falling (4.631 -> 4.33); M's mask term is
+flat (4.390 -> 4.394); L's keeps improving (4.230 -> 4.179 even at the untuned lr2). I.e. at C the S student trades
+masked-point prediction for view consistency -- a capacity signature on the harder term, which predicts that Lc1/XLc1
+bend LESS than S did (the width gap at C should widen on the mask term). Zero-cost analysis; recorded 2026-10-30.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
