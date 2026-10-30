@@ -414,9 +414,9 @@ brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3).
 
 | cell | lr | epoch-36 mean | last-third (12 ep) | last-ninth (4 ep) | tail-500 | whole-run | held-out val / train-subset |
 |---|---|---|---|---|---|---|---|
-| Sc1.lr4 | 0.4e-3 | 4.1059 | 4.1375 | 4.1100 | 4.1029 | 4.3094 | job 6663001 pending |
-| Sc1.lr8 | 0.8e-3 | **4.0976** | **4.1368** | **4.1057** | **4.1019** | **4.2755** | pending |
-| Sc1.lr16 | 1.6e-3 | 4.1784 | 4.2470 | 4.1907 | 4.1799 | 4.3418 | pending |
+| Sc1.lr4 | 0.4e-3 | 4.1059 | 4.1375 | 4.1100 | 4.1029 | 4.3094 | **4.4971** / 4.4919 |
+| Sc1.lr8 | 0.8e-3 | **4.0976** | **4.1368** | **4.1057** | **4.1019** | **4.2755** | 4.5232 / 4.5207 |
+| Sc1.lr16 | 1.6e-3 | 4.1784 | 4.2470 | 4.1907 | 4.1799 | 4.3418 | 4.5841 / 4.5729 |
 
 Bracket interior at lr8 on every train-log axis: lr4 is +0.004 (last-ninth; +0.008 epoch-36, +0.001 last-third)
 and lr16 +0.085 (+0.081 / +0.110) above lr8. Parabola in log2(lr): 0.59e-3 last-ninth, 0.60e-3 epoch-36, 0.57e-3
@@ -444,6 +444,21 @@ N (do bigger models extract more from repeats?), but the expected L@C is 3.96, n
 more epochs, is what the next compute buys (the 2026-10-29 fresh-vs-repeated test -- one S cell, one pass over 1.25M
 new events vs Sc12 -- becomes the key measurement for the proposal); (iii) held-out and probe axes to be checked the
 same way (job 6663001; Sc1.lr16 probe at 3072k 0.5610 vs S9 final 0.5562, later snapshots still running).
+
+HELD-OUT AXIS (job 6663001, DONE 10:32): val lr4 **4.4971** < lr8 4.5232 < lr16 4.5841 (train-subset 4.4919 / 4.5207 /
+4.5729; generalisation gap +0.005 / +0.003 / +0.011 -- 36 passes over 416k events still memorise nothing). The two
+axes DISAGREE on the rate: the schedule-independent axis prefers lr4 by 0.026 and its parabola (0.34e-3) sits at or
+below the lr4 grid point, i.e. the held-out optimum at C is NOT bracketed below; the train-log axis brackets lr8 (lr4
++0.004). Same pattern as C/12 (train-log leaned lr64, held-out picked lr32), one grid step lower here. Eval-minus-
+train-log offset 0.39 / 0.42 / 0.39. Held-out S column by tier 5.312 -> 4.955 -> 4.615 -> 4.497: steps -0.36 / -0.34 /
+-0.12 -- the saturation is as clear on this axis (10-cell law predicted 4.199, miss **+0.30**). Options for the rate
+of the L/XL cells: lr4 (held-out best; the axis recommended as primary on 10-27) or lr8 (train-log best, 0.026 worse
+held-out); an Sc1.lr2 cell (0.2e-3, ~64 h) would close the held-out bracket -- note S1 ran at exactly 2e-4 and its
+train-log final (4.104, inputs ~0.06 easier) says lr2 is worse than lr4 on the train-log axis, so the held-out
+optimum most likely lies between lr2 and lr4. Held-out refit with the 11 cells (lr4 point): separable rms 0.037 (broken); repeat-
+penalised rms 0.023, R* = 8.6 epochs (36 -> 9.5 effective), revised held-out S/M/L/XL@C 4.47 / 4.40 / 4.31 / 4.24 (the
+10-cell law said 4.20 / 4.12 / 4.04 / 3.98). Both axes agree: ~0.07-0.09 per width step survives, the 4th data tier is
+worth ~0.1, not ~0.3.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

@@ -32,10 +32,13 @@ CELL = {("S","c36"):"Sc36.lr32", ("M","c36"):"Mc36.lr32", ("L","c36"):"Lc36.lr32
         ("S","c12"):"Sc12.lr32", ("M","c12"):"Mc12.lr32", ("L","c12"):"Lc12.lr32",
         ("XS","c4"):"XS1", ("S","c4"):"S9", ("M","c4"):"M4", ("L","c4"):"L7",
         ("S","c1"):"Sc1.lr8"}
+CELL_AXIS = {"heldout": {("S","c1"): "Sc1.lr4"}}   # per-axis override: the held-out optimum at C is the lr4 cell
+def cell(axis, k): return CELL_AXIS.get(axis, {}).get(k, CELL[k])
 AXES = {
  "heldout":  {("S","c36"):5.312, ("M","c36"):5.256, ("L","c36"):5.191,
               ("S","c12"):4.955, ("M","c12"):4.874, ("L","c12"):4.783,
-              ("XS","c4"):4.779, ("S","c4"):4.615, ("M","c4"):4.527, ("L","c4"):4.418},
+              ("XS","c4"):4.779, ("S","c4"):4.615, ("M","c4"):4.527, ("L","c4"):4.418,
+              ("S","c1"):4.4971},   # Sc1.lr4 (lr8 4.5232, lr16 4.5841); held-out optimum at C is at/below lr4
  "trainlog": {("S","c36"):4.9858, ("M","c36"):4.9120, ("L","c36"):4.8402,
               ("S","c12"):4.4872, ("M","c12"):4.4472, ("L","c12"):4.3760,
               ("XS","c4"):4.339, ("S","c4"):4.1832, ("M","c4"):4.1118, ("L","c4"):4.0435,
@@ -75,13 +78,13 @@ def report(axis, sign=+1):
     E, lA, a, lB, b = p
     out = {"params": {"E": E, "A": float(np.exp(lA)), "alpha": a, "B": float(np.exp(lB)), "beta": b},
            "rms_resid": float(np.sqrt(np.mean(res ** 2))), "max_abs_resid": float(np.abs(res).max()),
-           "residuals": {CELL[k]: float(r) for k, r in zip(keys, res)}}
+           "residuals": {cell(axis, k): float(r) for k, r in zip(keys, res)}}
     # leave-one-out
     loo = {}
     for i, k in enumerate(keys):
         m = np.ones(len(keys), bool); m[i] = False
         pi, _ = fit(n[m], d[m], y[m], sign)
-        loo[CELL[k]] = {"alpha": pi[2], "beta": pi[4], "E": pi[0], "pred_heldout_point": float(model(pi, n[i], d[i], sign)) - y[i]}
+        loo[cell(axis, k)] = {"alpha": pi[2], "beta": pi[4], "E": pi[0], "pred_heldout_point": float(model(pi, n[i], d[i], sign)) - y[i]}
     out["leave_one_out"] = loo
     # Monte Carlo on the per-point noise
     rng = np.random.default_rng(0); al, be, Es = [], [], []
@@ -99,7 +102,7 @@ def report(axis, sign=+1):
     pred["note"] = "c1 = full C = 36 epochs = 14,964,480 images (the 2026-10-27 json used 27 epochs here)"
     out["pred"] = pred
     # out-of-sample: cells outside FIT_TIERS
-    oos = {CELL[k]: {"measured": AXES[axis][k], "pred_10cell": float(model(p, N[k[0]], D[k[1]], sign))}
+    oos = {cell(axis, k): {"measured": AXES[axis][k], "pred_10cell": float(model(p, N[k[0]], D[k[1]], sign))}
            for k in AXES[axis] if k[1] not in FIT_TIERS}
     for v in oos.values(): v["resid"] = v["measured"] - v["pred_10cell"]
     out["out_of_sample"] = oos
@@ -148,7 +151,7 @@ def repeat(axis, sign=+1):
                               "pred": {f"{w}@{t}": float(model(psep, nn, dd, sign)) for w, nn in list(N.items()) + [("XL", 363e6)] for t, dd in D.items()}},
             "repeat_penalised": {"E": E, "A": float(np.exp(lA)), "alpha": a, "B": float(np.exp(lB)), "beta": b, "R_star_epochs": Rs,
                                  "rms_resid": float(np.sqrt(np.mean(best.fun ** 2))),
-                                 "residuals": {CELL[k]: float(r) for k, r in zip(keys, best.fun)},
+                                 "residuals": {cell(axis, k): float(r) for k, r in zip(keys, best.fun)},
                                  "D_eff_at_C_epochs": float(deff(D["c1"], Rs) / U), "pred": pred}}
 
 def additivity(axis):

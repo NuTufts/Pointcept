@@ -462,8 +462,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (0.8e-3)**; S optimum falls ~D^-0.5 across tiers (C/36 4e-3 -> C 0.6-0.8e-3). OUT-OF-SAMPLE MISS: the 10-cell law
   predicted S@C 3.913 (correct D; the 10-27 json's "@C" used 27 epochs = 11.2M by mistake, fixed), measured 4.106
   (+0.19): the data axis saturates (same 416k events repeated 36x); repeat-penalised refit R* = 5.7 epochs, revised
-  L@C 3.96 / XL@C 3.91 (fit_compute_surface.py, compute_surface_2026-10-30.*). Held-out for the three finals = job
-  6663001 (cmds_pretext_loss_8.txt, pending 10-30 09:30); Sc1 probes via the pacer (lr16 ladder running). PI CALL:
+  L@C 3.96 / XL@C 3.91 (fit_compute_surface.py, compute_surface_2026-10-30.*). HELD-OUT (job 6663001, done 10:32): lr4 **4.497** < lr8 4.523 < lr16 4.584 -> the
+  held-out axis prefers lr4 (parabola 0.34e-3, NOT bracketed below; train-log brackets lr8) and also saturates
+  (law 4.199, miss +0.30); rate for L/XL = lr4 (held-out) vs lr8 (train-log) = PI call, or add Sc1.lr2 (~64 h); Sc1 probes via the pacer (lr16 ladder running). PI CALL:
   launch L/XL at lr8 (`./launch_p5e_tier_cells.sh P5E.Lc1.lr8 P5E.XLc1.lr8`, add to CHAINS first) knowing the
   expected L@C is 3.96 not 3.78, and/or prioritise the fresh-vs-repeated S test (1.25M NEW events, one pass, vs Sc12).
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
