@@ -464,7 +464,12 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (+0.19): the data axis saturates (same 416k events repeated 36x); repeat-penalised refit R* = 5.7 epochs, revised
   L@C 3.96 / XL@C 3.91 (fit_compute_surface.py, compute_surface_2026-10-30.*). HELD-OUT (job 6663001, done 10:32): lr4 **4.497** < lr8 4.523 < lr16 4.584 -> the
   held-out axis prefers lr4 (parabola 0.34e-3, NOT bracketed below; train-log brackets lr8) and also saturates
-  (law 4.199, miss +0.30); rate for L/XL = lr4 (held-out) vs lr8 (train-log) = PI call, or add Sc1.lr2 (~64 h); Sc1 probes via the pacer (lr16 ladder running). PI CALL:
+  (law 4.199, miss +0.30); rate for L/XL = lr4 (held-out) vs lr8 (train-log) = PI call, or add Sc1.lr2 (~64 h);
+  RETRACTED the repeated-data reading the same day: the old S1/S2/S3/S4 unique-data scan (13.8M images seen, 416k/104k/26k/6.5k
+  events) has held-out 4.490/4.465/4.481/4.602 -> flat in unique count down to 26k events (576 epochs), gap 0.02 even at 2304
+  passes: the C-tier bend is in STEPS at fixed width, not in events. More unique data will not help S at this compute; suspects
+  = objective floor (teacher entropy), schedule, rate; width still pays (L0 held-out 4.272). Augmentations L0 == Sc1 (flips+swap, no
+  free rotations). Sc1 probes (running) now matter: does the probe bend with the loss (S1 0.5565 at C vs S9 0.5562 at C/4)? Sc1 probes via the pacer (lr16 ladder running). PI CALL:
   launch L/XL at lr8 (`./launch_p5e_tier_cells.sh P5E.Lc1.lr8 P5E.XLc1.lr8`, add to CHAINS first) knowing the
   expected L@C is 3.96 not 3.78, and/or prioritise the fresh-vs-repeated S test (1.25M NEW events, one pass, vs Sc12).
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,

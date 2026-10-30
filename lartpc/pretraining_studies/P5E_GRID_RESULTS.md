@@ -463,6 +463,32 @@ optimum most likely lies between lr2 and lr4. Held-out refit with the 11 cells (
 penalised rms 0.023, R* = 8.6 epochs (36 -> 9.5 effective), revised held-out S/M/L/XL@C 4.47 / 4.40 / 4.31 / 4.24 (the
 10-cell law said 4.20 / 4.12 / 4.04 / 3.98). Both axes agree: ~0.07-0.09 per width step survives, the 4th data tier is
 worth ~0.1, not ~0.3.
+
+**RETRACTION of the repeated-data reading (2026-10-30, same day; PI question on the dotted curve).** The old Isambard
+unique-data scan at FIXED images seen (13.8M = 36 ep x 416k = 144 x 104k = 576 x 26k = 2304 x 6.5k; S width, lr 2e-4,
+Isambard-era inputs, identical augmentations) already has held-out losses (pretext_loss_asis_seed0.json):
+
+| cell | unique events | epochs | held-out val | train-subset | gap | train-log final |
+|---|---|---|---|---|---|---|
+| S1 | 415,680 | 36 | 4.490 | 4.473 | +0.017 | 4.104 |
+| S2 | 103,920 | 144 | **4.465** | 4.448 | +0.017 | 4.104 |
+| S3 | 25,980 | 576 | 4.481 | 4.460 | +0.021 | 4.082 |
+| S4 | 6,495 | 2304 | 4.602 | 4.580 | +0.022 | 4.104 |
+| M1 / M2 | 415,680 / 103,920 | 36 / 144 | 4.442 / 4.456 | | +0.018 / +0.017 | 4.008 / 4.020 |
+
+Held-out loss is FLAT in the unique count from 26k to 416k events (16x fewer events, 576 epochs: +0.00 to -0.03) and
+only moves at 6.5k (+0.11); the generalisation gap stays 0.02 even at 2304 passes. The train-log curves at matched
+schedule fractions coincide within 0.03 for all four. So the bend between C/4 and C is NOT a shortage of unique
+events: a Muennighoff D_eff with R* ~6 would put S3 ~0.3 above S1. The bend is in images seen (steps) at fixed width
+whatever the event count -- an optimisation / schedule / objective-floor effect (random sphere crops, prob_random=1,
+make each pass a different 20k-point crop of each event, so "unique images" is crops, not events). The repeat-
+penalised fit (R*) in `compute_surface_2026-10-30.*` is therefore only a curve through the point, with the wrong
+mechanism attached; keep its numbers (S/M/L/XL@C) as an empirical bend, not as a data-repetition law. Consequences
+flip: more UNIQUE EVENTS at this compute will not lower the S loss (S2/S3 = S1); what might are the objective floor
+(teacher-temperature entropy), the schedule (one-cycle anneal vs WSD / branch anneals), the rate (optimum falls ~D^-0.5),
+and width (L0 held-out 4.272 at lr2 / old inputs, 0.22 below S1 at the same budget). Augmentations: the L0 and Sc1
+configs are IDENTICAL (RandomFlipAxis y/z with the (0,1) charge-column swap, jitter, multiplicative jitter; no free
+rotations; prob_random=1.0 crops) -- L0 is directly comparable, and it sits on the bent curve, not the old law.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
