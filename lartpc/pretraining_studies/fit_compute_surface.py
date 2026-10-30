@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""First 3-tier (C/36, C/12, C/4) x width (XS/S/M/L) surface fit, 2026-10-27.
+"""Compute-tier x width surface fit: C/36, C/12, C/4 (2026-10-27) + the full-C S point (Sc1.lr8, 2026-10-30).
+
+C = 36 epochs of the same 415,680-event list = 14,964,480 images seen (the 2026-10-27 json used 11,223,360 = 27
+epochs for the "@C" predictions by mistake; fixed 2026-10-30). The full-C S point lands 0.19 ABOVE the 10-cell
+separable law (train-log 4.106 vs 3.913): the data axis saturates once the same events are repeated. repeat() fits
+the data-constrained form of Muennighoff et al. 2023, D_eff = U + U R* (1 - exp(-R/R*)) with R = epochs - 1,
+U = 415,680 unique events, in place of D.
 
 Fits L(N, D) = E + A / N^alpha + B / D^beta (Chinchilla form) to one point per
 cell: the end of each cell's own annealed run at its tier-tuned learning rate.
@@ -19,17 +25,21 @@ import numpy as np
 from scipy.optimize import least_squares
 
 N = {"XS": 2.43e6, "S": 9.68e6, "M": 22.7e6, "L": 90.8e6}        # encoder params
-D = {"c36": 415_680, "c12": 1_247_040, "c4": 3_741_120}          # images seen
+D = {"c36": 415_680, "c12": 1_247_040, "c4": 3_741_120, "c1": 14_964_480}   # images seen (1 / 3 / 9 / 36 epochs)
+U = 415_680                                                        # unique events in the list
+FIT_TIERS = {"c36", "c12", "c4"}   # the 10-cell fit of 2026-10-27; c1 cells are added as an out-of-sample test
 CELL = {("S","c36"):"Sc36.lr32", ("M","c36"):"Mc36.lr32", ("L","c36"):"Lc36.lr32",
         ("S","c12"):"Sc12.lr32", ("M","c12"):"Mc12.lr32", ("L","c12"):"Lc12.lr32",
-        ("XS","c4"):"XS1", ("S","c4"):"S9", ("M","c4"):"M4", ("L","c4"):"L7"}
+        ("XS","c4"):"XS1", ("S","c4"):"S9", ("M","c4"):"M4", ("L","c4"):"L7",
+        ("S","c1"):"Sc1.lr8"}
 AXES = {
  "heldout":  {("S","c36"):5.312, ("M","c36"):5.256, ("L","c36"):5.191,
               ("S","c12"):4.955, ("M","c12"):4.874, ("L","c12"):4.783,
               ("XS","c4"):4.779, ("S","c4"):4.615, ("M","c4"):4.527, ("L","c4"):4.418},
  "trainlog": {("S","c36"):4.9858, ("M","c36"):4.9120, ("L","c36"):4.8402,
               ("S","c12"):4.4872, ("M","c12"):4.4472, ("L","c12"):4.3760,
-              ("XS","c4"):4.339, ("S","c4"):4.1832, ("M","c4"):4.1118, ("L","c4"):4.0435},
+              ("XS","c4"):4.339, ("S","c4"):4.1832, ("M","c4"):4.1118, ("L","c4"):4.0435,
+              ("S","c1"):4.1057},   # last-ninth (last 4 epochs); epoch-36 mean 4.0976
  "probe":    {("S","c36"):0.4239, ("M","c36"):0.4368, ("L","c36"):0.4598,
               ("S","c12"):0.4823, ("M","c12"):0.4996, ("L","c12"):0.5244,
               ("XS","c4"):0.5208, ("S","c4"):0.5562, ("M","c4"):0.5678, ("L","c4"):0.5915},
@@ -37,7 +47,7 @@ AXES = {
 NOISE = {"heldout": 0.01, "trainlog": 0.01, "probe": 0.004}  # per-point noise used for the Monte Carlo
 
 def arrays(axis, keys=None):
-    keys = keys or list(AXES[axis])
+    keys = keys or [k for k in AXES[axis] if k[1] in FIT_TIERS]
     n = np.array([N[w] for w, t in keys]); d = np.array([D[t] for w, t in keys])
     y = np.array([AXES[axis][k] for k in keys]); return keys, n, d, y
 
@@ -84,9 +94,15 @@ def report(axis, sign=+1):
     # predictions
     pred = {}
     for w, nn in list(N.items()) + [("LL", 155e6), ("XL", 363e6)]:
-        for t, dd in list(D.items()) + [("C", 11_223_360)]:
+        for t, dd in D.items():
             pred[f"{w}@{t}"] = float(model(p, nn, dd, sign))
+    pred["note"] = "c1 = full C = 36 epochs = 14,964,480 images (the 2026-10-27 json used 27 epochs here)"
     out["pred"] = pred
+    # out-of-sample: cells outside FIT_TIERS
+    oos = {CELL[k]: {"measured": AXES[axis][k], "pred_10cell": float(model(p, N[k[0]], D[k[1]], sign))}
+           for k in AXES[axis] if k[1] not in FIT_TIERS}
+    for v in oos.values(): v["resid"] = v["measured"] - v["pred_10cell"]
+    out["out_of_sample"] = oos
     # compute-optimal allocation: at fixed C = N*D, N* ∝ C^(beta/(alpha+beta))
     out["N_opt_exponent_in_C"] = b / (a + b)
     return out
@@ -105,13 +121,42 @@ def kaplan(n, d, y, sign=+1):
     return {"E": E, "Nc": float(np.exp(lNc)), "alpha_N": aN, "Dc": float(np.exp(lDc)), "alpha_D": aD,
             "rms_resid": float(np.sqrt(np.mean(best.fun ** 2))), "max_abs_resid": float(np.abs(best.fun).max()),
             "pred": {f"{w}@{t}": float(f(best.x) if False else E + sign * ((np.exp(lNc) / nn) ** (aN / aD) + np.exp(lDc) / dd) ** aD)
-                     for w, nn in list(N.items()) + [("XL", 363e6)] for t, dd in list(D.items()) + [("C", 11_223_360)]}}
+                     for w, nn in list(N.items()) + [("XL", 363e6)] for t, dd in D.items()}}
+
+def deff(d, Rs):
+    R = d / U - 1.0
+    return U + U * Rs * (1.0 - np.exp(-R / Rs))
+
+def repeat(axis, sign=+1):
+    """All cells incl. c1. Separable law vs the same law in D_eff(R*) (repeated-data penalty, one extra parameter)."""
+    keys, n, d, y = arrays(axis, list(AXES[axis]))
+    psep, rsep = fit(n, d, y, sign)
+    def f(p, n_, d_):
+        E, lA, a, lB, b, lRs = p
+        return E + sign * (np.exp(lA) * n_ ** (-a) + np.exp(lB) * deff(d_, np.exp(lRs)) ** (-b))
+    best = None
+    for a0, b0, lRs0 in itertools.product([0.2, 0.4, 0.7], [0.2, 0.4, 0.7], [np.log(2), np.log(6), np.log(20)]):
+        try:
+            r = least_squares(lambda p: f(p, n, d) - y, [y.min() if sign > 0 else y.max(), 4, a0, 5, b0, lRs0],
+                              bounds=([0, -20, 0.01, -20, 0.05, np.log(0.5)], [10, 30, 3, 40, 3, np.log(200)]), max_nfev=40000)
+        except Exception: continue
+        if best is None or r.cost < best.cost: best = r
+    E, lA, a, lB, b, lRs = best.x; Rs = float(np.exp(lRs))
+    pred = {f"{w}@{t}": float(f(best.x, nn, dd)) for w, nn in list(N.items()) + [("XL", 363e6)] for t, dd in D.items()}
+    return {"n_cells": len(keys),
+            "separable_all": {"E": psep[0], "alpha": psep[2], "beta": psep[4], "rms_resid": float(np.sqrt(np.mean(rsep ** 2))),
+                              "pred": {f"{w}@{t}": float(model(psep, nn, dd, sign)) for w, nn in list(N.items()) + [("XL", 363e6)] for t, dd in D.items()}},
+            "repeat_penalised": {"E": E, "A": float(np.exp(lA)), "alpha": a, "B": float(np.exp(lB)), "beta": b, "R_star_epochs": Rs,
+                                 "rms_resid": float(np.sqrt(np.mean(best.fun ** 2))),
+                                 "residuals": {CELL[k]: float(r) for k, r in zip(keys, best.fun)},
+                                 "D_eff_at_C_epochs": float(deff(D["c1"], Rs) / U), "pred": pred}}
 
 def additivity(axis):
     """Interaction test: do the width gaps depend on the tier?"""
     g = {}
     for t in D:
         s, m, l = (AXES[axis].get((w, t)) for w in ("S", "M", "L"))
+        if None in (s, m, l): continue
         g[t] = {"S-M": round(s - m, 4), "M-L": round(m - l, 4)}
     return g
 
@@ -123,15 +168,15 @@ if __name__ == "__main__":
     R["probe"] = report("probe", -1); R["probe"]["width_gaps_by_tier"] = additivity("probe")
     for axis in ("heldout", "trainlog"):
         keys, n, d, y = arrays(axis); R[axis]["kaplan"] = kaplan(n, d, y)
-        k = R[axis]["kaplan"]; print(f"[{axis} Kaplan+E] E {k['E']:.3f} aN {k['alpha_N']:.3f} aD {k['alpha_D']:.3f} Nc {k['Nc']:.3g} Dc {k['Dc']:.3g} rms {k['rms_resid']:.4f} max {k['max_abs_resid']:.4f} pred L@C {k['pred']['L@C']:.3f} XL@C {k['pred']['XL@C']:.3f}")
+        k = R[axis]["kaplan"]; print(f"[{axis} Kaplan+E] E {k['E']:.3f} aN {k['alpha_N']:.3f} aD {k['alpha_D']:.3f} Nc {k['Nc']:.3g} Dc {k['Dc']:.3g} rms {k['rms_resid']:.4f} max {k['max_abs_resid']:.4f} pred L@C {k['pred']['L@c1']:.3f} XL@C {k['pred']['XL@c1']:.3f}")
     # probe linear-in-logs fallback: P = c + u log10 N + v log10 D
     keys, n, d, y = arrays("probe")
     X = np.c_[np.ones(len(y)), np.log10(n), np.log10(d)]
     c, *_ = np.linalg.lstsq(X, y, rcond=None); r = y - X @ c
     R["probe"]["linear_in_logs"] = {"c": float(c[0]), "per_decade_N": float(c[1]), "per_decade_D": float(c[2]),
                                     "rms_resid": float(np.sqrt(np.mean(r ** 2))),
-                                    "pred_L@C": float(c[0] + c[1] * np.log10(N["L"]) + c[2] * np.log10(11_223_360)),
-                                    "pred_XL@C": float(c[0] + c[1] * np.log10(363e6) + c[2] * np.log10(11_223_360))}
+                                    "pred_L@C": float(c[0] + c[1] * np.log10(N["L"]) + c[2] * np.log10(D["c1"])),
+                                    "pred_XL@C": float(c[0] + c[1] * np.log10(363e6) + c[2] * np.log10(D["c1"]))}
     json.dump(R, open(out + ".json", "w"), indent=1)
     for axis in ("heldout", "trainlog", "probe"):
         p = R[axis]["params"]; print(f"[{axis}] E {p['E']:.3f}  A {p['A']:.3g} alpha {p['alpha']:.3f} [{R[axis]['mc_68pct']['alpha'][0]:.2f},{R[axis]['mc_68pct']['alpha'][1]:.2f}]"
@@ -139,9 +184,17 @@ if __name__ == "__main__":
               f"  rms {R[axis]['rms_resid']:.4f} max {R[axis]['max_abs_resid']:.4f}  N*~C^{R[axis]['N_opt_exponent_in_C']:.2f}")
         print("   resid:", {k: round(v, 4) for k, v in R[axis]["residuals"].items()})
         print("   gaps by tier:", R[axis]["width_gaps_by_tier"])
-        print("   pred L@C %.3f  XL@C %.3f  XL@c4 %.3f" % (R[axis]["pred"]["L@C"], R[axis]["pred"]["XL@C"], R[axis]["pred"]["XL@c4"]))
+        print("   pred L@C %.3f  XL@C %.3f  XL@c4 %.3f" % (R[axis]["pred"]["L@c1"], R[axis]["pred"]["XL@c1"], R[axis]["pred"]["XL@c4"]))
         print("   LOO alpha range %.2f..%.2f beta %.2f..%.2f" % tuple(f(v[k] for v in R[axis]["leave_one_out"].values()) for k in ("alpha", "beta") for f in (min, max)))
     print("[probe linear-in-logs]", R["probe"]["linear_in_logs"])
+    for axis in ("heldout", "trainlog"):
+        if not any(k[1] not in FIT_TIERS for k in AXES[axis]): continue
+        print(f"[{axis} out-of-sample]", {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in R[axis]["out_of_sample"].items()})
+        R[axis]["all_cells"] = repeat(axis, +1); rp = R[axis]["all_cells"]["repeat_penalised"]; sa = R[axis]["all_cells"]["separable_all"]
+        print(f"[{axis} all {R[axis]['all_cells']['n_cells']} cells] separable rms {sa['rms_resid']:.4f} (alpha {sa['alpha']:.2f} beta {sa['beta']:.2f}) | "
+              f"repeat-penalised rms {rp['rms_resid']:.4f}: E {rp['E']:.3f} alpha {rp['alpha']:.2f} beta {rp['beta']:.2f} R* {rp['R_star_epochs']:.1f} ep, "
+              f"36 ep -> {rp['D_eff_at_C_epochs']:.1f} effective; pred S/M/L/XL@C {rp['pred']['S@c1']:.3f}/{rp['pred']['M@c1']:.3f}/{rp['pred']['L@c1']:.3f}/{rp['pred']['XL@c1']:.3f}")
+    json.dump(R, open(out + ".json", "w"), indent=1)
 
     # ---- figure: loss vs D per width, with fit curves (dataviz: fixed categorical order, thin lines, direct labels)
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
@@ -150,13 +203,17 @@ if __name__ == "__main__":
     for a_, axis, ttl in zip(ax, ("heldout", "trainlog", "probe"), ("held-out eval loss", "train-log tail loss", "linear-probe mIoU (final snapshot)")):
         sign = -1 if axis == "probe" else +1
         p = R[axis]["params"]; pv = [p["E"], np.log(p["A"]), p["alpha"], np.log(p["B"]), p["beta"]]
-        dd = np.logspace(np.log10(3e5), np.log10(1.3e7), 100)
+        dd = np.logspace(np.log10(3e5), np.log10(1.8e7), 100)
         for w in ("XS", "S", "M", "L"):
-            ks = [k for k in AXES[axis] if k[0] == w]
+            ks = [k for k in AXES[axis] if k[0] == w and k[1] in FIT_TIERS]; ko = [k for k in AXES[axis] if k[0] == w and k[1] not in FIT_TIERS]
             a_.plot(dd, model(pv, N[w], dd, sign), color=COL[w], lw=1.5, alpha=0.8)
             a_.plot([D[k[1]] for k in ks], [AXES[axis][k] for k in ks], "o", color=COL[w], ms=6, label=f"{w} ({N[w]/1e6:.3g}M)")
-            a_.annotate(w, (1.3e7, model(pv, N[w], 1.3e7, sign)), color=COL[w], fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
-        a_.axvline(11_223_360, color="#c3c2b7", lw=0.8, ls="--"); a_.text(11_223_360, a_.get_ylim()[1], " C", color="#52514e", fontsize=8, va="top")
+            if ko: a_.plot([D[k[1]] for k in ko], [AXES[axis][k] for k in ko], "o", mfc="white", mec=COL[w], mew=1.5, ms=7)
+            if "all_cells" in R[axis] and w == "S":
+                rp = R[axis]["all_cells"]["repeat_penalised"]
+                a_.plot(dd, rp["E"] + sign * (rp["A"] * N[w] ** -rp["alpha"] + rp["B"] * deff(dd, rp["R_star_epochs"]) ** -rp["beta"]), color=COL[w], lw=1.2, ls=":", alpha=0.9)
+            a_.annotate(w, (1.8e7, model(pv, N[w], 1.8e7, sign)), color=COL[w], fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
+        a_.axvline(D["c1"], color="#c3c2b7", lw=0.8, ls="--"); a_.text(D["c1"], a_.get_ylim()[1], " C", color="#52514e", fontsize=8, va="top")
         a_.set_xscale("log"); a_.set_xlabel("images seen D"); a_.set_title(ttl, fontsize=10, loc="left")
         a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s.set_color("#c3c2b7") for s in a_.spines.values()]
         lab = (f"E {p['E']:.3f}  α {p['alpha']:.2f}  β {p['beta']:.2f}  rms {R[axis]['rms_resid']:.3f}" if axis != "probe" else
@@ -164,7 +221,7 @@ if __name__ == "__main__":
         a_.text(0.02, 0.04 if axis != "probe" else 0.96, lab,
                 transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
     ax[0].legend(fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
-    fig.suptitle("P5E compute surface: E + A/N^α + B/D^β over C/36, C/12, C/4 (2026-10-27; tier-tuned muP cells, L = head_dim-8 family)", fontsize=11, x=0.01, ha="left")
+    fig.suptitle("P5E compute surface: E + A/N^α + B/D^β fitted on C/36, C/12, C/4 (filled); open = full-C cells, out of sample; dotted = S law with the repeated-data penalty D_eff(R*)", fontsize=11, x=0.01, ha="left")
     fig.tight_layout(); fig.savefig(out + ".png", dpi=130); print("wrote", out + ".png/.json")
 
     # ---- second view: x = model width, one curve per data tier (plus the law at full C, dashed)
@@ -176,12 +233,14 @@ if __name__ == "__main__":
         p = R[axis]["params"]; pv = [p["E"], np.log(p["A"]), p["alpha"], np.log(p["B"]), p["beta"]]
         lin = R["probe"]["linear_in_logs"]
         curve = (lambda n_, d_: lin["c"] + lin["per_decade_N"] * np.log10(n_) + lin["per_decade_D"] * np.log10(d_)) if axis == "probe" else (lambda n_, d_: model(pv, n_, d_, sign))
+        kc1 = [k for k in AXES[axis] if k[1] == "c1"]
+        if kc1: a_.plot([N[k[0]] for k in kc1], [AXES[axis][k] for k in kc1], "o", mfc="white", mec="#dc2626", mew=1.5, ms=7, label="C (measured)")
         for t, name, col in TIERS:
             ks = [k for k in AXES[axis] if k[1] == t]
             a_.plot(nn, curve(nn, D[t]), color=col, lw=1.5, alpha=0.8)
             a_.plot([N[k[0]] for k in ks], [AXES[axis][k] for k in ks], "o", color=col, ms=6, label=name)
             a_.annotate(name, (5e8, curve(5e8, D[t])), color=col, fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
-        a_.plot(nn, curve(nn, 11_223_360), color="#dc2626", lw=1.0, ls="--", alpha=0.7); a_.annotate("C (law)", (5e8, curve(5e8, 11_223_360)), color="#dc2626", fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
+        a_.plot(nn, curve(nn, D["c1"]), color="#dc2626", lw=1.0, ls="--", alpha=0.7); a_.annotate("C (law)", (5e8, curve(5e8, D["c1"])), color="#dc2626", fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
         a_.set_xscale("log"); a_.set_xticks([N["XS"], N["S"], N["M"], N["L"], 363e6]); a_.set_xticklabels(["XS\n2.4M", "S\n9.7M", "M\n23M", "L\n91M", "XL\n363M"], fontsize=8); a_.minorticks_off()
         a_.set_xlabel("encoder parameters N"); a_.set_title(ttl, fontsize=10, loc="left")
         a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s_.set_color("#c3c2b7") for s_ in a_.spines.values()]

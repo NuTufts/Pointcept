@@ -457,6 +457,15 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (last 4 epochs = 34,640 iters) + epoch-36 means, pretext_val_loss.py on the finals, parabola in log-lr -> add
   P5E.Lc1.<tag> + P5E.XLc1.<tag> to CHAINS and launch them (L ~98 h, XL ~191 h). Delete sonata/p5e/_smoke_XLc1
   (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  Sc1 SWEEP DONE 2026-10-30 08:27 (report "Full-C S sweep RESULT"): last-ninth lr4/lr8/lr16 = 4.1100 / **4.1057** /
+  4.1907 (epoch-36 4.1059 / 4.0976 / 4.1784); bracket interior at lr8, parabola 0.6e-3 -> **full-C rate = lr8
+  (0.8e-3)**; S optimum falls ~D^-0.5 across tiers (C/36 4e-3 -> C 0.6-0.8e-3). OUT-OF-SAMPLE MISS: the 10-cell law
+  predicted S@C 3.913 (correct D; the 10-27 json's "@C" used 27 epochs = 11.2M by mistake, fixed), measured 4.106
+  (+0.19): the data axis saturates (same 416k events repeated 36x); repeat-penalised refit R* = 5.7 epochs, revised
+  L@C 3.96 / XL@C 3.91 (fit_compute_surface.py, compute_surface_2026-10-30.*). Held-out for the three finals = job
+  6663001 (cmds_pretext_loss_8.txt, pending 10-30 09:30); Sc1 probes via the pacer (lr16 ladder running). PI CALL:
+  launch L/XL at lr8 (`./launch_p5e_tier_cells.sh P5E.Lc1.lr8 P5E.XLc1.lr8`, add to CHAINS first) knowing the
+  expected L@C is 3.96 not 3.78, and/or prioritise the fresh-vs-repeated S test (1.25M NEW events, one pass, vs Sc12).
   tiers), train-log last-ninth as the secondary check. Disk now 5.8 TB free (repack); probes via the pacer. NEXT: Sc12 sweep (4 cells,
   ~5 h each) -- `launch_p5e_tier_cells.sh Sc12`, add to CHAINS. DISK: 144 GB free (100%) after the C/36
   cells; each tier cell dir holds 6 snapshots + epoch/last checkpoints -- clean before C/12 L cells. Disk 168 GB free (99%): each L cell writes ~6 snapshots of

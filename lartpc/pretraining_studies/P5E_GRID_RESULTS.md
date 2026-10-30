@@ -409,6 +409,41 @@ brackets DOWNWARD: lr4 / lr8 / lr16 (0.4 / 0.8 / 1.6e-3).
     12-GPU cap, probes wait). Disk 5.9 TB free. When the sweep is in (~2026-10-30): last-ninth + held-out losses,
     parabola in log-lr, then add the L and XL cells at the optimum to CHAINS and
     `./launch_p5e_tier_cells.sh P5E.Lc1.<tag> P5E.XLc1.<tag>`.
+
+### Full-C S sweep RESULT (2026-10-30 08:27; 36 epochs = 311,760 iters = 14,964,480 images; 3 x 24 h links each, ~64 h per cell)
+
+| cell | lr | epoch-36 mean | last-third (12 ep) | last-ninth (4 ep) | tail-500 | whole-run | held-out val / train-subset |
+|---|---|---|---|---|---|---|---|
+| Sc1.lr4 | 0.4e-3 | 4.1059 | 4.1375 | 4.1100 | 4.1029 | 4.3094 | job 6663001 pending |
+| Sc1.lr8 | 0.8e-3 | **4.0976** | **4.1368** | **4.1057** | **4.1019** | **4.2755** | pending |
+| Sc1.lr16 | 1.6e-3 | 4.1784 | 4.2470 | 4.1907 | 4.1799 | 4.3418 | pending |
+
+Bracket interior at lr8 on every train-log axis: lr4 is +0.004 (last-ninth; +0.008 epoch-36, +0.001 last-third)
+and lr16 +0.085 (+0.081 / +0.110) above lr8. Parabola in log2(lr): 0.59e-3 last-ninth, 0.60e-3 epoch-36, 0.57e-3
+last-third, 0.72e-3 whole-run -- the optimum sits between lr4 and lr8, nearer lr8; the grid point is **lr8**.
+Last four epoch means (lr8) 4.1164 / 4.1077 / 4.1011 / 4.0976, still falling slowly through the anneal.
+Tier optima for S are now C/36 3.2-4.0e-3, C/12 3.8e-3 (held-out), C/4 1.6e-3, C 0.6-0.8e-3: the optimum falls
+roughly as D^-0.5 over the 36x range (the 2026-10-29 extrapolation from the three lower tiers predicted ~1.0e-3;
+the last step was steeper). S1 (S width at C, the untuned 2e-4, Isambard-era inputs that read ~0.06 lower) ended at
+4.104 ~ Sc1.lr8: on the asis inputs the tuned rate is worth ~0.07 at C.
+
+**The data axis saturates at C (first out-of-sample test of the surface fit).** The 10-cell separable law (train-log)
+predicts S@C = 3.913 at the correct D = 14,964,480 (the 2026-10-27 json quoted 3.958 / L@C 3.83 / XL@C 3.79 because its
+"@C" used 11,223,360 = 27 epochs by mistake; corrected 2026-10-30, the old law at 36 epochs gives S/M/L/XL 3.913 /
+3.849 / 3.781 / 3.740); measured 4.106, i.e. **+0.19**. S column train-log: 4.986 -> 4.487 -> 4.183 -> 4.106, steps
+-0.50 / -0.30 / -0.08 per x3 / x3 / x4 images. Every tier repeats the SAME 415,680 events (1 / 3 / 9 / 36 epochs), so
+D in the fit is repeated data; the 4th tier returns a fifth of what fresh-data scaling would. Refit with all 11 cells
+(`fit_compute_surface.py`, `exp/probes/analysis/compute_surface_2026-10-30.{png,json}`): the separable law breaks
+(rms 0.028, alpha 0.20 / beta 0.60); the data-constrained form of Muennighoff et al. 2023, D_eff = U + U R* (1 -
+exp(-R/R*)), R = epochs - 1, fits at rms 0.011 with **R* = 5.7 epochs** (36 epochs ~ 6.6 effective epochs ~ 2.7M
+fresh images) -- caveat: E lands on its 0 bound, so the width extrapolation leans on the three widths per tier.
+Revised predictions at C: S 4.09 (meas. 4.11), M 4.03, L 3.96, XL 3.91 -- the width gaps (0.07 S-M, 0.07 M-L, tier-
+independent) survive; the data gain does not. Open S circle in the figures = this out-of-sample point; dotted = the
+S law with the repeat penalty. Consequences: (i) L/XL at C still measure width scaling at C and whether R* depends on
+N (do bigger models extract more from repeats?), but the expected L@C is 3.96, not 3.78; (ii) more UNIQUE events, not
+more epochs, is what the next compute buys (the 2026-10-29 fresh-vs-repeated test -- one S cell, one pass over 1.25M
+new events vs Sc12 -- becomes the key measurement for the proposal); (iii) held-out and probe axes to be checked the
+same way (job 6663001; Sc1.lr16 probe at 3072k 0.5610 vs S9 final 0.5562, later snapshots still running).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
