@@ -224,7 +224,7 @@ if __name__ == "__main__":
         a_.text(0.02, 0.04 if axis != "probe" else 0.96, lab,
                 transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
     ax[0].legend(fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
-    fig.suptitle("P5E compute surface: E + A/N^α + B/D^β fitted on C/36, C/12, C/4 (filled); open = full-C cells, out of sample; dotted = S law with the repeated-data penalty D_eff(R*)", fontsize=11, x=0.01, ha="left")
+    fig.suptitle("P5E compute surface: E + A/N^α + B/D^β fitted on C/36, C/12, C/4 (filled); open = full-C cells, out of sample; dotted = S law with the repeated-data penalty D_eff(R*), R* FITTED to the open point (not a prediction)", fontsize=11, x=0.01, ha="left")
     fig.tight_layout(); fig.savefig(out + ".png", dpi=130); print("wrote", out + ".png/.json")
 
     # ---- second view: x = model width, one curve per data tier (plus the law at full C, dashed)

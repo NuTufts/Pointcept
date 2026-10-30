@@ -439,7 +439,11 @@ exp(-R/R*)), R = epochs - 1, fits at rms 0.011 with **R* = 5.7 epochs** (36 epoc
 fresh images) -- caveat: E lands on its 0 bound, so the width extrapolation leans on the three widths per tier.
 Revised predictions at C: S 4.09 (meas. 4.11), M 4.03, L 3.96, XL 3.91 -- the width gaps (0.07 S-M, 0.07 M-L, tier-
 independent) survive; the data gain does not. Open S circle in the figures = this out-of-sample point; dotted = the
-S law with the repeat penalty. Consequences: (i) L/XL at C still measure width scaling at C and whether R* depends on
+S law with the repeat penalty -- R* is FITTED to that point (the lower tiers barely constrain it), so the dotted curve
+describes the bend, it does not predict it; the only prediction tested is the solid 10-cell law. With the language-
+model value R* = 15 (Muennighoff 2023) and no fitting, S@C would be ~4.00, still 0.1 above the measurement -- the
+penalty here is stronger than in LLMs. R* from one cell also assumes the same penalty for M/L/XL (what an L cell at C
+would test); a fresh-data S cell (one pass over new events) should land on the solid line if repetition is the cause. Consequences: (i) L/XL at C still measure width scaling at C and whether R* depends on
 N (do bigger models extract more from repeats?), but the expected L@C is 3.96, not 3.78; (ii) more UNIQUE events, not
 more epochs, is what the next compute buys (the 2026-10-29 fresh-vs-repeated test -- one S cell, one pass over 1.25M
 new events vs Sc12 -- becomes the key measurement for the proposal); (iii) held-out and probe axes to be checked the
