@@ -457,6 +457,12 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (last 4 epochs = 34,640 iters) + epoch-36 means, pretext_val_loss.py on the finals, parabola in log-lr -> add
   P5E.Lc1.<tag> + P5E.XLc1.<tag> to CHAINS and launch them (L ~98 h, XL ~191 h). Delete sonata/p5e/_smoke_XLc1
   (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  LAUNCHED 2026-10-31 (PI): P5E.Lc1.lr8 (L at C, lr8, jobs 6698687-91, 5 links, ~4.5 d), P5E.Sc12.lr32z (Zipf-Sinkhorn
+  prior) and P5E.Sc12.lr32ng (ghost-free inputs) -- 3 cells = the cap, first in pacer CHAINS; probes of the C/12
+  cells run when they end (~5 h). DOS flags implemented (commit f29406f; report "DOS-objective ablation"): defaults
+  byte-identical (CPU bit-identity + GPU run-noise checks). Ablation cells P5E.Sc12.lr32v / lr32sm / lr32dos:
+  smokes queued (jobs 6698658-60); launch held behind the three cells once the smokes pass (add to CHAINS). Compare
+  on probe / LDA / occupancy, not the loss. Smoke run dirs under sonata/p5e/_smoke_zipf (deletable). No Sc1.lr2.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

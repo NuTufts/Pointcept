@@ -599,6 +599,31 @@ delta 0.02, led 0.01, michel 0.005 (include_ghosts=True; the probe val set has n
 6. r(probe, effective rank) along the ladders is +0.79 (rise phase); at the end of each run rank and probe move in opposite
    directions. The L-puzzle anti-correlation (r -0.89 across L cells at fixed images) is a different regime (cells differ
    by rate/geometry at one snapshot).
+
+### DOS-objective ablation at C/12 and the full-C L cell: LAUNCHED 2026-10-31 (PI plan)
+PI decisions 2026-10-31: L at C at the S optimum (`P5E.Lc1.lr8`, jobs 6698687-91, 5 x 24 h links, ~95 h of
+compute at 1.1 s/iter -> ~4.5 d with link overheads); no Sc1.lr2 for now (two of three axes bracket lr8; the
+held-out optimum below lr4 only matters if the held-out loss becomes the C-tier fit axis); the three free slots
+go to L@C + two one-change S cells at the C/12 optimum (lr32, 5 h each on 4xH200): `P5E.Sc12.lr32z` (Zipf-Sinkhorn
+marginal, alpha 1.3) and `P5E.Sc12.lr32ng` (ghost-free inputs: true_points_only=True, include_ghosts=False).
+IMPLEMENTATION (commit f29406f, `pointcept/models/sonata/sonata_v1m1_base.py`, config flags, defaults = Sonata):
+  sinkhorn_prior='zipf' (prototype k gets pi_k ~ 1/(k+1)^1.3, fixed by index; non-persistent buffer so checkpoint
+  keys are unchanged); student_input='visible' (masked points leave the student input instead of becoming mask
+  tokens with jittered coordinates; each view keeps >= 1 point); target_mode='softmap' (DOS Alg. 1: per prototype a
+  softmax over the points of each cloud at teacher_temp, Zipf-Sinkhorn rows/columns within the cloud, per-prototype
+  cross-entropy over points averaged over K and clouds; student = log-softmax over points at student_temp;
+  softmap_num_iter=3 as in Sonata's Sinkhorn). The assignment path keeps its exact ops under the default flags.
+  CHECKS: Sinkhorn with prior=None bit-identical to the original formula on 20 random CPU inputs; the 3-batch
+  held-out loss of Sc1.lr8 under the new code differs from the pre-change reference by <5e-4 on every term, the
+  same spread as two runs of identical code (GPU run noise); Zipf smoke (`sonata/p5e/_smoke_zipf/train_zipf`,
+  1,249 iters in 16 min, loss finite) and its 1000-iter snapshot's occupancy = 48 of 4096 prototypes claimed
+  (H/lnP 0.30, slope -3.1 vs 4096 / 0.99 / -0.4 for the uniform cells) -> the prior is in effect.
+  Note: with 3 Sinkhorn iterations the Zipf marginal is approached, not reached (head prototype 0.16 vs 0.27).
+ABLATION CELLS (configs generated, smoke-tested, launched held behind the three above when the smokes pass):
+  `P5E.Sc12.lr32v` (visible input only), `P5E.Sc12.lr32sm` (softmap loss only, uniform prior, masked tokens),
+  `P5E.Sc12.lr32dos` (visible + softmap + Zipf; local-crop term kept). COMPARISON AXES: probe / LDA mIoU
+  (feature_stats.py) / per-class occupancy; the pretext loss is NOT comparable across objectives or input mixes.
+  The uniform-prior A/B at matched images is Sc12.lr32 (probe 0.4823, LDA 0.4326, held-out 4.955).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
