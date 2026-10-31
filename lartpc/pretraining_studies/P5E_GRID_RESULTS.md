@@ -503,6 +503,39 @@ roll_mask 4.795 -> 4.83-4.85) while the unmasked view-consistency term keeps fal
 flat (4.390 -> 4.394); L's keeps improving (4.230 -> 4.179 even at the untuned lr2). I.e. at C the S student trades
 masked-point prediction for view consistency -- a capacity signature on the harder term, which predicts that Lc1/XLc1
 bend LESS than S did (the width gap at C should widen on the mask term). Zero-cost analysis; recorded 2026-10-30.
+
+### Full-C S PROBES DONE (2026-10-31; 16-snapshot ladders x 3 rates, head last, final eval; cells json + `compute_surface_2026-10-31.*`)
+
+| rate | final probe (14.96M) | 9.22M | 3.07M (mid-run) | parabola |
+|---|---|---|---|---|
+| lr4 (0.4e-3) | 0.5880 | 0.5873 | 0.5347 | |
+| lr8 (0.8e-3) | **0.6061** | 0.6016 | 0.5536 | vertex 0.86e-3, peak 0.6063 |
+| lr16 (1.6e-3) | 0.5942 | 0.5837 | 0.5610 | |
+
+1. The probe axis BRACKETS lr8 at C (interior, parabola 0.86e-3), the same grid point as the train log; only the held-out
+   loss prefers lr4. Two of three axes -> **full-C rate = lr8**. Rate matters a lot on this axis at C: S1 (lr2, old inputs)
+   0.5565 -> lr4 0.5880 -> lr8 0.6061 (+0.05 from the rate alone; the input-version effect is 0.004).
+2. OUT OF SAMPLE: the 10-cell probe law (saturating form 0.6335, linear-in-logs 0.6326) over-predicts S@C by **0.027**
+   (measured 0.6061). The probe bends much less than the loss: of the C/4 -> C gain the law predicted, the probe realised
+   65% (+0.050 of +0.077) while the train-log loss realised 28% (-0.077 of -0.270) and the held-out loss 28% (-0.118 of
+   -0.416). S at C (0.606) is above L7 at C/4 (0.5915) and M4 (0.568): compute still buys representation quality after
+   the pretext loss has stalled -- the L-puzzle decoupling (probe follows feature rank, not loss) reappears along the
+   data axis.
+3. The probe plateaus from ~9.2M images in all three ladders (lr8 0.6016 -> 0.6061 over the last 40% of the run, incl.
+   the anneal; lr4 0.5873 -> 0.5880; S1 0.5519 -> 0.5565). The one-cycle anneal, which produces the train log's final
+   drop (4.139 -> 4.098 over the last 6 epochs), adds <0.005 on the probe. Matched images: Sc1.lr8 mid-run at 3.07M
+   (0.5536) = S9's annealed C/4 final (0.5562); lr16 mid-run 0.5610 > S9.
+4. Per-class IoU at the final snapshot (S9 C/4 -> Sc1.lr8 C): electron 0.676 -> 0.701, muon 0.899 -> 0.913, pion 0.286 ->
+   0.336, proton 0.701 -> 0.784, gamma 0.463 -> 0.499, michel **0.332 -> 0.510**, delta 0.554 -> 0.576, led 0.539 ->
+   0.530. The C gain sits on the rare classes (michel +0.18, proton +0.08, pion +0.05); led is flat/noise. L0 (C, lr2,
+   old inputs) for reference: michel 0.659, proton 0.859, mIoU 0.6672.
+5. L0 already sits ON the probe law: the 10-cell law gives L@C 0.672 (linear 0.674) and L0 measured 0.667 at an
+   untuned rate (lr2, 4x below the S optimum at C). If L bent like S (-0.027) at its optimum it would reach ~0.645 at
+   best at lr2 -- it reached 0.667 -> on the probe axis L bends less than S at C, consistent with the capacity reading
+   of the loss components above. Expected Lc1.lr8 probe: 0.67-0.68; XLc1: 0.69-0.70 (law 0.690/0.699).
+6. Probe-vs-loss at C, S width: three rates, three axes: lr4/lr8/lr16 train-log 4.110/4.106/4.191, held-out
+   4.497/4.523/4.584, probe 0.588/0.606/0.594. Within the sweep the held-out loss and the probe are ANTI-ordered between
+   lr4 and lr8 (lower loss, worse probe), so the held-out axis is not the probe's proxy at C either.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

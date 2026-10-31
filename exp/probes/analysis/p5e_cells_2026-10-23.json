@@ -4319,10 +4319,28 @@
   "final_loss_last_ninth": 4.11,
   "final_loss_ep36": 4.1059,
   "final_loss_last_third": 4.1375,
-  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes filled when the ladder finishes",
-  "probes": {},
+  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes = final-eval val mIoU per snapshot (16 snapshots, ladder done 2026-10-31)",
+  "probes": {
+   "24000": 0.2369,
+   "48000": 0.2649,
+   "96000": 0.2839,
+   "192000": 0.3007,
+   "384000": 0.3066,
+   "768000": 0.4019,
+   "1536000": 0.4754,
+   "3072000": 0.5347,
+   "4608000": 0.5593,
+   "6144000": 0.5747,
+   "7680000": 0.5839,
+   "9216000": 0.5873,
+   "10752000": 0.5884,
+   "12288000": 0.589,
+   "13824000": 0.5882,
+   "14964480": 0.588
+  },
   "heldout_val_loss": 4.4971,
-  "heldout_trainsubset_loss": 4.4919
+  "heldout_trainsubset_loss": 4.4919,
+  "probe_final_14964k": 0.588
  },
  "P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0": {
   "epochs": [
@@ -4369,10 +4387,28 @@
   "final_loss_last_ninth": 4.1057,
   "final_loss_ep36": 4.0976,
   "final_loss_last_third": 4.1368,
-  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes filled when the ladder finishes",
-  "probes": {},
+  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes = final-eval val mIoU per snapshot (16 snapshots, ladder done 2026-10-31)",
+  "probes": {
+   "24000": 0.2524,
+   "48000": 0.2765,
+   "96000": 0.2929,
+   "192000": 0.2995,
+   "384000": 0.3559,
+   "768000": 0.4294,
+   "1536000": 0.4988,
+   "3072000": 0.5536,
+   "4608000": 0.5774,
+   "6144000": 0.5908,
+   "7680000": 0.5991,
+   "9216000": 0.6016,
+   "10752000": 0.6049,
+   "12288000": 0.6062,
+   "13824000": 0.6062,
+   "14964480": 0.6061
+  },
   "heldout_val_loss": 4.5232,
-  "heldout_trainsubset_loss": 4.5207
+  "heldout_trainsubset_loss": 4.5207,
+  "probe_final_14964k": 0.6061
  },
  "P5E.Sc1.lr16-mc_lm_416k_c1_lr16-s0": {
   "epochs": [
@@ -4419,9 +4455,27 @@
   "final_loss_last_ninth": 4.1907,
   "final_loss_ep36": 4.1784,
   "final_loss_last_third": 4.247,
-  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes filled when the ladder finishes",
-  "probes": {},
+  "note": "36-epoch full-C cell (S width, SP base lr); final_loss_last_ninth = mean of the last 34,640 iterations (last 4 epochs); held-out = pretext_val_loss.py job 6663001 (5k val + 5k train events, bs 48); probes = final-eval val mIoU per snapshot (16 snapshots, ladder done 2026-10-31)",
+  "probes": {
+   "24000": 0.2647,
+   "48000": 0.2881,
+   "96000": 0.3024,
+   "192000": 0.3221,
+   "384000": 0.3872,
+   "768000": 0.4522,
+   "1536000": 0.5108,
+   "3072000": 0.561,
+   "4608000": 0.5687,
+   "6144000": 0.5753,
+   "7680000": 0.5823,
+   "9216000": 0.5837,
+   "10752000": 0.5861,
+   "12288000": 0.5913,
+   "13824000": 0.5939,
+   "14964480": 0.5942
+  },
   "heldout_val_loss": 4.5841,
-  "heldout_trainsubset_loss": 4.5729
+  "heldout_trainsubset_loss": 4.5729,
+  "probe_final_14964k": 0.5942
  }
 }

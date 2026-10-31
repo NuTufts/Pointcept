@@ -457,6 +457,17 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (last 4 epochs = 34,640 iters) + epoch-36 means, pretext_val_loss.py on the finals, parabola in log-lr -> add
   P5E.Lc1.<tag> + P5E.XLc1.<tag> to CHAINS and launch them (L ~98 h, XL ~191 h). Delete sonata/p5e/_smoke_XLc1
   (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  Sc1 PROBES DONE 2026-10-31 (report "Full-C S PROBES DONE"): final-snapshot lr4/lr8/lr16 = 0.5880 / **0.6061** / 0.5942,
+  parabola 0.86e-3 -> probe axis brackets lr8 (= train log; only held-out prefers lr4) -> full-C rate = lr8 on 2 of 3
+  axes. Out of sample the 10-cell probe law over-predicts S@C by only 0.027 (0.6335 vs 0.6061): the probe realised 65% of the
+  predicted C/4->C gain while both losses realised 28% -> compute still buys representation quality after the pretext loss
+  stalls (L-puzzle decoupling along the data axis). S@C 0.606 > L7@C/4 0.5915. Plateau from ~9.2M images (anneal adds <0.005
+  on the probe); gains on michel (+0.18), proton (+0.08), pion (+0.05). L0 (lr2, old inputs) 0.667 already = the law's L@C 0.672
+  -> L bends less than S on the probe axis; expect Lc1.lr8 ~0.67-0.68, XLc1 ~0.69-0.70. Cells json probes filled; fit script
+  AXES["probe"] has ("S","c1"); figures compute_surface_2026-10-31.*; harvest_probe_results.py rerun (probe_curves.csv/png).
+  Probe checkpoints already stripped (147 MB per ladder). No jobs running except the pacer. PI CALLS unchanged: rate for L/XL
+  (lr8 now favoured by 2 axes), Lc1/XLc1 launch, which bend investigations to run (teacher-entropy floor, rank-vs-images on the
+  Sc1 ladder, branch anneals from the 36 Sc1 epoch checkpoints, Mc1, WSD cell).
   Sc1 SWEEP DONE 2026-10-30 08:27 (report "Full-C S sweep RESULT"): last-ninth lr4/lr8/lr16 = 4.1100 / **4.1057** /
   4.1907 (epoch-36 4.1059 / 4.0976 / 4.1784); bracket interior at lr8, parabola 0.6e-3 -> **full-C rate = lr8
   (0.8e-3)**; S optimum falls ~D^-0.5 across tiers (C/36 4e-3 -> C 0.6-0.8e-3). OUT-OF-SAMPLE MISS: the 10-cell law

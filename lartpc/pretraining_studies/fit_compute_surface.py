@@ -45,7 +45,8 @@ AXES = {
               ("S","c1"):4.1057},   # last-ninth (last 4 epochs); epoch-36 mean 4.0976
  "probe":    {("S","c36"):0.4239, ("M","c36"):0.4368, ("L","c36"):0.4598,
               ("S","c12"):0.4823, ("M","c12"):0.4996, ("L","c12"):0.5244,
-              ("XS","c4"):0.5208, ("S","c4"):0.5562, ("M","c4"):0.5678, ("L","c4"):0.5915},
+              ("XS","c4"):0.5208, ("S","c4"):0.5562, ("M","c4"):0.5678, ("L","c4"):0.5915,
+              ("S","c1"):0.6061},   # Sc1.lr8 final snapshot (lr4 0.5880, lr16 0.5942): probe axis brackets lr8 at C
 }
 NOISE = {"heldout": 0.01, "trainlog": 0.01, "probe": 0.004}  # per-point noise used for the Monte Carlo
 
@@ -178,6 +179,8 @@ if __name__ == "__main__":
     c, *_ = np.linalg.lstsq(X, y, rcond=None); r = y - X @ c
     R["probe"]["linear_in_logs"] = {"c": float(c[0]), "per_decade_N": float(c[1]), "per_decade_D": float(c[2]),
                                     "rms_resid": float(np.sqrt(np.mean(r ** 2))),
+                                    "pred_S@C": float(c[0] + c[1] * np.log10(N["S"]) + c[2] * np.log10(D["c1"])),
+                                    "pred_M@C": float(c[0] + c[1] * np.log10(N["M"]) + c[2] * np.log10(D["c1"])),
                                     "pred_L@C": float(c[0] + c[1] * np.log10(N["L"]) + c[2] * np.log10(D["c1"])),
                                     "pred_XL@C": float(c[0] + c[1] * np.log10(363e6) + c[2] * np.log10(D["c1"]))}
     json.dump(R, open(out + ".json", "w"), indent=1)
@@ -189,7 +192,12 @@ if __name__ == "__main__":
         print("   gaps by tier:", R[axis]["width_gaps_by_tier"])
         print("   pred L@C %.3f  XL@C %.3f  XL@c4 %.3f" % (R[axis]["pred"]["L@c1"], R[axis]["pred"]["XL@c1"], R[axis]["pred"]["XL@c4"]))
         print("   LOO alpha range %.2f..%.2f beta %.2f..%.2f" % tuple(f(v[k] for v in R[axis]["leave_one_out"].values()) for k in ("alpha", "beta") for f in (min, max)))
+    if ("S", "c1") in AXES["probe"]:
+        R["probe"]["linear_in_logs"]["out_of_sample_S@C"] = {"measured": AXES["probe"][("S", "c1")],
+            "resid_vs_linear": AXES["probe"][("S", "c1")] - R["probe"]["linear_in_logs"]["pred_S@C"]}
     print("[probe linear-in-logs]", R["probe"]["linear_in_logs"])
+    if any(k[1] not in FIT_TIERS for k in AXES["probe"]):
+        print("[probe out-of-sample]", {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in R["probe"]["out_of_sample"].items()})
     for axis in ("heldout", "trainlog"):
         if not any(k[1] not in FIT_TIERS for k in AXES[axis]): continue
         print(f"[{axis} out-of-sample]", {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in R[axis]["out_of_sample"].items()})
