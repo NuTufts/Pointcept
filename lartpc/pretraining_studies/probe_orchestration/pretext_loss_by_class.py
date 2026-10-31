@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Per-class split of the held-out Sonata pretext loss (PI question 2026-10-31).
+
+Question: is the full-C bend of the (point-averaged) pretext loss a class-imbalance
+effect -- muon-like points (61% of labelled points) stop improving early, and the
+late learning that still lifts the linear probe (michel, proton, pion) is invisible
+in a per-point average?  Test: split each pretext term (mask / roll_mask / unmask)
+per TEACHER-SIDE point by the ssnet class of that point and compare tiers.
+
+Mechanics: same loader, seeds, crops and masks as pretext_val_loss.py (so the
+official per-term means reproduce those jsons), but the forward is instrumented:
+  * torch_scatter.segment_coo in the Sonata module is proxied to capture the
+    per-point loss vector of each term before its batch reduction;
+  * match_neighbour is wrapped to capture the (student, teacher) match index;
+  * up_cast is wrapped to capture the teacher's up-cast global point (level-2
+    pooled); each pooled point takes the ssnet label of its nearest original
+    global point (data_dict["global_segment"], already in the Collect keys);
+  * sinkhorn_knopp is wrapped to record the entropy H(q) of each teacher target,
+    so loss - H(q) = KL(q || p) is the part of the loss the student can still remove
+    (H(q) is the objective's floor at this teacher temperature).
+Rolled (roll_mask) labels are obtained by applying roll_point's view swap to the
+pooled labels; unmask labels index the principal-view subset.
+
+    pretext_loss_by_class.py --run-dir sonata/p5e/<run> [--weight model/model_last.pth]
+        [--lists val=<list> train=<list>] [--n-events 5000] [--batch-size 48] [--seed 0]
+        [--out <json>]
+
+Writes <run-dir>/pretext_loss_byclass_<label_version>_seed<seed>[_img<N>].json:
+per list: official per-term means (as pretext_val_loss.py), and per term the
+point-weighted mean loss, target entropy and KL, plus per class: n, fraction,
+loss, entropy, kl.
+"""
+import argparse, copy, functools, json, os, re, sys, time
+from collections import defaultdict
+from itertools import chain
+import numpy as np
+import torch
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pretext_val_loss import load_checkpoint, VAL_LIST, TRAIN_LIST  # noqa: E402
+
+CLASS_NAMES = ["electron", "muon", "pion", "proton", "gamma", "michel", "delta", "led", "ghost", "other"]
+TERMS = ["mask_loss", "roll_mask_loss", "unmask_loss"]
+
+
+def parse():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--weight", default="model/model_last.pth", help="relative to run-dir, or absolute")
+    ap.add_argument("--lists", nargs="+", default=[f"val={VAL_LIST}", f"train={TRAIN_LIST}"], help="name=path")
+    ap.add_argument("--n-events", type=int, default=5000)
+    ap.add_argument("--subset-seed", type=int, default=12345)
+    ap.add_argument("--label-version", default="asis", choices=["asis", "precomplete", "expanded", "cfg"])
+    ap.add_argument("--batch-size", type=int, default=48, help="MUST be the training global batch (sinkhorn equipartition)")
+    ap.add_argument("--num-workers", type=int, default=12)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--max-batches", type=int, default=None)
+    ap.add_argument("--out", default=None)
+    return ap.parse_args()
+
+
+class Recorder:
+    """Instruments one Sonata-v1m1 forward; see the module docstring."""
+
+    def __init__(self, model):
+        import pointcept.models.sonata.sonata_v1m1_base as mod
+        import torch_scatter
+        self.model, self.mod, self.ts = model, mod, torch_scatter
+        self.reset()
+
+    def reset(self):
+        self.losses, self.entropies, self.matches, self.upcasts = [], [], [], []
+
+    def __enter__(self):
+        m, rec, ts = self.model, self, self.ts
+        self._orig = (self.mod.torch_scatter, m.match_neighbour, m.up_cast, m.sinkhorn_knopp)
+
+        class TS:  # proxy for the torch_scatter module inside the Sonata namespace
+            def __getattr__(self, name):
+                return getattr(ts, name)
+
+            def segment_coo(self, src, index, reduce="sum", **kw):
+                if reduce == "mean" and src.dim() == 1:   # the three per-point loss reductions
+                    rec.losses.append(src.detach())
+                return ts.segment_coo(src, index, reduce=reduce, **kw)
+
+        self.mod.torch_scatter = TS()
+        om, ou, osk = m.match_neighbour, m.up_cast, m.sinkhorn_knopp
+
+        def match(*a, **k):
+            idx = om(*a, **k); rec.matches.append(idx); return idx
+
+        def up(point):
+            p = ou(point); rec.upcasts.append(p); return p
+
+        def sk(feat, temp, num_iter=3):
+            q = osk(feat, temp, num_iter)
+            rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); return q
+
+        m.match_neighbour, m.up_cast, m.sinkhorn_knopp = match, up, sk
+        return self
+
+    def __exit__(self, *a):
+        self.mod.torch_scatter, self.model.match_neighbour, self.model.up_cast, self.model.sinkhorn_knopp = self._orig
+
+
+def pooled_labels(global_point_, data_dict):
+    """ssnet label of each up-cast (pooled) teacher global point = label of its nearest original point."""
+    import pointops
+    from pointcept.models.utils import offset2bincount
+    idx, _ = pointops.knn_query(1, data_dict["global_origin_coord"].float(), data_dict["global_offset"].int(),
+                                global_point_.origin_coord.float(), global_point_.offset.int())
+    lab = data_dict["global_segment"].long().view(-1)[idx.view(-1).long()]
+    # roll_point's view swap ([v0, v1] -> [v1, v0] per sample) applied to the labels
+    counts = offset2bincount(global_point_.offset).tolist()
+    chunks = lab.split(counts)
+    n = len(counts) // 2
+    rolled = torch.cat(list(chain(*[chunks[2 * b: 2 * b + 2][::-1] for b in range(n)])))
+    principal = lab[global_point_.batch % 2 == 0]
+    return lab, rolled, principal
+
+
+def main():
+    args = parse()
+    sys.path.insert(0, os.getcwd())
+    from pointcept.utils.config import Config
+    from pointcept.utils.env import set_seed
+    from pointcept.models import build_model
+    from pointcept.datasets import build_dataset, point_collate_fn
+    from pointcept.engines.defaults import worker_init_fn
+
+    run_dir = os.path.abspath(args.run_dir.rstrip("/"))
+    run = os.path.basename(run_dir)
+    weight = args.weight if os.path.isabs(args.weight) else os.path.join(run_dir, args.weight)
+    m_img = re.search(r"img(\d+)", os.path.basename(weight))
+    tag = f"_img{int(m_img.group(1))}" if m_img else ""
+    out = args.out or os.path.join(run_dir, f"pretext_loss_byclass_{args.label_version}_seed{args.seed}{tag}.json")
+    cfg = Config.fromfile(os.path.join(run_dir, "config.py"))
+    assert cfg.model.type == "Sonata-v1m1", cfg.model.type
+    assert "global_segment" in cfg.data.train.transform[-1]["keys"], "Collect must carry global_segment"
+    assert cfg.model.num_global_view == 2
+    t0 = time.time()
+    model = build_model(cfg.model).cuda()
+    ep, it = load_checkpoint(model, weight)
+    model.mask_size, model.mask_ratio, model.teacher_temp = model.mask_size_base, model.mask_ratio_base, model.teacher_temp_base
+    model.eval()
+    terms = [t for t, w in zip(TERMS, (model.mask_loss_weight, model.roll_mask_loss_weight, model.unmask_loss_weight)) if w > 0]
+    print(f"[{run}] {os.path.relpath(weight, run_dir)} (epoch {ep}, iter {it}) loaded in {time.time()-t0:.0f}s; terms {terms}; "
+          f"teacher_temp {model.teacher_temp} student_temp {model.student_temp}", flush=True)
+    K = len(CLASS_NAMES) + 1   # +1 for the -1 (unlabelled) bin at index 0
+
+    results = dict(run_id=run, weight=weight, epoch=ep, iter_in_epoch=it, images_seen=int(m_img.group(1)) if m_img else None,
+                   seed=args.seed, subset_seed=args.subset_seed, n_events=args.n_events, batch_size=args.batch_size,
+                   mode="eval", class_names=["unlabelled"] + CLASS_NAMES, terms=terms,
+                   teacher_temp=float(model.teacher_temp), student_temp=float(model.student_temp), lists={}, label_version=None)
+    init_fn = functools.partial(worker_init_fn, num_workers=args.num_workers, rank=0, seed=args.seed)
+    rec = Recorder(model)
+    for spec in args.lists:
+        name, path = spec.split("=", 1)
+        dcfg = copy.deepcopy(cfg.data.train)
+        dcfg.data_list_file, dcfg.loop = path, 1
+        if args.label_version != "cfg":
+            dcfg.label_version = args.label_version
+        results["label_version"] = dcfg.get("label_version", "asis")
+        ds = build_dataset(dcfg)
+        n = len(ds)
+        idx = np.sort(np.random.RandomState(args.subset_seed).choice(n, args.n_events, replace=False)) if n > args.n_events else np.arange(n)
+        loader = torch.utils.data.DataLoader(
+            torch.utils.data.Subset(ds, idx.tolist()), batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers,
+            pin_memory=True, collate_fn=functools.partial(point_collate_fn, mix_prob=0), worker_init_fn=init_fn, drop_last=False)
+        set_seed(args.seed)
+        official, nb, t1 = defaultdict(float), 0, time.time()
+        acc = {t: dict(n=np.zeros(K), loss=np.zeros(K), ent=np.zeros(K)) for t in terms}
+        for bi, input_dict in enumerate(loader):
+            if args.max_batches and bi >= args.max_batches:
+                break
+            for k in input_dict:
+                if isinstance(input_dict[k], torch.Tensor):
+                    input_dict[k] = input_dict[k].cuda(non_blocking=True)
+            rec.reset()
+            with torch.no_grad(), rec:
+                od = model(input_dict)
+            for k, v in od.items():
+                official[k] += float(v)
+            assert len(rec.losses) == len(rec.matches) == len(rec.entropies) == len(terms), (len(rec.losses), len(rec.matches), len(rec.entropies))
+            lab, rolled, principal = pooled_labels(rec.upcasts[0], input_dict)
+            src = {"mask_loss": lab, "roll_mask_loss": rolled, "unmask_loss": principal}
+            for t, loss, ent, match in zip(terms, rec.losses, rec.entropies, rec.matches):
+                lt = src[t][match[:, 1]]
+                assert lt.shape[0] == loss.shape[0] == ent.shape[0]
+                b = (lt + 1).clamp(0, K - 1)   # -1 -> 0, classes 0..9 -> 1..10
+                a = acc[t]
+                a["n"] += np.bincount(b.cpu().numpy(), minlength=K)
+                a["loss"] += np.bincount(b.cpu().numpy(), weights=loss.double().cpu().numpy(), minlength=K)
+                a["ent"] += np.bincount(b.cpu().numpy(), weights=ent.double().cpu().numpy(), minlength=K)
+            nb += 1
+            if bi % 20 == 0:
+                print(f"  {name}: batch {bi+1}/{len(loader)}  loss {float(od['loss']):.4f}  {time.time()-t1:.0f}s", flush=True)
+        res = {"official": {k: v / nb for k, v in official.items()}, "n_events": len(idx), "n_batches": nb, "list": path,
+               "seconds": time.time() - t1, "by_term": {}}
+        for t in terms:
+            a = acc[t]; N = a["n"].sum()
+            per = {}
+            for ci, cname in enumerate(["unlabelled"] + CLASS_NAMES):
+                if a["n"][ci] == 0:
+                    continue
+                l, e = a["loss"][ci] / a["n"][ci], a["ent"][ci] / a["n"][ci]
+                per[cname] = dict(n=int(a["n"][ci]), frac=float(a["n"][ci] / N), loss=float(l), entropy=float(e), kl=float(l - e))
+            res["by_term"][t] = dict(n_points=int(N), loss_pointwise=float(a["loss"].sum() / N), entropy_pointwise=float(a["ent"].sum() / N),
+                                      kl_pointwise=float((a["loss"].sum() - a["ent"].sum()) / N), by_class=per)
+        results["lists"][name] = res
+        print(f"  {name}: official " + " ".join(f"{k} {v:.4f}" for k, v in res["official"].items()), flush=True)
+        for t in terms:
+            bt = res["by_term"][t]
+            print(f"  {name} {t}: pointwise loss {bt['loss_pointwise']:.4f} H(q) {bt['entropy_pointwise']:.4f} KL {bt['kl_pointwise']:.4f}  | " +
+                  " ".join(f"{c} {v['loss']:.3f}({v['frac']:.3f})" for c, v in bt["by_class"].items()), flush=True)
+    with open(out, "w") as f:
+        json.dump(results, f, indent=1)
+    print(f"wrote {out}  ({time.time()-t0:.0f}s total)")
+
+
+if __name__ == "__main__":
+    main()
