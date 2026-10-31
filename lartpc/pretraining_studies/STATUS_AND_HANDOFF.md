@@ -463,7 +463,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (the dominant classes keep sharpening), the rare classes' loss is flat while their probe IoU gains the most -> the
   class-imbalance hypothesis is inverted on the loss axis and the pretext loss does not see the late learning. Electron
   targets have the highest entropy; michel the lowest. Qualitative motivation for a Zipf-prior (DOS, arXiv 2512.11465)
-  follow-up; prototype-occupancy run (class x prototype) queued job 6697585 on S9/Sc1.lr8/L7/L0.
+  follow-up. PROTOTYPE OCCUPANCY DONE (job 6697585, S9/Sc1.lr8/L7/L0): the teacher's prototype assignment carries only
+  22-27% of the class entropy; ghost points (46% of pretraining points) and muons are spread over ~3700 / ~3100 of the 4096
+  prototypes like the overall occupancy (no prototypes of their own), rare classes are concentrated and concentrate further
+  with compute and width (michel KL to occupancy 1.5 -> 2.0 at C, 2.7 at L0). Motivation paragraph for a Zipf prior; cheaper
+  lever = the ghosts' 46% weight in the objective (ghost_keep_frac / true_points_only).
   (B) feature scan (feature_stats.py on 103 snapshots): rank collapses to 14-28 in the first 200k images and recovers;
   peaks mid-run (S 98-110 on every schedule, M 114, L 163 at C/4, 219 at C) and FALLS through the anneal while class
   separability rises and the probe plateaus (9.2M) -> S fills its usable dimensions by ~5M images (capacity reading).

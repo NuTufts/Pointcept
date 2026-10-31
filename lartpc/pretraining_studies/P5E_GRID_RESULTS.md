@@ -560,8 +560,21 @@ delta 0.02, led 0.01, michel 0.005 (include_ghosts=True; the probe val set has n
    classes keep sharpening (muon -0.28, ghost -0.19) while the rare classes' targets stopped at C/4 (michel -0.04): under
    Sinkhorn equipartition (4096 prototypes, uniform marginal) the frequent structure keeps being subdivided. This is the
    over-segmentation the DOS paper (arXiv 2512.11465, Zipf-Sinkhorn, alpha 1.3) attributes to the uniform prior, seen as
-   entropy; qualitative support for a Zipf-prior follow-up, not a proof. Prototype-occupancy run (class x prototype
-   counts, effective prototypes per class) queued on S9/Sc1.lr8/L7/L0 (job 6697585).
+   entropy; qualitative support for a Zipf-prior follow-up, not a proof.
+   PROTOTYPE OCCUPANCY (job 6697585; class x prototype counts of the teacher's argmax target on the val list, npz next to
+   the jsons): all 4096 prototypes are used almost uniformly (occupancy entropy 0.99 of ln 4096, as equipartition demands),
+   but the assignment carries only 22-27% of the class entropy (I(class; prototype)/H(class): S9 0.250, Sc1.lr8 0.272, L7
+   0.232, L0 0.225; raw purity 0.52-0.53 vs the class-independent null 0.46). Ghost points (46% of the pretraining points)
+   are spread over the prototypes exactly like the overall occupancy (KL(class histogram || occupancy) 0.03-0.05 nats,
+   ~3700 effective prototypes of 4096) and muons nearly so (0.24-0.29, ~3100 effective): the two dominant classes do not
+   form prototypes of their own; the prototypes subdivide them by something other than class, and that subdivision is
+   what keeps sharpening through C. The rare classes are concentrated (michel 1.5-2.7 nats, led 2.8, proton 1.3-1.9) and
+   concentrate further with compute (michel S9 1.54 -> Sc1.lr8 2.01; proton 1.40 -> 1.94) and width (michel L7 1.59 -> L0
+   2.69; top-10-prototype mass 0.05 -> 0.31) -- the rare-class gains the probe sees are also visible here. Reading for the
+   DOS/Zipf question: the uniform marginal spends most of the 4096-prototype vocabulary on class-agnostic subdivision of
+   ghost and muon points; a power-law marginal would let a few heavy prototypes absorb that homogeneous mass. Caveat: ghost
+   points are reconstruction artefacts with little structure to cluster, so the cheaper lever may be their 46% weight in
+   the objective (true_points_only / ghost_keep_frac, cf. the P1A / P2A ghost studies) rather than the prior.
 4. Sc1.lr8 ladder: H(q) reaches its minimum at 9.2M images (3.633) -- where the probe plateaus -- and rises slightly in the
    anneal (3.651) while KL falls from 0.914 to 0.848: the anneal improves student fit, the mid-run improves targets.
 5. DOS's other change (no supervision on masked tokens; the student still sees the masked points' jittered coordinates in
