@@ -547,10 +547,14 @@ class Sonata(PointModel):
                 if bool((cnt == 0).any()):
                     starts = torch.cat([data_dict["global_offset"].new_zeros(1), data_dict["global_offset"][:-1]])
                     keep[starts[cnt == 0]] = True
+                # all-False mask: the backbone's mask token stays in the autograd graph with
+                # zero gradient (DDP otherwise reports it as an unused parameter) and the
+                # checkpoint keys are unchanged.
                 mask_global_point = Point(
                     feat=data_dict["global_feat"][keep],
                     coord=global_point.coord[keep],
                     origin_coord=data_dict["global_origin_coord"][keep],
+                    mask=torch.zeros(int(keep.sum()), dtype=torch.bool, device=keep.device),
                     offset=batch2offset(b_all[keep]),
                     grid_size=data_dict["grid_size"][0],
                 )
