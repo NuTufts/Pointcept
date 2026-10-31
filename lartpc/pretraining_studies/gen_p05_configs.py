@@ -1716,6 +1716,41 @@ for tier in ("c36", "c12", "c1"):
                    f"P5E S-width LR-sweep point (lr={lr}) at {tier_doc}.\n"
                    "Sets the tier's base rate for M/L.",
                    BASE_LR=lr, **WIDTH_S)
+    if tier == "c12":
+        # Bend investigations (PI 2026-10-31): two S cells at the C/12 optimum (lr32),
+        # each changing ONE thing against P5E.Sc12.lr32. Compare on the probe / LDA /
+        # per-class occupancy axes; the pretext loss is NOT comparable across them.
+        _tier_cell("P5E.Sc12.lr32z", "mc_lm_416k_c12_lr32_zipf13",
+                   "pretrain-sonata-p5e-sc12-lr32-zipf13-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) with the Zipf-Sinkhorn\n"
+                   "prototype marginal (DOS, arXiv 2512.11465; alpha 1.3, fixed by prototype\n"
+                   "index) instead of equipartition. Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, MODEL_EXTRA="    sinkhorn_prior='zipf',\n    zipf_alpha=1.3,\n", **WIDTH_S)
+        _tier_cell("P5E.Sc12.lr32ng", "mc_lm_416k_c12_lr32_noghost",
+                   "pretrain-sonata-p5e-sc12-lr32-noghost-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) on GHOST-FREE inputs\n"
+                   "(true_points_only=True, include_ghosts=False: the 46% of pretraining points\n"
+                   "that are larmatch ghosts are dropped). Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, TRUE_POINTS_ONLY=True, INCLUDE_GHOSTS=False, **WIDTH_S)
+        # DOS objective ablation (PI 2026-10-31): one component each, then all three.
+        _tier_cell("P5E.Sc12.lr32v", "mc_lm_416k_c12_lr32_visible",
+                   "pretrain-sonata-p5e-sc12-lr32-visible-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) with the DOS observable input:\n"
+                   "masked points are removed from the student input instead of becoming mask\n"
+                   "tokens with jittered coordinates. Sonata loss. Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, MODEL_EXTRA="    student_input='visible',\n", **WIDTH_S)
+        _tier_cell("P5E.Sc12.lr32sm", "mc_lm_416k_c12_lr32_softmap",
+                   "pretrain-sonata-p5e-sc12-lr32-softmap-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) with the DOS softmap target/loss\n"
+                   "(per prototype a distribution over the points of each cloud; uniform prior;\n"
+                   "masked tokens kept). Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, MODEL_EXTRA="    target_mode='softmap',\n", **WIDTH_S)
+        _tier_cell("P5E.Sc12.lr32dos", "mc_lm_416k_c12_lr32_dos",
+                   "pretrain-sonata-p5e-sc12-lr32-dos-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) with the full DOS objective in\n"
+                   "Sonata's view structure: observable input + softmap loss + Zipf prior (alpha 1.3);\n"
+                   "local-crop (unmask) term kept. Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, MODEL_EXTRA="    student_input='visible',\n    target_mode='softmap',\n    sinkhorn_prior='zipf',\n    zipf_alpha=1.3,\n", **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x

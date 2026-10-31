@@ -80,7 +80,7 @@ class Recorder:
                 return getattr(ts, name)
 
             def segment_coo(self, src, index, reduce="sum", **kw):
-                if reduce == "mean" and src.dim() == 1:   # the three per-point loss reductions
+                if reduce in ("mean", "sum") and src.dim() == 1:   # the three per-point loss reductions (sum = softmap mode)
                     rec.losses.append(src.detach())
                 return ts.segment_coo(src, index, reduce=reduce, **kw)
 
@@ -93,15 +93,24 @@ class Recorder:
         def up(point):
             p = ou(point); rec.upcasts.append(p); return p
 
-        def sk(feat, temp, num_iter=3):
-            q = osk(feat, temp, num_iter)
+        def sk(feat, temp, num_iter=3, **kw):
+            q = osk(feat, temp, num_iter, **kw)
             rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(q.argmax(-1).detach()); return q
 
         m.match_neighbour, m.up_cast, m.sinkhorn_knopp = match, up, sk
+        self._orig_softmap = m.zipf_sinkhorn_softmap
+
+        def softmap(sim, seg, temp, prior=None, num_iter=3):
+            t = self._orig_softmap(sim, seg, temp, prior, num_iter)
+            r = t / t.sum(-1, keepdim=True).clamp_min(1e-12)   # row-normalised: the point's distribution over prototypes
+            rec.entropies.append(-(r * r.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(r.argmax(-1).detach()); return t
+
+        m.zipf_sinkhorn_softmap = softmap
         return self
 
     def __exit__(self, *a):
         self.mod.torch_scatter, self.model.match_neighbour, self.model.up_cast, self.model.sinkhorn_knopp = self._orig
+        self.model.zipf_sinkhorn_softmap = self._orig_softmap
 
 
 def pooled_labels(global_point_, data_dict):

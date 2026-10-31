@@ -125,8 +125,40 @@ class Sonata(PointModel):
         mup_enabled=False,
         mup_base_width=None,
         mup_rel=None,
+        sinkhorn_prior="uniform",
+        zipf_alpha=1.3,
+        student_input="masked_tokens",
+        target_mode="assignment",
+        softmap_num_iter=3,
     ):
         super(Sonata, self).__init__()
+        # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
+        #   student_input: "masked_tokens" = masked points stay in the student input as mask
+        #     tokens with jittered coordinates (Sonata); "visible" = masked points are removed
+        #     from the student input, so supervision covers observable points only.
+        #   target_mode: "assignment" = Sinkhorn over prototypes per point + cross-entropy over
+        #     prototypes (Sonata); "softmap" = DOS: per prototype a distribution over the points
+        #     of each cloud (softmax over points at teacher_temp, Zipf-Sinkhorn on that matrix),
+        #     per-prototype cross-entropy over points, averaged over prototypes and clouds.
+        assert student_input in ("masked_tokens", "visible"), student_input
+        assert target_mode in ("assignment", "softmap"), target_mode
+        self.student_input = student_input
+        self.target_mode = target_mode
+        self.softmap_num_iter = softmap_num_iter
+        # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
+        # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
+        # (every prototype gets 1/K of the batch; code path unchanged). "zipf" =
+        # prototype k gets pi_k ~ 1/(k+1)^alpha (fixed by index, normalised to 1),
+        # so a few heavy prototypes may absorb the dominant point types. Buffer is
+        # non-persistent: checkpoints keep the same keys in both modes.
+        assert sinkhorn_prior in ("uniform", "zipf"), sinkhorn_prior
+        self.sinkhorn_prior = sinkhorn_prior
+        self.zipf_alpha = zipf_alpha
+        if sinkhorn_prior == "zipf":
+            w = torch.arange(1, head_num_prototypes + 1, dtype=torch.float64).pow(-zipf_alpha)
+            self.register_buffer("prototype_prior", (w / w.sum()).float().view(-1, 1), persistent=False)
+        else:
+            self.prototype_prior = None
         self.mup_enabled = mup_enabled
         self.mup_base_width = mup_base_width
         # Relative muP (2026-10-12, P5E muP check): dict(base_enc_channels=...,
@@ -334,7 +366,42 @@ class Sonata(PointModel):
             torch._foreach_add_(teacher_param_list, student_param_list, alpha=1 - m)
 
     @staticmethod
-    def sinkhorn_knopp(feat, temp, num_iter=3):
+    def zipf_sinkhorn_softmap(sim, seg, temp, prior=None, num_iter=3):
+        """DOS observable softmap target (arXiv 2512.11465, Alg. 1). sim: (n, K) teacher
+        prototype similarities of matched points; seg: (n,) sorted cloud (view) index.
+        Per prototype k, a distribution over the points of each cloud: softmax over points
+        at `temp`, then num_iter rounds of row normalisation (per point, over prototypes)
+        and column rescaling to the prototype prior (uniform 1/K or Zipf) within each cloud,
+        and a final column normalisation. Columns of the result sum to 1 per cloud."""
+        f = torch_scatter.scatter_softmax(sim.float() / temp, seg, dim=0)
+        k = f.shape[1]
+        w = prior.view(1, -1).to(f.dtype) if prior is not None else f.new_full((1, k), 1.0 / k)
+        n_seg = int(seg.max()) + 1
+        for _ in range(num_iter):
+            f = f / f.sum(dim=1, keepdim=True).clamp_min(1e-12)
+            col = torch_scatter.scatter_sum(f, seg, dim=0, dim_size=n_seg)
+            f = f * (w / col.clamp_min(1e-12))[seg]
+        col = torch_scatter.scatter_sum(f, seg, dim=0, dim_size=n_seg)
+        return f / col.clamp_min(1e-12)[seg]
+
+    def softmap_loss(self, pred_sim, teacher_sim, seg):
+        """DOS loss for one term: -(1/K) sum_k sum_i S_T(i,k) log S_S(i,k) per cloud, mean
+        over clouds; the student softmap is a log-softmax over the points of each cloud at
+        student_temp. Kept as a per-point vector before the cloud reduction (analysis hooks)."""
+        with torch.no_grad():
+            target = self.zipf_sinkhorn_softmap(
+                teacher_sim, seg, self.teacher_temp, self.prototype_prior, self.softmap_num_iter
+            )
+        log_pred = torch_scatter.scatter_log_softmax(
+            pred_sim.float() / self.student_temp, seg, dim=0
+        ).clamp(min=-100)
+        point_loss = -torch.sum(target * log_pred, dim=-1) / pred_sim.shape[-1]
+        return torch_scatter.segment_coo(point_loss, index=seg, reduce="sum").mean()
+
+    @staticmethod
+    def sinkhorn_knopp(feat, temp, num_iter=3, prior=None):
+        """prior: None = uniform marginal (1/k per prototype, original code path);
+        else a (k, 1) tensor of prototype weights summing to 1 (Zipf-Sinkhorn, DOS Alg. 1)."""
         feat = feat.float()
         q = torch.exp(feat / temp).t()
         n = sum(all_gather(q.shape[1]))  # number of samples to assign
@@ -351,7 +418,10 @@ class Sonata(PointModel):
             q_row_sum = q.sum(dim=1, keepdim=True)
             if get_world_size() > 1:
                 dist.all_reduce(q_row_sum)
-            q = q / q_row_sum / k
+            if prior is None:
+                q = q / q_row_sum / k
+            else:
+                q = q / q_row_sum * prior.to(q.dtype)
 
             # normalize each column: total weight per sample must be 1/n
             q = q / q.sum(dim=0, keepdim=True) / n
@@ -468,6 +538,22 @@ class Sonata(PointModel):
                 offset=data_dict["global_offset"],
                 grid_size=data_dict["grid_size"][0],
             )
+            if self.student_input == "visible":
+                # DOS observable input: drop the masked points instead of tokenising them.
+                # Every view keeps at least its first point so the view count is unchanged.
+                keep = ~global_mask
+                b_all = offset2batch(data_dict["global_offset"])
+                cnt = torch.bincount(b_all[keep], minlength=len(data_dict["global_offset"]))
+                if bool((cnt == 0).any()):
+                    starts = torch.cat([data_dict["global_offset"].new_zeros(1), data_dict["global_offset"][:-1]])
+                    keep[starts[cnt == 0]] = True
+                mask_global_point = Point(
+                    feat=data_dict["global_feat"][keep],
+                    coord=global_point.coord[keep],
+                    origin_coord=data_dict["global_origin_coord"][keep],
+                    offset=batch2offset(b_all[keep]),
+                    grid_size=data_dict["grid_size"][0],
+                )
 
             # local point & matching
             local_point = Point(
@@ -503,24 +589,33 @@ class Sonata(PointModel):
                         global_point_.offset,
                     )
                     # teacher forward
-                    mask_target_sim = self.sinkhorn_knopp(
-                        global_point_.feat[match_index[:, 1]],
-                        self.teacher_temp,
-                    )
+                    if self.target_mode == "assignment":
+                        mask_target_sim = self.sinkhorn_knopp(
+                            global_point_.feat[match_index[:, 1]],
+                            self.teacher_temp,
+                            prior=self.prototype_prior,
+                        )
 
-                # loss (clamp log_softmax to prevent -inf from log(0))
-                mask_loss = -torch.sum(
-                    mask_target_sim
-                    * F.log_softmax(
-                        mask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
-                    ).clamp(min=-100),
-                    dim=-1,
-                )
-                mask_loss = torch_scatter.segment_coo(
-                    mask_loss,
-                    index=mask_global_point_.batch[match_index[:, 0]],
-                    reduce="mean",
-                ).mean()
+                if self.target_mode == "assignment":
+                    # loss (clamp log_softmax to prevent -inf from log(0))
+                    mask_loss = -torch.sum(
+                        mask_target_sim
+                        * F.log_softmax(
+                            mask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
+                        ).clamp(min=-100),
+                        dim=-1,
+                    )
+                    mask_loss = torch_scatter.segment_coo(
+                        mask_loss,
+                        index=mask_global_point_.batch[match_index[:, 0]],
+                        reduce="mean",
+                    ).mean()
+                else:
+                    mask_loss = self.softmap_loss(
+                        mask_pred_sim[match_index[:, 0]],
+                        global_point_.feat[match_index[:, 1]],
+                        mask_global_point_.batch[match_index[:, 0]],
+                    )
                 result_dict["mask_loss"] = mask_loss
                 result_dict["loss"].append(mask_loss * self.mask_loss_weight)
 
@@ -535,23 +630,32 @@ class Sonata(PointModel):
                         roll_global_point_.offset,
                     )
                     # teacher forward
-                    roll_mask_target_sim = self.sinkhorn_knopp(
-                        roll_global_point_.feat[match_index[:, 1]],
-                        self.teacher_temp,
-                    )
+                    if self.target_mode == "assignment":
+                        roll_mask_target_sim = self.sinkhorn_knopp(
+                            roll_global_point_.feat[match_index[:, 1]],
+                            self.teacher_temp,
+                            prior=self.prototype_prior,
+                        )
 
-                roll_mask_loss = -torch.sum(
-                    roll_mask_target_sim
-                    * F.log_softmax(
-                        mask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
-                    ).clamp(min=-100),
-                    dim=-1,
-                )
-                roll_mask_loss = torch_scatter.segment_coo(
-                    roll_mask_loss,
-                    index=mask_global_point_.batch[match_index[:, 0]],
-                    reduce="mean",
-                ).mean()
+                if self.target_mode == "assignment":
+                    roll_mask_loss = -torch.sum(
+                        roll_mask_target_sim
+                        * F.log_softmax(
+                            mask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
+                        ).clamp(min=-100),
+                        dim=-1,
+                    )
+                    roll_mask_loss = torch_scatter.segment_coo(
+                        roll_mask_loss,
+                        index=mask_global_point_.batch[match_index[:, 0]],
+                        reduce="mean",
+                    ).mean()
+                else:
+                    roll_mask_loss = self.softmap_loss(
+                        mask_pred_sim[match_index[:, 0]],
+                        roll_global_point_.feat[match_index[:, 1]],
+                        mask_global_point_.batch[match_index[:, 0]],
+                    )
                 result_dict["roll_mask_loss"] = roll_mask_loss
                 result_dict["loss"].append(roll_mask_loss * self.roll_mask_loss_weight)
         if self.unmask_loss_weight > 0:
@@ -574,23 +678,32 @@ class Sonata(PointModel):
                     batch2offset(principal_view_batch),
                 )
                 # teacher forward
-                unmask_target_sim = self.sinkhorn_knopp(
-                    global_point_.feat[principal_view_mask][match_index[:, 1]],
-                    self.teacher_temp,
+                if self.target_mode == "assignment":
+                    unmask_target_sim = self.sinkhorn_knopp(
+                        global_point_.feat[principal_view_mask][match_index[:, 1]],
+                        self.teacher_temp,
+                        prior=self.prototype_prior,
+                    )
+            if self.target_mode == "assignment":
+                # loss
+                unmask_loss = -torch.sum(
+                    unmask_target_sim
+                    * F.log_softmax(
+                        unmask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
+                    ).clamp(min=-100),
+                    dim=-1,
                 )
-            # loss
-            unmask_loss = -torch.sum(
-                unmask_target_sim
-                * F.log_softmax(
-                    unmask_pred_sim[match_index[:, 0]] / self.student_temp, dim=-1
-                ).clamp(min=-100),
-                dim=-1,
-            )
-            unmask_loss = torch_scatter.segment_coo(
-                unmask_loss,
-                index=local_point_.batch[match_index[:, 0]],
-                reduce="mean",
-            ).mean()
+                unmask_loss = torch_scatter.segment_coo(
+                    unmask_loss,
+                    index=local_point_.batch[match_index[:, 0]],
+                    reduce="mean",
+                ).mean()
+            else:
+                unmask_loss = self.softmap_loss(
+                    unmask_pred_sim[match_index[:, 0]],
+                    global_point_.feat[principal_view_mask][match_index[:, 1]],
+                    local_point_.batch[match_index[:, 0]],
+                )
             result_dict["unmask_loss"] = unmask_loss
             result_dict["loss"].append(unmask_loss * self.unmask_loss_weight)
         result_dict["loss"] = sum(result_dict["loss"])
