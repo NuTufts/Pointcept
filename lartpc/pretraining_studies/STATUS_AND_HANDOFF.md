@@ -457,6 +457,18 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (last 4 epochs = 34,640 iters) + epoch-36 means, pretext_val_loss.py on the finals, parabola in log-lr -> add
   P5E.Lc1.<tag> + P5E.XLc1.<tag> to CHAINS and launch them (L ~98 h, XL ~191 h). Delete sonata/p5e/_smoke_XLc1
   (15 GB, throwaway). The 3-tier surface fit -- recommend the held-out axis as primary (regular gaps on all
+  BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
+  (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
+  3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost
+  (the dominant classes keep sharpening), the rare classes' loss is flat while their probe IoU gains the most -> the
+  class-imbalance hypothesis is inverted on the loss axis and the pretext loss does not see the late learning. Electron
+  targets have the highest entropy; michel the lowest. Qualitative motivation for a Zipf-prior (DOS, arXiv 2512.11465)
+  follow-up; prototype-occupancy run (class x prototype) queued job 6697585 on S9/Sc1.lr8/L7/L0.
+  (B) feature scan (feature_stats.py on 103 snapshots): rank collapses to 14-28 in the first 200k images and recovers;
+  peaks mid-run (S 98-110 on every schedule, M 114, L 163 at C/4, 219 at C) and FALLS through the anneal while class
+  separability rises and the probe plateaus (9.2M) -> S fills its usable dimensions by ~5M images (capacity reading).
+  TOOLING: closed-form LDA mIoU = trained probe (r 0.9988, rms 0.006 over 103 snapshots) -> feature_stats.py (2.5 min)
+  can replace 2-h probes for ladders/sweeps. Figures bend_investigations_2026-10-31_{byclass,features}.png, tables in the md.
   Sc1 PROBES DONE 2026-10-31 (report "Full-C S PROBES DONE"): final-snapshot lr4/lr8/lr16 = 0.5880 / **0.6061** / 0.5942,
   parabola 0.86e-3 -> probe axis brackets lr8 (= train log; only held-out prefers lr4) -> full-C rate = lr8 on 2 of 3
   axes. Out of sample the 10-cell probe law over-predicts S@C by only 0.027 (0.6335 vs 0.6061): the probe realised 65% of the

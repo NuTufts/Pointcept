@@ -536,6 +536,56 @@ bend LESS than S did (the width gap at C should widen on the mask term). Zero-co
 6. Probe-vs-loss at C, S width: three rates, three axes: lr4/lr8/lr16 train-log 4.110/4.106/4.191, held-out
    4.497/4.523/4.584, probe 0.588/0.606/0.594. Within the sweep the held-out loss and the probe are ANTI-ordered between
    lr4 and lr8 (lower loss, worse probe), so the held-out axis is not the probe's proxy at C either.
+
+### Full-C bend investigations (2026-10-31; PI request): per-class pretext loss + feature-rank scan
+Tools: `probe_orchestration/pretext_loss_by_class.py` (21 cells, job 6696355; jsons `sonata/p5e/<run>/pretext_loss_byclass_asis_seed0[_img<N>].json`),
+`probe_orchestration/feature_stats.py` on 100 probe snapshots (job 6696313), `analyze_bend_investigations.py` ->
+`exp/probes/analysis/bend_investigations_2026-10-31.{md,_byclass.png,_features.png}` (full tables in the md).
+
+**A. Per-class held-out loss (val; each term split by the ssnet class of the matched teacher point; loss = H(q) + KL(q||p)).**
+Point mix of the PRETRAINING inputs (mask term): ghost 0.46, muon 0.33, electron 0.07, gamma 0.05, proton 0.04, pion 0.02,
+delta 0.02, led 0.01, michel 0.005 (include_ghosts=True; the probe val set has no ghosts and 61% muons).
+1. The loss axis is teacher sharpening, not student fit. Combined pointwise loss / H(q) / KL by S tier: C/36 5.396 / 4.853 /
+   0.543; C/12 5.007 / 4.357 / 0.649; C/4 4.617 / 3.857 / 0.759; C(lr8) 4.499 / 3.651 / 0.848. Every tier step lowers the
+   entropy of the teacher's targets and RAISES the student's KL to them. The C/4 -> C bend (-0.118) is where H(q) flattens
+   (-0.206 vs -0.500 for C/12 -> C/4) while KL rises +0.088. Width lowers H(q) further (L7 C/4 3.624, L0 C 3.281).
+2. The class-imbalance hypothesis (PI 2026-10-31: muons/ghosts saturate early, late learning on rare classes) is INVERTED
+   on the loss axis. C/4 -> C change of the combined loss | KL | H(q): muon -0.146 | +0.138 | -0.284; ghost -0.107 | +0.087 |
+   -0.194; proton -0.182 | +0.026 | -0.209; electron -0.118 | -0.019 | -0.099; gamma -0.062 | +0.015 | -0.078; delta -0.055 |
+   +0.008 | -0.063; led -0.060 | +0.017 | -0.077; michel -0.019 | +0.025 | -0.044. Muon + ghost carry 82% of the pointwise
+   decrease (frac x d: -0.048 - 0.049 of -0.118); the rare classes' loss is flat while their probe IoU gains the most
+   (michel loss -0.02, IoU +0.18). The pretext loss does not see the late learning the probe measures.
+3. Per-class target entropy at C (lr8, mask term): electron 4.46 (highest; showers get the most diffuse targets and the
+   highest loss, 5.35), ghost 3.75, muon 3.58, led 3.49, proton 3.28, michel 3.14 (lowest). From C/4 to C the dominant
+   classes keep sharpening (muon -0.28, ghost -0.19) while the rare classes' targets stopped at C/4 (michel -0.04): under
+   Sinkhorn equipartition (4096 prototypes, uniform marginal) the frequent structure keeps being subdivided. This is the
+   over-segmentation the DOS paper (arXiv 2512.11465, Zipf-Sinkhorn, alpha 1.3) attributes to the uniform prior, seen as
+   entropy; qualitative support for a Zipf-prior follow-up, not a proof. Prototype-occupancy run (class x prototype
+   counts, effective prototypes per class) queued on S9/Sc1.lr8/L7/L0 (job 6697585).
+4. Sc1.lr8 ladder: H(q) reaches its minimum at 9.2M images (3.633) -- where the probe plateaus -- and rises slightly in the
+   anneal (3.651) while KL falls from 0.914 to 0.848: the anneal improves student fit, the mid-run improves targets.
+5. DOS's other change (no supervision on masked tokens; the student still sees the masked points' jittered coordinates in
+   Sonata) is the term that regresses at C for S (mask / roll_mask), while the visible-only unmask term keeps falling.
+
+**B. Feature geometry vs images seen (103 snapshots; probe val set, frozen teacher + up-cast features).**
+1. Transient collapse: the effective rank falls to 14-28 within the first 100-200k images of every schedule (deepest for
+   the slowest warmups: Sc1 cells 14-16, L0 12; Sc36 does not dip) and recovers by ~1M images.
+2. Rank peaks mid-run and FALLS through the anneal in every ladder: Sc1.lr8 105 (6.1M) -> 82; lr16 110 -> 85; lr4 98 -> 78;
+   S9 98 -> 91; M4 114 -> 105; L7 163 -> 155; L0 219 (7.7M) -> 174. Over the same span tr(Sb)/tr(Sw) and the mean class
+   separability RISE (Sc1.lr8 0.057 -> 0.110, 2.58 -> 3.25) and the probe plateaus (9.2M): the end of training consolidates
+   the representation (fewer directions, better-separated classes) rather than adding to it.
+3. Peak rank is set by width, not images: S peaks at 98-110 on every schedule (C/4 or C, any rate), M at 114, L at 163
+   (C/4) and 219 (C). S fills its usable dimensions by ~5M images and only consolidates afterwards; L at C is still
+   expanding rank at 7.7M images. This is the width-limited (capacity) reading of the S bend, from the feature side.
+4. Rate at C: the end-of-run probe order lr8 > lr16 > lr4 (0.606 / 0.594 / 0.588) follows the end separability and LDA
+   mIoU (3.25 / 3.21 / 2.88; 0.546 / 0.535 / 0.535), not the peak rank (lr16 highest).
+5. TOOLING: the closed-form shrinkage-LDA mIoU tracks the trained probe across all 103 snapshots: probe = 1.073 x LDA + 0.016,
+   r 0.9988, rms 0.006 (rms 0.003 above LDA 0.5; final-snapshot residuals -0.006..+0.004). A 2.5-min A100 job reproduces
+   the 2-h probe to within its own noise -> use feature_stats.py for ladders and rate sweeps; keep trained probes for the
+   points that go into the fit.
+6. r(probe, effective rank) along the ladders is +0.79 (rise phase); at the end of each run rank and probe move in opposite
+   directions. The L-puzzle anti-correlation (r -0.89 across L cells at fixed images) is a different regime (cells differ
+   by rate/geometry at one snapshot).
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

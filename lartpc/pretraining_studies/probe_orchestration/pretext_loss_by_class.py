@@ -69,7 +69,7 @@ class Recorder:
         self.reset()
 
     def reset(self):
-        self.losses, self.entropies, self.matches, self.upcasts = [], [], [], []
+        self.losses, self.entropies, self.matches, self.upcasts, self.protos = [], [], [], [], []
 
     def __enter__(self):
         m, rec, ts = self.model, self, self.ts
@@ -95,7 +95,7 @@ class Recorder:
 
         def sk(feat, temp, num_iter=3):
             q = osk(feat, temp, num_iter)
-            rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); return q
+            rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(q.argmax(-1).detach()); return q
 
         m.match_neighbour, m.up_cast, m.sinkhorn_knopp = match, up, sk
         return self
@@ -118,6 +118,33 @@ def pooled_labels(global_point_, data_dict):
     rolled = torch.cat(list(chain(*[chunks[2 * b: 2 * b + 2][::-1] for b in range(n)])))
     principal = lab[global_point_.batch % 2 == 0]
     return lab, rolled, principal
+
+
+def prototype_summary(cp, names):
+    """Occupancy of the teacher's argmax prototype assignments: cp[class, prototype] counts.
+    Per class: effective number of prototypes exp(H(class histogram)), prototypes holding 90% of the class mass,
+    prototypes where the class has the plurality of the class-NORMALISED share (so the dominant class does not win
+    every prototype by raw count). Overall: occupancy entropy relative to uniform, raw purity, Zipf slope of the
+    rank-sorted occupancy (log count vs log rank, least squares over occupied prototypes)."""
+    cp = cp.astype(np.float64); P = cp.shape[1]; occ = cp.sum(0); tot = occ.sum()
+    out = {"num_prototypes": int(P), "occupied": int((occ > 0).sum())}
+    pocc = occ / max(tot, 1); nz = pocc > 0
+    out["occupancy_entropy_over_log_P"] = float(-(pocc[nz] * np.log(pocc[nz])).sum() / np.log(P))
+    out["raw_purity"] = float(cp.max(0).sum() / max(tot, 1))
+    srt = np.sort(occ[occ > 0])[::-1]; r = np.arange(1, len(srt) + 1)
+    out["zipf_slope"] = float(np.polyfit(np.log(r), np.log(srt), 1)[0]) if len(srt) > 2 else None
+    share = cp / np.maximum(cp.sum(1, keepdims=True), 1)      # class-normalised: each class's distribution over prototypes
+    plural = share.argmax(0); plural[occ == 0] = -1
+    out["by_class"] = {}
+    for ci, name in enumerate(names):
+        n = cp[ci].sum()
+        if n == 0: continue
+        h = cp[ci] / n; nz = h > 0
+        srt_c = np.sort(h)[::-1]; k90 = int(np.searchsorted(np.cumsum(srt_c), 0.9) + 1)
+        out["by_class"][name] = dict(n=int(n), effective_prototypes=float(np.exp(-(h[nz] * np.log(h[nz])).sum())),
+                                     prototypes_for_90pct=k90, prototypes_plurality_normalised=int((plural == ci).sum()),
+                                     top10_mass=float(srt_c[:10].sum()))
+    return out
 
 
 def main():
@@ -170,7 +197,8 @@ def main():
             pin_memory=True, collate_fn=functools.partial(point_collate_fn, mix_prob=0), worker_init_fn=init_fn, drop_last=False)
         set_seed(args.seed)
         official, nb, t1 = defaultdict(float), 0, time.time()
-        acc = {t: dict(n=np.zeros(K), loss=np.zeros(K), ent=np.zeros(K)) for t in terms}
+        P = int(cfg.model.head_num_prototypes)
+        acc = {t: dict(n=np.zeros(K), loss=np.zeros(K), ent=np.zeros(K), cp=np.zeros(K * P, dtype=np.int64)) for t in terms}
         for bi, input_dict in enumerate(loader):
             if args.max_batches and bi >= args.max_batches:
                 break
@@ -185,11 +213,12 @@ def main():
             assert len(rec.losses) == len(rec.matches) == len(rec.entropies) == len(terms), (len(rec.losses), len(rec.matches), len(rec.entropies))
             lab, rolled, principal = pooled_labels(rec.upcasts[0], input_dict)
             src = {"mask_loss": lab, "roll_mask_loss": rolled, "unmask_loss": principal}
-            for t, loss, ent, match in zip(terms, rec.losses, rec.entropies, rec.matches):
+            for t, loss, ent, match, proto in zip(terms, rec.losses, rec.entropies, rec.matches, rec.protos):
                 lt = src[t][match[:, 1]]
-                assert lt.shape[0] == loss.shape[0] == ent.shape[0]
+                assert lt.shape[0] == loss.shape[0] == ent.shape[0] == proto.shape[0]
                 b = (lt + 1).clamp(0, K - 1)   # -1 -> 0, classes 0..9 -> 1..10
                 a = acc[t]
+                a["cp"] += torch.bincount(b * P + proto, minlength=K * P).cpu().numpy()
                 a["n"] += np.bincount(b.cpu().numpy(), minlength=K)
                 a["loss"] += np.bincount(b.cpu().numpy(), weights=loss.double().cpu().numpy(), minlength=K)
                 a["ent"] += np.bincount(b.cpu().numpy(), weights=ent.double().cpu().numpy(), minlength=K)
@@ -207,7 +236,10 @@ def main():
                 l, e = a["loss"][ci] / a["n"][ci], a["ent"][ci] / a["n"][ci]
                 per[cname] = dict(n=int(a["n"][ci]), frac=float(a["n"][ci] / N), loss=float(l), entropy=float(e), kl=float(l - e))
             res["by_term"][t] = dict(n_points=int(N), loss_pointwise=float(a["loss"].sum() / N), entropy_pointwise=float(a["ent"].sum() / N),
-                                      kl_pointwise=float((a["loss"].sum() - a["ent"].sum()) / N), by_class=per)
+                                      kl_pointwise=float((a["loss"].sum() - a["ent"].sum()) / N), by_class=per,
+                                      prototypes=prototype_summary(a["cp"].reshape(K, P), ["unlabelled"] + CLASS_NAMES))
+            np.savez_compressed(out.replace(".json", f"_{name}_{t}_class_x_prototype.npz"), counts=a["cp"].reshape(K, P),
+                                class_names=np.array(["unlabelled"] + CLASS_NAMES))
         results["lists"][name] = res
         print(f"  {name}: official " + " ".join(f"{k} {v:.4f}" for k, v in res["official"].items()), flush=True)
         for t in terms:
