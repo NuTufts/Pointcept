@@ -463,6 +463,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   byte-identical (CPU bit-identity + GPU run-noise checks). Ablation cells P5E.Sc12.lr32v / lr32sm / lr32dos:
   smokes queued (jobs 6698658-60); launch held behind the three cells once the smokes pass (add to CHAINS). Compare
   on probe / LDA / occupancy, not the loss. Smoke run dirs under sonata/p5e/_smoke_zipf (deletable). No Sc1.lr2.
+  Sc12.lr32z DONE 2026-10-31 (report "Sc12.lr32z RESULT"): the Zipf prior in assignment mode collapsed the teacher's
+  targets (2-5 raw-argmax prototypes at iters 100-200, 287 occupied / 28 effective post-Sinkhorn at the end vs the prior's
+  59; targets steeper than the prior after 3 Sinkhorn iterations), I(class;proto)/H 0.13 vs 0.21, rank 67 vs 88, LDA mIoU
+  0.397 vs 0.433 (= uniform at ~0.5M images, ~2.5x compute penalty); feature std identical -> prototype/target collapse,
+  not backbone collapse; the loss (1.84 vs 4.43) only reflects the prior's 4.08-nat entropy. lr32dos (Zipf in softmap
+  mode) launch = PI call; lr32v / lr32sm unaffected. Ad-hoc feature_stats configs under exp/probes/_adhoc/ (not the pacer's
+  probe dirs); `analyze_zipf_cell.py` prints the comparison.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

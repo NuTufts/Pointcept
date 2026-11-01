@@ -624,6 +624,33 @@ ABLATION CELLS (configs generated, smoke-tested, launched held behind the three 
   `P5E.Sc12.lr32dos` (visible + softmap + Zipf; local-crop term kept). COMPARISON AXES: probe / LDA mIoU
   (feature_stats.py) / per-class occupancy; the pretext loss is NOT comparable across objectives or input mixes.
   The uniform-prior A/B at matched images is Sc12.lr32 (probe 0.4823, LDA 0.4326, held-out 4.955).
+Sc12.lr32z RESULT 2026-10-31 (job 6698692, 4 h 59 min; analysis job 6707464 = feature_stats.py + pretext_loss_by_class.py on
+the 384k / 768k / 1247k snapshots, 6707505 = occupancy for the uniform A/B; `analyze_zipf_cell.py`): the Zipf prior as
+implemented (alpha 1.3, K 4096, assignment mode, 3 Sinkhorn iterations) DEGRADES the representation -- a prototype/target
+collapse, not a backbone collapse. (1) Loss: 8.3 -> 1.84 (uniform 4.43) is the prior's doing: the prior's own entropy is
+4.08 nats (59 effective prototypes, 27% of all mass on prototype 1), so the losses are not comparable. Held-out terms:
+loss 2.07 = H(q) 1.50 + KL 0.21 (uniform 4.96 = 4.20 + 0.55). (2) Prototype monitor (argmax of the RAW head logits, every
+10 iters): the Zipf teacher used 2-5 prototypes at iters 100-200 (entropy 0.6 nats; uniform run: ~3700 used, 7.4 nats)
+and recovered slowly to ~160 used / 23 effective at the end -- 0.39 of its prior's effective count, the same ratio the
+uniform run ends at (1600 / 4096 = 0.39). (3) Post-Sinkhorn teacher targets (val, mask term): 287 of 4096 prototypes
+occupied, occupancy entropy 3.33 nats = 28 effective (prior 59), top-1 0.26 / top-10 0.69 / top-59 0.93 (prior 0.27 /
+0.63 / 0.81), rank-occupancy slope -2.7 vs the prior's -1.3 -> 3 Sinkhorn iterations leave the targets STEEPER than the
+prior; I(class;prototype)/H(class) 0.13 vs 0.21 uniform. Every class sits on ~17-55 effective prototypes (led 6, muon 17,
+michel 51); no class owns a prototype set (plurality counts 7-53). (4) Backbone: feature std trajectories identical to the
+uniform run (no variance collapse); effective rank 67 vs 88 (PR 31 vs 49, dims90 82 vs 93); LDA mIoU 0.397 vs 0.433
+(-0.035; probe-equivalent ~0.44 vs 0.482): the Zipf cell at 1.25M images = the uniform cell at ~0.5M images (uniform LDA
+0.382 @384k, 0.417 @768k) -> ~2.5x compute penalty. Per-class LDA IoU losses: proton 0.425 -> 0.311, pion 0.176 -> 0.125,
+led 0.418 -> 0.382, michel 0.158 -> 0.143, electron/muon/gamma/delta -0.02. Trajectory 384k -> 768k -> 1247k: occupied
+189 -> 257 -> 287, I/H 0.114 -> 0.128 -> 0.132, LDA 0.371 -> 0.388 -> 0.397 (recovering, but far behind).
+  READING: Sonata's uniform equipartition is what prevents the head from satisfying the marginal with a bias; a prior
+  that puts 27% on one index lets the teacher collapse in the first 200 iterations and the backbone then learns on
+  ~20-30 effective targets. DOS applies its Zipf prior to softmaps (column-normalised over points, observable
+  supervision, K 1024, plus an unspecified "sharpness modulation"), not to per-point assignments, so this cell does not
+  test DOS itself; it says the prior cannot be dropped into Sonata's assignment loss as is. Options if the Zipf line is
+  pursued: flatter alpha (1.0-1.1) or smaller K, more Sinkhorn iterations (reach the marginal; the slope -2.7 shows the
+  targets overshoot the prior), warm-start from a uniform-prior checkpoint, or test the prior only in softmap mode
+  (lr32dos). The lr32dos ablation cell's value is therefore in question (PI call before launch); lr32v / lr32sm (no
+  Zipf) are unaffected. The pacer's Sc12.lr32z probe ladder will still run and gives the direct probe number.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
