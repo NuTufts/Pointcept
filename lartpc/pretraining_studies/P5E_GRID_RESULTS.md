@@ -657,6 +657,10 @@ led 0.418 -> 0.382, michel 0.158 -> 0.143, electron/muon/gamma/delta -0.02. Traj
   by exactly visible input + Zipf prior; a K 1024 variant (DOS's K) would be a further cell. Why the softmap mode is not
   exposed to the lr32z failure: its target per prototype is a softmax over the POINTS of the cloud, so a per-prototype
   bias cancels and the head cannot meet the Zipf marginal trivially; the prior enters only through the row/column coupling.
+  Sc12.lr32z PROBE LADDER, first two points 2026-11-01 (jobs 6708013/14; remaining 5 wait for the cap): 24k 0.2802 vs
+  uniform 0.2986 (-0.018), 48k 0.3330 vs 0.3308 (+0.002; per class within +-0.01 of uniform, michel 0.059 vs 0.061, led
+  0.453 vs 0.432). So the early-collapse phase itself costs little on the probe; the LDA ladder says the gap opens later
+  (384k -0.011, 1247k -0.035, probe-equivalent ~0.44 vs 0.482): the Zipf cell plateaus early rather than starting low.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
