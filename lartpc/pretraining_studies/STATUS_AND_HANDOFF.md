@@ -470,6 +470,10 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   not backbone collapse; the loss (1.84 vs 4.43) only reflects the prior's 4.08-nat entropy. lr32dos (Zipf in softmap
   mode) launch = PI call; lr32v / lr32sm unaffected. Ad-hoc feature_stats configs under exp/probes/_adhoc/ (not the pacer's
   probe dirs); `analyze_zipf_cell.py` prints the comparison.
+  ABLATION CELLS SUBMITTED HELD 2026-10-31 (PI: test the DOS objective): lr32sm 6708100 > lr32v 6708101 > lr32dos 6708102 in
+  CHAINS after lr32ng. The visible/dos smokes (6699546/47) had not run when these were submitted (cap full); if lr32v or
+  lr32dos dies at iteration 2 with the DDP unused-parameter error, the all-False-mask fix (ee30a35) did not take -- check the
+  first link's log when the pacer releases it.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

@@ -651,6 +651,12 @@ led 0.418 -> 0.382, michel 0.158 -> 0.143, electron/muon/gamma/delta -0.02. Traj
   targets overshoot the prior), warm-start from a uniform-prior checkpoint, or test the prior only in softmap mode
   (lr32dos). The lr32dos ablation cell's value is therefore in question (PI call before launch); lr32v / lr32sm (no
   Zipf) are unaffected. The pacer's Sc12.lr32z probe ladder will still run and gives the direct probe number.
+  PI 2026-10-31: test the DOS objective -> the three ablation cells were submitted held (jobs 6708100 lr32sm, 6708101 lr32v,
+  6708102 lr32dos; CHAINS order ng > sm > v > dos, softmap-only first because its smoke passed; the visible/dos re-smokes
+  6699546/47 are still queued behind the cap). lr32dos keeps K 4096 / alpha 1.3 / 3 iterations so it differs from lr32sm
+  by exactly visible input + Zipf prior; a K 1024 variant (DOS's K) would be a further cell. Why the softmap mode is not
+  exposed to the lr32z failure: its target per prototype is a softmax over the POINTS of the cloud, so a per-prototype
+  bias cancels and the head cannot meet the Zipf marginal trivially; the prior enters only through the row/column coupling.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
