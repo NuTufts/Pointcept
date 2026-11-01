@@ -479,6 +479,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   (job 6708100, pax010), training normally. NOTE for softmap cells: pretext_loss_by_class.py's loss / H(q) / KL columns are
   NOT a decomposition in softmap mode (the recorded loss is per-prototype CE over points / K, the entropy is of the
   row-normalised softmap; the "KL" column goes negative) -- use only its occupancy / class x prototype outputs there.
+  lr32ng / lr32sm DONE 2026-11-01 (report "Sc12.lr32ng + Sc12.lr32sm RESULTS"): ghost-free inputs = null on the LDA proxy
+  (0.4333 vs 0.4326); SOFTMAP TARGET +0.043 LDA (0.4758; probe-equivalent ~0.527 vs 0.482 = more than the S->L width gap at
+  C/12), every class up, proton +0.11; rank 87 = uniform, separability 0.064 vs 0.051. Probe ladders of z/ng/sm run when a
+  cell slot frees (lr32v ends ~17:30, lr32dos ~17:30 on 2026-11-01). lr32sm occupancy rerun at --batch-size 12 (6747969;
+  batch 48 OOMs on A100 in softmap mode: N x K float32 matrices; batch size does not affect softmap targets, the Sinkhorn
+  is per cloud). lr32v / lr32dos finals: feature_stats + by-class auto-submitted by a session waiter when the cells end
+  (adhoc configs under exp/probes/_adhoc/). PI decision pending: softmap objective at C/4 and C as a second family.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

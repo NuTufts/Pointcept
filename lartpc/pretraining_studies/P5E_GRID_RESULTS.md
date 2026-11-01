@@ -661,6 +661,28 @@ led 0.418 -> 0.382, michel 0.158 -> 0.143, electron/muon/gamma/delta -0.02. Traj
   uniform 0.2986 (-0.018), 48k 0.3330 vs 0.3308 (+0.002; per class within +-0.01 of uniform, michel 0.059 vs 0.061, led
   0.453 vs 0.432). So the early-collapse phase itself costs little on the probe; the LDA ladder says the gap opens later
   (384k -0.011, 1247k -0.035, probe-equivalent ~0.44 vs 0.482): the Zipf cell plateaus early rather than starting low.
+Sc12.lr32ng + Sc12.lr32sm RESULTS 2026-11-01 (both 25,980 iters clean; ng 4 h 60 min, sm 4 h 44 min; analysis 6745028 =
+feature_stats.py on the final snapshots, probe ladders pending behind the cap). LDA mIoU on the probe split (uniform A/B
+0.4326, Zipf 0.3973):
+  cell     effrank   PR  dims90  Sb/Sw   LDA mIoU  acc    elec  muon  pion  prot  gamma michel delta led
+  uniform    88.5  49.1    93   0.0509   0.4326  0.808   .594  .879  .176  .425  .371  .158  .440  .418
+  zipf       67.3  31.4    82   0.0553   0.3973  0.789   .579  .867  .125  .311  .350  .143  .422  .382
+  noghost    90.7  50.4    96   0.0472   0.4333  0.809   .592  .879  .180  .451  .372  .167  .429  .396
+  softmap    87.4  38.5   112   0.0641   0.4758  0.829   .616  .894  .232  .539  .402  .190  .476  .456
+  GHOST-FREE INPUTS: +0.0007 -> a null. Removing the ghosts' 46% share of the objective (and 17% of the mask-term loss
+  budget) changes nothing on the probe proxy; proton +0.026 is offset by led -0.022. The "cheaper lever" reading of the
+  occupancy study (ghost weight) is closed. (Its held-out loss / occupancy stats are on ghost-free inputs and not
+  comparable: val fraction 'unlabelled' 0.155 appears because the ghost bin is gone.)
+  SOFTMAP TARGET (DOS Alg. 1 with uniform prior, masked tokens kept): +0.043 LDA mIoU, every class up, largest on proton
+  (+0.11), pion (+0.06), led (+0.04), michel (+0.03), gamma (+0.03); separability tr(Sb)/tr(Sw) 0.064 vs 0.051 at the
+  same effective rank (87 vs 88; variance spread over more dims, dims90 112 vs 93, PR 38 vs 49). Probe-equivalent via the
+  LDA calibration (1.073 x LDA + 0.016, fitted on uniform-assignment cells; the sm probe ladder must confirm): ~0.527 vs
+  0.482 -- larger than the S -> L width gap at C/12 (0.482 -> 0.524) at 1/9 the parameters. If the probe confirms, the
+  per-prototype-over-points target is the single largest lever found in this programme at fixed compute, and the Sonata
+  scaling law's constant term is objective-limited. CAVEATS: one seed; C/12 only; the LDA->probe map may differ across
+  objectives; feature std / rank are not collapsed (87) so the gain is not a degenerate-feature artefact. NEXT: lr32dos
+  (softmap + visible + Zipf) running, lr32v half done; then the probe ladders; then decide whether the softmap objective
+  moves to the C/4 and C tiers (a 2nd family on the scaling surface) -- PI call.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
