@@ -474,6 +474,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   CHAINS after lr32ng. The visible/dos smokes (6699546/47) had not run when these were submitted (cap full); if lr32v or
   lr32dos dies at iteration 2 with the DDP unused-parameter error, the all-False-mask fix (ee30a35) did not take -- check the
   first link's log when the pacer releases it.
+  SMOKES PASSED 2026-11-01: visible 6699546 (2282 iters) and dos 6699547 (2314 iters) trained to their 20-min limit with finite
+  losses and no DDP error -> the ee30a35 fix holds; lr32v / lr32dos can be released as is. lr32sm released 2026-11-01 09:45
+  (job 6708100, pax010), training normally. NOTE for softmap cells: pretext_loss_by_class.py's loss / H(q) / KL columns are
+  NOT a decomposition in softmap mode (the recorded loss is per-prototype CE over points / K, the entropy is of the
+  row-normalised softmap; the "KL" column goes negative) -- use only its occupancy / class x prototype outputs there.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost
