@@ -498,6 +498,12 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   michel .353 vs .214, led flat. DOS S at C/12 beats uniform S at C/4 (0.556) and L at C/12 (0.524); it matches the uniform
   cell's final probe at 192k images (~6.5x fewer). Gap flat +0.08..0.10 from 48k on. Entry added to the cells json
   (tier "c12_dos", not a fit cell). Remaining ladders (ng running, sm/z/v queued) fill in as the pacer frees slots.
+  ALL ABLATION LADDERS DONE 2026-11-02 (report "ALL FIVE ABLATION PROBE LADDERS DONE"): final probes uniform 0.4823, zipf
+  0.4445 (-0.038), noghost 0.4862 (+0.004), visible 0.4865 (+0.004), softmap 0.5264 (+0.044), dos 0.5629 (+0.081); LDA
+  predicted all six within 0.007. Visible-alone leads early and converges; zipf leads to 96k then falls behind. Cells json
+  has all five (tier c12_<flag>). Lc1.lr8 probes through 6144k: 0.6218 vs S@C 0.5908 at the same images; link 2 -> 3
+  handover ~2026-11-02 12:30. Session was reset 2026-11-02 10:50 (compute job restarted); no work lost -- the pacer is a
+  SLURM job and finished everything. NEXT = PI (unchanged): 2nd seed dos+uniform at C/12; K/alpha variants; DOS at C/4, C, M/L.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

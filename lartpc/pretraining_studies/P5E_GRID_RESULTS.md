@@ -725,6 +725,36 @@ jobs 6751064/65 last two; probe dirs exp/probes/P5E.Sc12.lr32dos-mc_lm_416k_c12_
   the uniform cell catches up on within this budget; whether it persists at C/4 and C is exactly the open question.
   z/ng/sm/v probe ladders: ng running (6 points on GPUs, 1247k pending), sm 24k pending, z 24k/48k done (see above),
   v not yet submitted; the pacer runs them as slots free. Caveats unchanged: one seed, C/12 only.
+ALL FIVE ABLATION PROBE LADDERS DONE 2026-11-02 (pacer ran ng/sm/v/z overnight 2026-11-01 22:40 -> 11-02 07:57; 7 points each,
+head last, final eval, best == final at every point). Direct probe mIoU vs the LDA-calibrated prediction (1.073 x LDA + 0.016):
+  cell      24k     48k     96k    192k    384k    768k   1247k | LDA-pred  resid | vs uniform
+  uniform  0.2986  0.3308  0.3625  0.4012  0.4398  0.4702  0.4823 |  0.480   +0.002 |
+  zipf     0.2802  0.3330  0.3694  0.3956  0.4220  0.4342  0.4445 |  0.442   +0.003 | -0.038
+  noghost  0.3013  0.3322  0.3622  0.4021  0.4397  0.4726  0.4862 |  0.481   +0.005 | +0.004
+  visible  0.3032  0.3543  0.3892  0.4148  0.4472  0.4734  0.4865 |  0.480   +0.007 | +0.004
+  softmap  0.3152  0.3923  0.4385  0.4721  0.4957  0.5174  0.5264 |  0.527   -0.001 | +0.044
+  dos      0.3227  0.4115  0.4571  0.4992  0.5408  0.5561  0.5629 |  0.561   +0.002 | +0.081
+  Per-class probe IoU at 1247k (elec muon pion prot gamma michel delta led):
+  uniform  .650 .862 .215 .495 .405 .214 .490 .527
+  zipf     .636 .842 .182 .360 .384 .177 .472 .505
+  noghost  .646 .865 .221 .524 .406 .220 .487 .521
+  visible  .648 .876 .218 .560 .413 .212 .471 .494
+  softmap  .675 .886 .247 .620 .451 .259 .530 .543
+  dos      .686 .903 .266 .722 .479 .353 .565 .530
+  READING: the LDA proxy predicted every cell to within 0.007 (worst: visible), so feature_stats LDA is a valid probe
+  substitute for these objectives too. Ordering and sizes are as the LDA table said: zipf-in-assignment-mode -0.038,
+  ghost-free and visible-alone nulls (+0.004 each, inside the ~0.005 seed/proxy noise), softmap +0.044, DOS +0.081.
+  Curve shapes: the zipf cell LEADS uniform at 48k-96k (+0.007) and then falls behind from 192k on (collapsed targets stop
+  teaching; proton .360 vs .495); visible-alone leads by +0.02-0.03 through 384k and converges to uniform by 1247k (it
+  learns faster, not further, at this budget); softmap and DOS open their gap by 48k and hold it. Proton is the class every
+  non-null variant moves most (visible .560, softmap .620, DOS .722 vs .495); DOS is the only one that moves michel (.353).
+  Cells json: ng/sm/v/z/dos entries added (tier "c12_<flag>", not fit cells).
+Lc1.lr8 (L at C) PROBE LADDER so far (2026-11-02, link 2 at ~22.5 h of 24 h, snapshots to 6144k probed):
+  images   24k    48k    96k    192k   384k   768k   1536k  3072k  4608k  6144k
+  L@C     .2948  .3131  .3315  .3555  .3828  .4669  .5284  .5849  .6086  .6218
+  S@C     .2524  .2765  .2929  .2995  .3559  .4294  .4988  .5536  .5774  .5908
+  L leads S by +0.031 at 6144k (michel .519 vs .450, pion .339 vs .317, proton .783 vs .765); S's final was 0.6061 at 14.96M.
+  The L cell passes the S cell's final probe between 4608k and 6144k (~1/3 of the images). Final expected ~2026-11-04.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
