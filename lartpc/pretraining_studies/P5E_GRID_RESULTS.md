@@ -683,6 +683,31 @@ feature_stats.py on the final snapshots, probe ladders pending behind the cap). 
   objectives; feature std / rank are not collapsed (87) so the gain is not a degenerate-feature artefact. NEXT: lr32dos
   (softmap + visible + Zipf) running, lr32v half done; then the probe ladders; then decide whether the softmap objective
   moves to the C/4 and C tiers (a 2nd family on the scaling surface) -- PI call.
+Sc12.lr32v + Sc12.lr32dos RESULTS 2026-11-01 (v 4 h 16 min, dos 4 h 19 min, both 25,980 iters clean; analysis 6750613;
+visible mode is ~15% faster per iteration since the student sees fewer points). Full C/12 S table, LDA mIoU on the probe split:
+  cell     effrank   PR  dims90  Sb/Sw   LDA mIoU  acc    elec  muon  pion  prot  gamma michel delta led   train-log loss
+  uniform    88.5  49.1    93   0.0509   0.4326  0.808   .594  .879  .176  .425  .371  .158  .440  .418   4.428
+  zipf       67.3  31.4    82   0.0553   0.3973  0.789   .579  .867  .125  .311  .350  .143  .422  .382   1.841
+  noghost    90.7  50.4    96   0.0472   0.4333  0.809   .592  .879  .180  .451  .372  .167  .429  .396   (ghost-free inputs)
+  visible    75.3  41.4    82   0.0615   0.4322  0.814   .599  .885  .167  .485  .367  .164  .419  .370   4.998
+  softmap    87.4  38.5   112   0.0641   0.4758  0.829   .616  .894  .232  .539  .402  .190  .476  .456   3.911
+  dos        72.5  33.9    89   0.0807   0.5082  0.845   .627  .907  .247  .660  .423  .253  .493  .454   3.206
+  VISIBLE INPUT alone: null on the mean (-0.0004) but it reshapes the classes (proton +0.06, led -0.05) and lowers the
+  rank (75 vs 88) while raising separability (0.062 vs 0.051) -- the same signature as the softmap cells, weaker.
+  DOS = visible + softmap + Zipf(1.3): +0.076 LDA mIoU over uniform, +0.032 over softmap alone; every class up; proton
+  0.425 -> 0.660, michel 0.158 -> 0.253, pion 0.176 -> 0.247. Probe-equivalent via the LDA calibration ~0.561 -- the
+  uniform S cell at C/4 (S9, 3x the compute) is 0.556 and L at C/12 is 0.524. The DOS probe ladder is running NOW
+  (pacer took it first; final point job 6751065) and gives the direct number within ~2 h. The Zipf prior that collapsed
+  the assignment-mode cell HELPS in softmap mode (+0.032 over the uniform-prior softmap): there the prior shapes how many
+  points each prototype's column claims and a per-prototype bias cannot satisfy it (column softmax over points).
+  NOTE on the occupancy columns for softmap cells: the hook's "assignment" is the argmax of the row-normalised softmap,
+  which is not a per-point assignment in that objective (I/H 0.05, eff 2700-3950); do not read class-prototype structure
+  from it. The train-log losses in the last column are objective-specific and not comparable.
+  READING: at fixed S width and C/12 compute, the target definition moves the probe proxy by more than width (S -> L,
+  +0.042) or 3x compute (C/12 -> C/4, +0.074). Uniform-assignment Sonata is leaving most of the representation quality on
+  the table; the Sonata scaling law's intercept is objective-limited and its exponents may be too. Open: seed noise at C/12
+  (LDA proxy rms 0.006 vs probe; a 2nd seed of dos and uniform would settle it), K (DOS uses 1024), alpha, and whether
+  the gain holds at C/4 / C and at M / L (a DOS family on the surface = the natural next programme). PI call.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002

@@ -486,6 +486,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   batch 48 OOMs on A100 in softmap mode: N x K float32 matrices; batch size does not affect softmap targets, the Sinkhorn
   is per cloud). lr32v / lr32dos finals: feature_stats + by-class auto-submitted by a session waiter when the cells end
   (adhoc configs under exp/probes/_adhoc/). PI decision pending: softmap objective at C/4 and C as a second family.
+  lr32v / lr32dos DONE 2026-11-01 (report "Sc12.lr32v + Sc12.lr32dos RESULTS"): visible alone null (0.4322; proton +0.06,
+  led -0.05, rank 75); DOS (visible + softmap + Zipf) LDA 0.5082 = +0.076 over uniform (+0.032 over softmap alone), every
+  class up, proton 0.66, michel 0.25; probe-equivalent ~0.56 = the uniform S cell at C/4. DOS probe ladder running first
+  (final point 6751065, ~2 h); z/ng/sm ladders follow. Softmap-mode occupancy columns are not interpretable (row argmax of a
+  column-normalised target). All 5 ablation cells + analyses done; nothing of the DOS programme is launched beyond C/12.
+  NEXT = PI: (a) 2nd seed of dos + uniform at C/12 (noise floor), (b) K 1024 / alpha variants, (c) DOS family at C/4, C and
+  M/L on the scaling surface. Configs come from gen_p05_configs.py (MODEL_EXTRA flags), launcher launch_p5e_tier_cells.sh.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost
