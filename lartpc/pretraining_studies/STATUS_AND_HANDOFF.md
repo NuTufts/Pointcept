@@ -493,6 +493,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   column-normalised target). All 5 ablation cells + analyses done; nothing of the DOS programme is launched beyond C/12.
   NEXT = PI: (a) 2nd seed of dos + uniform at C/12 (noise floor), (b) K 1024 / alpha variants, (c) DOS family at C/4, C and
   M/L on the scaling surface. Configs come from gen_p05_configs.py (MODEL_EXTRA flags), launcher launch_p5e_tier_cells.sh.
+  lr32dos DIRECT PROBE DONE 2026-11-01 (report "Sc12.lr32dos DIRECT PROBE LADDER"): 0.3227/0.4115/0.4571/0.4992/0.5408/
+  0.5561/0.5629 vs uniform 0.2986/.../0.4823 -> final +0.081 (LDA predicted 0.561: calibration holds); proton .722 vs .495,
+  michel .353 vs .214, led flat. DOS S at C/12 beats uniform S at C/4 (0.556) and L at C/12 (0.524); it matches the uniform
+  cell's final probe at 192k images (~6.5x fewer). Gap flat +0.08..0.10 from 48k on. Entry added to the cells json
+  (tier "c12_dos", not a fit cell). Remaining ladders (ng running, sm/z/v queued) fill in as the pacer frees slots.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

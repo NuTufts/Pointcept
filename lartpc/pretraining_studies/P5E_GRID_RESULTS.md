@@ -708,6 +708,23 @@ visible mode is ~15% faster per iteration since the student sees fewer points). 
   the table; the Sonata scaling law's intercept is objective-limited and its exponents may be too. Open: seed noise at C/12
   (LDA proxy rms 0.006 vs probe; a 2nd seed of dos and uniform would settle it), K (DOS uses 1024), alpha, and whether
   the gain holds at C/4 / C and at M / L (a DOS family on the surface = the natural next programme). PI call.
+Sc12.lr32dos DIRECT PROBE LADDER DONE 2026-11-01 (7 snapshots, head last, final eval, best == final at every point;
+jobs 6751064/65 last two; probe dirs exp/probes/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0/img*):
+  images     24k     48k     96k    192k    384k    768k   1247k
+  dos      0.3227  0.4115  0.4571  0.4992  0.5408  0.5561  0.5629
+  uniform  0.2986  0.3308  0.3625  0.4012  0.4398  0.4702  0.4823
+  delta    +0.024  +0.081  +0.095  +0.098  +0.101  +0.086  +0.081
+  Final 0.5629 vs 0.4823 = +0.081 on the probe axis; the LDA calibration predicted ~0.561 (residual +0.002, so the
+  LDA-to-probe map fitted on uniform cells holds for a softmap cell). Per-class probe IoU at 1247k (dos / uniform):
+  electron .686/.650  muon .903/.862  pion .266/.215  proton .722/.495  gamma .479/.405  michel .353/.214  delta .565/.490
+  led .530/.527 -- every class up except led (flat); proton +0.23, michel +0.14.
+  Placement on the surface (probe axis): DOS S at C/12 (0.563) > uniform S at C/4 (S9, 0.556) > L at C/12 (0.524) > M at
+  C/12 (0.500); below M at C/4 (0.568) and L at C/4 (0.590). The DOS cell passes the uniform cell's FINAL probe (0.482)
+  at its 192k point (0.499): the same probe quality for ~6.5x fewer images; its 384k point (0.541) already beats L at C/12.
+  The gap opens by 48k (+0.08) and is roughly flat (+0.08..0.10) thereafter, i.e. it is not an early-training effect that
+  the uniform cell catches up on within this budget; whether it persists at C/4 and C is exactly the open question.
+  z/ng/sm/v probe ladders: ng running (6 points on GPUs, 1247k pending), sm 24k pending, z 24k/48k done (see above),
+  v not yet submitted; the pacer runs them as slots free. Caveats unchanged: one seed, C/12 only.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
