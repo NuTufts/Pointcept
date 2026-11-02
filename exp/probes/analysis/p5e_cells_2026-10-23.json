@@ -307,6 +307,24 @@
    "96000": 0.3787
   }
  },
+ "P5E.Lc1.lr8-mc_lm_416k_c1_lr8-s0": {
+  "images_seen": 14964480,
+  "iters_per_epoch": 8660,
+  "note": "L at full C (36 epochs, muP from S base at the full-C S rate 0.8e-3); RUNNING as of 2026-11-02 (link 3 of 5); probes = final-eval val mIoU per snapshot so far",
+  "probes": {
+   "1536000": 0.5284,
+   "192000": 0.3555,
+   "24000": 0.2948,
+   "3072000": 0.5849,
+   "384000": 0.3828,
+   "4608000": 0.6086,
+   "48000": 0.3131,
+   "6144000": 0.6218,
+   "768000": 0.4669,
+   "96000": 0.3315
+  },
+  "tier": "c1"
+ },
  "P5E.Lc12.lr32-mc_lm_416k_c12_mup_lr32-s0": {
   "epochs": [
    5.3159,
