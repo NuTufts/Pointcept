@@ -789,6 +789,22 @@ EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL (2026-11-03; PI request:
     per-class/protomap jsons+npz _protomap (fit pipeline) and _xeval_{v6lr,L0}_fitng_all3 (common pipeline); cells json entry
     V6LR-mc_prod4_390k_noghost-s0 (tier "external"); probe_curves.csv row. Harvest + figures regenerated (no fit-cell input changed).
 
+  ADDENDUM 2026-11-03 (PI: wandb train loss 2.528 vs held-out 3.94). (1) 2.528 is STAGE 1 at its epoch 42 (train.log 2.5283); the
+    deployed checkpoint is stage-2 epoch 42, train-log epoch mean 2.308 (mask 2.19 / roll 2.42 / unmask 2.31). (2) The held-out
+    protocol itself is not the gap: model.train() (drop_path on) 3.928, DropPath-only 3.928, eval+autocast 3.944, train+autocast 3.928
+    (L0: eval 4.272 / train 4.289); schedule values verified flat after warm-up; within-epoch drift < 0.01. (3) LABEL VERSION IS:
+    the in-place expansion rewrites `hasmatch`, which true_points_only uses, so under asis the v6 pipeline keeps points v6 never saw
+    as "true". precomplete: V6LR own pipeline 3.304 (asis 3.943), common 3.288 (asis 3.872); L0 own 4.174 (asis 4.272), common
+    3.777 (asis 3.821). Shift 0.64 vs 0.10 -> the common-pipeline ranking above FLIPS: with pre-expansion labels V6LR 3.288 < L0
+    3.777 (per term 3.94/4.09/2.56 vs 4.05/4.17/3.45); decomposition V6LR H(q) 1.81 / KL 2.11 (mask), L0 3.02 / 1.06 (sharper
+    targets, larger KL, as before). External or pre-2026-08-19 checkpoints must be evaluated with --label-version precomplete.
+    (4) v6 trained on the v2_expandedclasses production (390k pointceptdata_dlmerged files, zero overlap with v3_larmatch); that
+    directory is GONE from Tufts storage, so the held-out loss on v6's own distribution is not reproducible; the remaining
+    3.30 - 2.31 = 1.0 is the fit cells' generic train-log -> held-out offset (+0.33..0.44, L0 precomplete 4.174 vs 3.847, Sc1.lr8
+    4.523 vs 4.098; NOT drop_path / autocast / schedule / labels / mix_prob - still unexplained) plus ~0.6 attributed to the v2 -> v3
+    production change (masked terms +1.7, unmask +0.3: the OOD-concentration signature). pretext_val_loss.py gained --model-mode
+    {eval,train,droppath} and --amp (defaults unchanged). Report section E; cells json V6LR/L0 entries carry the precomplete values.
+
 PROTOTYPE <-> CLASS MAP ACROSS OBJECTIVES (2026-11-02; PI question: a prototype-class assignment valid across the Sonata
 assignment objective and the DOS softmap objective, to correlate feature structure with the probe; `pretext_loss_by_class.py`
 now writes four (class x prototype) tables per term, `analyze_prototype_class_map.py` aggregates; outputs

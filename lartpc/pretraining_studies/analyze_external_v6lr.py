@@ -173,7 +173,9 @@ def main():
     L.append("Sonata's pretext loss is only meaningful on a pipeline the model was trained for: the Sinkhorn target and the "
              "student softmax disagree by 2-4 nats per point on out-of-distribution inputs (section D of the note). "
              "'common' = fit-cell pipeline with ghosts removed, no larmatch filter, no cosmic drop, no flips, nu-anchored "
-             "crops; both models are in-distribution on it (identical to the v6 pipeline without rotations to 0.001).\n")
+             "crops; both models are in-distribution on it (identical to the v6 pipeline without rotations to 0.001). "
+             "All numbers in C and D read the files with label_version=asis (today's partly expanded labels); section E shows the "
+             "comparison with pre-expansion labels, where the V6LR-vs-L0 common-pipeline ranking flips.\n")
     L.append("| model | pipeline | batch | loss | mask | roll | unmask |")
     L.append("|---|---|---|---|---|---|---|")
     def hrow(lab, pipe, h):
@@ -233,6 +235,63 @@ def main():
         b = r["bc_fit"]["mask_loss"] if r["bc_fit"] else None
         if b:
             L.append(f"| {r['label']} | {b['loss']:.3f} | {b['H']:.3f} | {b['KL']:.3f} | {b['I_over_H']:.3f} | {b['purity']:.3f} | {b['effP']:.0f} |")
+
+    # ------------------------------------------------------------ E. train-log vs held-out (2026-11-03, PI question)
+    # Last-epoch mean of the per-iteration train-log loss (grep "Train: [<last>/" of each train.log; the
+    # per-epoch "Train result" line is the same mean). V6LR = stage-2 epoch 42 (the deployed checkpoint);
+    # stage 1 (too-large jitter) logged 2.5283 at ITS epoch 42, which is the wandb number first quoted.
+    TRAINLOG = {"V6LR": 2.3079, "P5E.L0": 3.8466, "P5E.Sc1.lr8": 4.0976}
+    L.append("\n## E. Train-log loss vs held-out loss: protocol and label-version tests\n")
+    L.append("The train log averages a moving student (drop_path on, autocast for v6) over the training inputs; the held-out "
+             "number re-runs the frozen checkpoint in eval mode, fp32, end-of-schedule mask/temperature, on 5k val events. "
+             "Tested here: model mode (train = drop_path on; droppath = eval + DropPath modules only), autocast, and the label "
+             "version the files are read with (asis = labels as stored today, ~half the files were label-expanded in place "
+             "since 2026-08-19, which also rewrites `hasmatch`, the flag the v6 pipeline's ghost removal uses; precomplete = "
+             "the pre-expansion labels). The v6 model trained on the v2_expandedclasses production (390k files), which no "
+             "longer exists on Tufts storage; every held-out number is on the v3_larmatch files of the fit cells.\n")
+    L.append("| model | train log (last epoch) | held-out own pipeline, asis | mode train | mode droppath | eval + autocast | train + autocast | own pipeline, precomplete |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    E_files = {
+        "V6LR": dict(asis=f"{V6}/pretext_loss_asis_seed0_v6pipeline.json", train=f"{V6}/pretext_loss_asis_seed0_v6pipeline_modetrain.json",
+                     dp=f"{V6}/pretext_loss_asis_seed0_v6pipeline_modedroppath.json", amp=f"{V6}/pretext_loss_asis_seed0_v6pipeline_amp.json",
+                     trainamp=f"{V6}/pretext_loss_asis_seed0_v6pipeline_modetrain_amp.json", pre=f"{V6}/pretext_loss_precomplete_seed0_v6pipeline.json"),
+        "P5E.L0": dict(asis=f"sonata/p5e/{run_of('P5E.L0')}/pretext_loss_asis_seed0.json", train=f"sonata/p5e/{run_of('P5E.L0')}/pretext_loss_asis_seed0_modetrain.json",
+                       dp=f"sonata/p5e/{run_of('P5E.L0')}/pretext_loss_asis_seed0_modedroppath.json", amp=None, trainamp=None,
+                       pre=f"sonata/p5e/{run_of('P5E.L0')}/pretext_loss_precomplete_seed0_valonly.json"),
+        "P5E.Sc1.lr8": dict(asis=f"sonata/p5e/{run_of('P5E.Sc1.lr8')}/pretext_loss_asis_seed0.json", train=None, dp=None, amp=None, trainamp=None, pre=None),
+    }
+    for k, fs in E_files.items():
+        hs = {n: (heldout(f) if f else None) for n, f in fs.items()}
+        rows[k]["trainlog_last_epoch"] = TRAINLOG[k]
+        rows[k]["own_precomplete"] = hs["pre"]
+        rows[k]["mode_tests"] = {n: (h["loss"] if h else None) for n, h in hs.items()}
+        L.append(f"| {rows[k]['label']} | {TRAINLOG[k]:.3f} | " + " | ".join(f3(hs[n]["loss"] if hs[n] else None) for n in ("asis", "train", "dp", "amp", "trainamp", "pre")) + " |")
+    L.append("\nTerms, own pipeline (mask / roll / unmask): train log vs held-out asis vs held-out precomplete:\n")
+    L.append("| model | train log | asis | precomplete |")
+    L.append("|---|---|---|---|")
+    TERMS_LOG = {"V6LR": (2.1861, 2.4243, 2.3106), "P5E.L0": (3.7458, 4.0689, 3.7858)}
+    for k in ("V6LR", "P5E.L0"):
+        a, pr = heldout(E_files[k]["asis"]), rows[k]["own_precomplete"]
+        tl = TERMS_LOG[k]
+        fmt = lambda h: f"{h['mask_loss']:.2f} / {h['roll_mask_loss']:.2f} / {h['unmask_loss']:.2f}" if h else "-"
+        L.append(f"| {rows[k]['label']} | {tl[0]:.2f} / {tl[1]:.2f} / {tl[2]:.2f} | {fmt(a)} | {fmt(pr)} |")
+    L.append("\nCommon pipeline with pre-expansion labels (val, batch 64), loss and decomposition:\n")
+    L.append("| model | loss | mask | roll | unmask | term | H(q) | KL |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    for k, lf, bf in (("V6LR", f"{V6}/pretext_loss_precomplete_seed0_xeval_v6lr_fitng_all3.json", f"{V6}/pretext_loss_byclass_precomplete_seed0_xeval_v6lr_fitng_all3.json"),
+                      ("P5E.L0", f"{V6}/pretext_loss_precomplete_seed0_xeval_L0_fitng_all3_bs64.json", f"{V6}/pretext_loss_byclass_precomplete_seed0_xeval_L0_fitng_all3.json")):
+        h = heldout(lf)
+        rows[k]["common_precomplete"] = h
+        rows[k]["bc_common_precomplete"] = {t: byclass(bf, t) for t in ("mask_loss", "roll_mask_loss", "unmask_loss")}
+        if h:
+            first = True
+            for t, b in rows[k]["bc_common_precomplete"].items():
+                if b:
+                    L.append(f"| {rows[k]['label'] if first else ''} | {h['loss']:.3f} | {h['mask_loss']:.3f} | {h['roll_mask_loss']:.3f} | {h['unmask_loss']:.3f} | {t} | {b['H']:.3f} | {b['KL']:.3f} |" if first else
+                             f"| | | | | | {t} | {b['H']:.3f} | {b['KL']:.3f} |")
+                    first = False
+            if first:
+                L.append(f"| {rows[k]['label']} | {h['loss']:.3f} | {h['mask_loss']:.3f} | {h['roll_mask_loss']:.3f} | {h['unmask_loss']:.3f} | - | - | - |")
 
     # ------------------------------------------------------------ figure
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))

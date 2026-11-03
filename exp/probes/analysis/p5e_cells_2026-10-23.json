@@ -55,7 +55,12 @@
    "7680000": 0.6593,
    "9216000": 0.665,
    "96000": 0.3349
-  }
+  },
+  "heldout_val_loss_common_pipeline_bs64": 3.821,
+  "heldout_val_loss_common_pipeline_precomplete_bs64": 3.777,
+  "heldout_val_loss_precomplete_bs48": 4.174,
+  "heldout_val_loss": 4.272,
+  "final_loss_last_epoch_trainlog": 3.8466
  },
  "P5E.L1-mc_lm_416k_c4-s0": {
   "epochs": [
@@ -4589,6 +4594,10 @@
    "35880000": 0.6791
   },
   "tier": "external",
-  "width": "L"
+  "width": "L",
+  "heldout_val_loss_own_pipeline_precomplete_bs64": 3.304,
+  "heldout_val_loss_common_pipeline_precomplete_bs64": 3.288,
+  "final_loss_last_epoch_trainlog_stage1_epoch42": 2.5283,
+  "trainlog_vs_heldout_note": "2026-11-03: wandb 2.528 = stage-1 epoch 42; stage-2 epoch-42 train-log mean 2.308. Held-out asis numbers read label-expanded files (hasmatch rewritten -> v6 ghost removal differs): precomplete gives own 3.304 / common 3.288 (L0 common precomplete 3.777). Model mode (train/droppath) and autocast change the held-out loss by <0.02. v6 trained on v2_expandedclasses files, deleted from Tufts storage; all held-out numbers are on v3_larmatch files. Generic train-log->held-out offset of fit cells (+0.33..0.44) not explained by mode/amp/labels."
  }
 }

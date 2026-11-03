@@ -46,6 +46,11 @@ def parse():
     ap.add_argument("--seed", type=int, default=0, help="crops / masks seed (same for every checkpoint)")
     ap.add_argument("--max-batches", type=int, default=None, help="debug: stop early")
     ap.add_argument("--out", default=None, help="default <run-dir>/pretext_loss_<label_version>_seed<seed>.json")
+    ap.add_argument("--model-mode", default="eval", choices=["eval", "train", "droppath"],
+                    help="eval (default) = model.eval(): no drop_path, deterministic student; "
+                         "train = model.train() (drop_path on, as during training; the EMA update lives in "
+                         "after_step so nothing is modified); droppath = eval + only the DropPath modules in train mode")
+    ap.add_argument("--amp", action="store_true", help="run the forward under fp16 autocast, as a training run with enable_amp=True did")
     return ap.parse_args()
 
 
@@ -83,12 +88,19 @@ def main():
     model.mask_ratio = model.mask_ratio_base
     model.teacher_temp = model.teacher_temp_base
     model.eval()
+    if args.model_mode == "train":
+        model.train()
+    elif args.model_mode == "droppath":
+        from timm.layers import DropPath
+        for m in model.modules():
+            if isinstance(m, DropPath):
+                m.train()
     print(f"[{run}] {os.path.relpath(weight, run_dir)} (epoch {ep}, iter {it}) loaded in {time.time()-t0:.0f}s; "
           f"mask_size {model.mask_size:.4g} mask_ratio {model.mask_ratio} teacher_temp {model.teacher_temp}", flush=True)
 
     results = dict(run_id=run, weight=weight, epoch=ep, iter_in_epoch=it, seed=args.seed,
                    subset_seed=args.subset_seed, n_events=args.n_events, batch_size=args.batch_size,
-                   num_workers=args.num_workers, mode="eval", lists={}, label_version=None)
+                   num_workers=args.num_workers, mode=args.model_mode, amp=args.amp, lists={}, label_version=None)
     init_fn = functools.partial(worker_init_fn, num_workers=args.num_workers, rank=0, seed=args.seed)
     for spec in args.lists:
         name, path = spec.split("=", 1)
@@ -116,7 +128,7 @@ def main():
             for k in input_dict:
                 if isinstance(input_dict[k], torch.Tensor):
                     input_dict[k] = input_dict[k].cuda(non_blocking=True)
-            with torch.no_grad():
+            with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16, enabled=args.amp):
                 od = model(input_dict)
             for k, v in od.items():
                 sums[k] += float(v)

@@ -28,7 +28,7 @@ Law = the 10-cell linear-in-logs probe law mIoU = c + a log10 N + b log10 D eval
 
 ## C. Held-out eval-mode pretext loss (5k val events) by input pipeline
 
-Sonata's pretext loss is only meaningful on a pipeline the model was trained for: the Sinkhorn target and the student softmax disagree by 2-4 nats per point on out-of-distribution inputs (section D of the note). 'common' = fit-cell pipeline with ghosts removed, no larmatch filter, no cosmic drop, no flips, nu-anchored crops; both models are in-distribution on it (identical to the v6 pipeline without rotations to 0.001).
+Sonata's pretext loss is only meaningful on a pipeline the model was trained for: the Sinkhorn target and the student softmax disagree by 2-4 nats per point on out-of-distribution inputs (section D of the note). 'common' = fit-cell pipeline with ghosts removed, no larmatch filter, no cosmic drop, no flips, nu-anchored crops; both models are in-distribution on it (identical to the v6 pipeline without rotations to 0.001). All numbers in C and D read the files with label_version=asis (today's partly expanded labels); section E shows the comparison with pre-expansion labels, where the V6LR-vs-L0 common-pipeline ranking flips.
 
 | model | pipeline | batch | loss | mask | roll | unmask |
 |---|---|---|---|---|---|---|
@@ -89,3 +89,31 @@ Same quantities on the fit-cell pipeline (V6LR out of distribution there; L0 in 
 | L0 (L at C, untuned lr) | 4.146 | 3.239 | 0.907 | 0.258 | 0.529 | 3727 |
 | S at C (Sc1.lr8) | 4.589 | 3.686 | 0.903 | 0.308 | 0.548 | 3683 |
 | L at C/4 (L7) | 4.323 | 3.577 | 0.745 | 0.270 | 0.539 | 3813 |
+
+## E. Train-log loss vs held-out loss: protocol and label-version tests
+
+The train log averages a moving student (drop_path on, autocast for v6) over the training inputs; the held-out number re-runs the frozen checkpoint in eval mode, fp32, end-of-schedule mask/temperature, on 5k val events. Tested here: model mode (train = drop_path on; droppath = eval + DropPath modules only), autocast, and the label version the files are read with (asis = labels as stored today, ~half the files were label-expanded in place since 2026-08-19, which also rewrites `hasmatch`, the flag the v6 pipeline's ghost removal uses; precomplete = the pre-expansion labels). The v6 model trained on the v2_expandedclasses production (390k files), which no longer exists on Tufts storage; every held-out number is on the v3_larmatch files of the fit cells.
+
+| model | train log (last epoch) | held-out own pipeline, asis | mode train | mode droppath | eval + autocast | train + autocast | own pipeline, precomplete |
+|---|---|---|---|---|---|---|---|
+| V6LR (deployed v6, 92 ep of 390k) | 2.308 | 3.943 | 3.928 | 3.928 | 3.944 | 3.928 | 3.304 |
+| L0 (L at C, untuned lr) | 3.847 | 4.272 | 4.289 | 4.289 | - | - | 4.174 |
+| S at C (Sc1.lr8) | 4.098 | 4.523 | - | - | - | - | - |
+
+Terms, own pipeline (mask / roll / unmask): train log vs held-out asis vs held-out precomplete:
+
+| model | train log | asis | precomplete |
+|---|---|---|---|
+| V6LR (deployed v6, 92 ep of 390k) | 2.19 / 2.42 / 2.31 | 4.59 / 4.81 / 3.19 | 3.95 / 4.11 / 2.58 |
+| L0 (L at C, untuned lr) | 3.75 / 4.07 / 3.79 | 4.18 / 4.53 / 4.19 | 4.06 / 4.41 / 4.11 |
+
+Common pipeline with pre-expansion labels (val, batch 64), loss and decomposition:
+
+| model | loss | mask | roll | unmask | term | H(q) | KL |
+|---|---|---|---|---|---|---|---|
+| V6LR (deployed v6, 92 ep of 390k) | 3.288 | 3.944 | 4.094 | 2.557 | mask_loss | 1.808 | 2.107 |
+| | | | | | roll_mask_loss | 1.875 | 2.177 |
+| | | | | | unmask_loss | 1.865 | 0.590 |
+| L0 (L at C, untuned lr) | 3.777 | 4.050 | 4.169 | 3.446 | mask_loss | 3.023 | 1.055 |
+| | | | | | roll_mask_loss | 3.039 | 1.158 |
+| | | | | | unmask_loss | 2.926 | 0.497 |

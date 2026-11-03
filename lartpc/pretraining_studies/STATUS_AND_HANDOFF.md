@@ -513,6 +513,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  EXTERNAL V6LR ADDENDUM 2026-11-03 (PI: wandb 2.528 vs held-out 3.94): 2.528 = stage-1 epoch 42; stage-2 epoch-42 train log 2.308.
+  Held-out protocol (drop_path / autocast) changes < 0.02. Label version does: the in-place expansion rewrites hasmatch (v6 ghost
+  removal) -> precomplete: own 3.304, common 3.288 vs L0 common 3.777 (ranking flips vs the asis 3.872 > 3.821 quoted below).
+  v6's v2_expandedclasses training files are gone from Tufts storage (13 kpv2 downstream configs point at them too). Generic fit-cell
+  train-log -> held-out offset (+0.33..0.44) still unexplained. Report section E, PROVENANCE.md, results-file ADDENDUM. NEXT = PI unchanged.
   EXTERNAL V6LR DONE 2026-11-03 (report "EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL"; PI asked for every
   scaling-study metric on the deployed MicroBooNE reco backbone pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/
   model/epoch_42.pth, for internal documentation). Traced: L architecture, 50 ep lr 2e-3 (linear-space charge jitter) + 42 ep lr 2e-4
