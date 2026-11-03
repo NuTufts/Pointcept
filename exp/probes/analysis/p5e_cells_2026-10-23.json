@@ -310,7 +310,7 @@
  "P5E.Lc1.lr8-mc_lm_416k_c1_lr8-s0": {
   "images_seen": 14964480,
   "iters_per_epoch": 8660,
-  "note": "L at full C (36 epochs, muP from S base at the full-C S rate 0.8e-3); RUNNING as of 2026-11-02 (link 3 of 5); probes = final-eval val mIoU per snapshot so far",
+  "note": "L at full C (36 epochs, muP from S base at the full-C S rate 0.8e-3); RUNNING as of 2026-11-03 (link 3 timed out at epoch 27/36 iter 2378 with model_last saved at the timeout; link 4 pending); probes = final-eval val mIoU per snapshot so far",
   "probes": {
    "1536000": 0.5284,
    "192000": 0.3555,
@@ -321,6 +321,8 @@
    "48000": 0.3131,
    "6144000": 0.6218,
    "768000": 0.4669,
+   "7680000": 0.6298,
+   "9216000": 0.6369,
    "96000": 0.3315
   },
   "tier": "c1"
