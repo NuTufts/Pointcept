@@ -21,6 +21,25 @@ official per-term means reproduce those jsons), but the forward is instrumented:
 Rolled (roll_mask) labels are obtained by applying roll_point's view swap to the
 pooled labels; unmask labels index the principal-view subset.
 
+Class x prototype tables (2026-11-02, PI question: a prototype<->class map valid across
+the Sonata assignment objective and the DOS softmap objective). Per term, four (class, P)
+tables are accumulated over the matched teacher points and saved in the npz:
+  * counts     -- argmax of the balanced target (legacy; in softmap mode the argmax of the
+                  row-normalised S_T, which the prior makes hard to interpret);
+  * raw_hard   -- argmax_k of the RAW teacher prototype similarity s_ik (no balancing; the
+                  prototype monitor's quantity) -- a property of the head's partition of
+                  feature space, identical in construction for every objective;
+  * raw_soft   -- softmax_k(s_ik / proto_temp) summed per class (proto_temp fixed, default
+                  0.07 = the final teacher temperature of every cell): the un-balanced
+                  teacher posterior, the same object in both objectives;
+  * loss_joint -- the joint J(i,k) the loss integrates over, collapsed onto the class of i:
+                  assignment J = q_ik (each point mass 1); softmap J = S_T(i,k) * n_cloud / K
+                  (each cloud mass n_cloud, so the total is the point count in both modes).
+                  In softmap mode its class marginal is the loss mass per class, not the
+                  class frequency -- the prior's reweighting of the classes.
+Each table gets the prototype_summary statistics plus mutual information I(class; prototype)
+over the labelled classes, normalised by H(class) and by H(prototype).
+
     pretext_loss_by_class.py --run-dir sonata/p5e/<run> [--weight model/model_last.pth]
         [--lists val=<list> train=<list>] [--n-events 5000] [--batch-size 48] [--seed 0]
         [--out <json>]
@@ -41,6 +60,7 @@ from pretext_val_loss import load_checkpoint, VAL_LIST, TRAIN_LIST  # noqa: E402
 
 CLASS_NAMES = ["electron", "muon", "pion", "proton", "gamma", "michel", "delta", "led", "ghost", "other"]
 TERMS = ["mask_loss", "roll_mask_loss", "unmask_loss"]
+CHUNK = 8192   # rows per chunk of the (n, P) softmax / joint reductions
 
 
 def parse():
@@ -55,6 +75,7 @@ def parse():
     ap.add_argument("--num-workers", type=int, default=12)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-batches", type=int, default=None)
+    ap.add_argument("--proto-temp", type=float, default=0.07, help="fixed temperature of the raw_soft table (same for every cell)")
     ap.add_argument("--out", default=None)
     return ap.parse_args()
 
@@ -70,6 +91,7 @@ class Recorder:
 
     def reset(self):
         self.losses, self.entropies, self.matches, self.upcasts, self.protos = [], [], [], [], []
+        self.sims, self.joints = [], []   # raw teacher prototype similarities (n, K); loss-weighted joint J(i, k) (n, K)
 
     def __enter__(self):
         m, rec, ts = self.model, self, self.ts
@@ -95,7 +117,9 @@ class Recorder:
 
         def sk(feat, temp, num_iter=3, **kw):
             q = osk(feat, temp, num_iter, **kw)
-            rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(q.argmax(-1).detach()); return q
+            rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(q.argmax(-1).detach())
+            rec.sims.append(feat.detach()); rec.joints.append(q.detach())   # assignment: J = q (rows sum to 1)
+            return q
 
         m.match_neighbour, m.up_cast, m.sinkhorn_knopp = match, up, sk
         self._orig_softmap = m.zipf_sinkhorn_softmap
@@ -103,7 +127,10 @@ class Recorder:
         def softmap(sim, seg, temp, prior=None, num_iter=3):
             t = self._orig_softmap(sim, seg, temp, prior, num_iter)
             r = t / t.sum(-1, keepdim=True).clamp_min(1e-12)   # row-normalised: the point's distribution over prototypes
-            rec.entropies.append(-(r * r.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(r.argmax(-1).detach()); return t
+            rec.entropies.append(-(r * r.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(r.argmax(-1).detach())
+            n_cloud = torch.bincount(seg, minlength=int(seg.max()) + 1).to(t.dtype)
+            rec.sims.append(sim.detach()); rec.joints.append((t * (n_cloud[seg] / t.shape[1]).unsqueeze(1)).detach())  # softmap: J = S_T n_cloud / K
+            return t
 
         m.zipf_sinkhorn_softmap = softmap
         return self
@@ -129,6 +156,22 @@ def pooled_labels(global_point_, data_dict):
     return lab, rolled, principal
 
 
+def mutual_information(cp, names, skip=("unlabelled",)):
+    """I(class; prototype) of the (class, prototype) table over the labelled classes, with the normalisations
+    I/H(class) (share of the class information the prototypes carry) and I/H(prototype), the occupancy entropy,
+    the purity sum_k max_c P(c, k), and the class marginal of the table (= loss mass per class for loss_joint)."""
+    keep = np.array([n not in skip for n in names]); T = cp.astype(np.float64)[keep]
+    tot = T.sum()
+    if tot <= 0:
+        return None
+    P = T / tot; pc = P.sum(1); pk = P.sum(0); nz = P > 0
+    I = float((P[nz] * np.log(P[nz] / (pc[:, None] * pk[None, :])[nz])).sum())
+    Hc = float(-(pc[pc > 0] * np.log(pc[pc > 0])).sum()); Hk = float(-(pk[pk > 0] * np.log(pk[pk > 0])).sum())
+    return dict(I=I, H_class=Hc, H_proto=Hk, I_over_H_class=I / Hc if Hc > 0 else None, I_over_H_proto=I / Hk if Hk > 0 else None,
+                H_proto_over_log_P=Hk / np.log(cp.shape[1]), effective_prototypes=float(np.exp(Hk)), purity=float(P.max(0).sum()),
+                class_marginal={n: float(v) for n, v in zip([n for n in names if n not in skip], pc)})
+
+
 def prototype_summary(cp, names):
     """Occupancy of the teacher's argmax prototype assignments: cp[class, prototype] counts.
     Per class: effective number of prototypes exp(H(class histogram)), prototypes holding 90% of the class mass,
@@ -136,7 +179,7 @@ def prototype_summary(cp, names):
     every prototype by raw count). Overall: occupancy entropy relative to uniform, raw purity, Zipf slope of the
     rank-sorted occupancy (log count vs log rank, least squares over occupied prototypes)."""
     cp = cp.astype(np.float64); P = cp.shape[1]; occ = cp.sum(0); tot = occ.sum()
-    out = {"num_prototypes": int(P), "occupied": int((occ > 0).sum())}
+    out = {"num_prototypes": int(P), "occupied": int((occ > 1e-9).sum()), "total_mass": float(tot), "mutual_information": mutual_information(cp, names)}
     pocc = occ / max(tot, 1); nz = pocc > 0
     out["occupancy_entropy_over_log_P"] = float(-(pocc[nz] * np.log(pocc[nz])).sum() / np.log(P))
     out["raw_purity"] = float(cp.max(0).sum() / max(tot, 1))
@@ -207,7 +250,9 @@ def main():
         set_seed(args.seed)
         official, nb, t1 = defaultdict(float), 0, time.time()
         P = int(cfg.model.head_num_prototypes)
-        acc = {t: dict(n=np.zeros(K), loss=np.zeros(K), ent=np.zeros(K), cp=np.zeros(K * P, dtype=np.int64)) for t in terms}
+        acc = {t: dict(n=np.zeros(K), loss=np.zeros(K), ent=np.zeros(K), cp=np.zeros(K * P, dtype=np.int64),
+                       raw_hard=np.zeros(K * P, dtype=np.int64), raw_soft=torch.zeros(K, P, dtype=torch.float64, device="cuda"),
+                       loss_joint=torch.zeros(K, P, dtype=torch.float64, device="cuda")) for t in terms}
         for bi, input_dict in enumerate(loader):
             if args.max_batches and bi >= args.max_batches:
                 break
@@ -219,15 +264,23 @@ def main():
                 od = model(input_dict)
             for k, v in od.items():
                 official[k] += float(v)
-            assert len(rec.losses) == len(rec.matches) == len(rec.entropies) == len(terms), (len(rec.losses), len(rec.matches), len(rec.entropies))
+            assert len(rec.losses) == len(rec.matches) == len(rec.entropies) == len(rec.sims) == len(rec.joints) == len(terms), \
+                (len(rec.losses), len(rec.matches), len(rec.entropies), len(rec.sims), len(rec.joints))
             lab, rolled, principal = pooled_labels(rec.upcasts[0], input_dict)
             src = {"mask_loss": lab, "roll_mask_loss": rolled, "unmask_loss": principal}
-            for t, loss, ent, match, proto in zip(terms, rec.losses, rec.entropies, rec.matches, rec.protos):
+            for ti, (t, loss, ent, match, proto) in enumerate(zip(terms, rec.losses, rec.entropies, rec.matches, rec.protos)):
+                sim, J = rec.sims[ti], rec.joints[ti]
                 lt = src[t][match[:, 1]]
-                assert lt.shape[0] == loss.shape[0] == ent.shape[0] == proto.shape[0]
+                assert lt.shape[0] == loss.shape[0] == ent.shape[0] == proto.shape[0] == sim.shape[0] == J.shape[0]
                 b = (lt + 1).clamp(0, K - 1)   # -1 -> 0, classes 0..9 -> 1..10
                 a = acc[t]
                 a["cp"] += torch.bincount(b * P + proto, minlength=K * P).cpu().numpy()
+                a["raw_hard"] += torch.bincount(b * P + sim.argmax(-1), minlength=K * P).cpu().numpy()
+                for c0 in range(0, sim.shape[0], CHUNK):   # chunked: a full (n, P) float64 softmax OOMs a 40 GB A100
+                    sl = slice(c0, c0 + CHUNK)
+                    a["raw_soft"].index_add_(0, b[sl], torch.softmax(sim[sl].float() / args.proto_temp, dim=-1).double())
+                    a["loss_joint"].index_add_(0, b[sl], J[sl].double())
+                rec.sims[ti] = rec.joints[ti] = None; del sim, J   # release the held (n, P) tensors before the next term
                 a["n"] += np.bincount(b.cpu().numpy(), minlength=K)
                 a["loss"] += np.bincount(b.cpu().numpy(), weights=loss.double().cpu().numpy(), minlength=K)
                 a["ent"] += np.bincount(b.cpu().numpy(), weights=ent.double().cpu().numpy(), minlength=K)
@@ -244,17 +297,26 @@ def main():
                     continue
                 l, e = a["loss"][ci] / a["n"][ci], a["ent"][ci] / a["n"][ci]
                 per[cname] = dict(n=int(a["n"][ci]), frac=float(a["n"][ci] / N), loss=float(l), entropy=float(e), kl=float(l - e))
+            tables = {"counts": a["cp"].reshape(K, P), "raw_hard": a["raw_hard"].reshape(K, P),
+                      "raw_soft": a["raw_soft"].cpu().numpy(), "loss_joint": a["loss_joint"].cpu().numpy()}
+            names = ["unlabelled"] + CLASS_NAMES
             res["by_term"][t] = dict(n_points=int(N), loss_pointwise=float(a["loss"].sum() / N), entropy_pointwise=float(a["ent"].sum() / N),
                                       kl_pointwise=float((a["loss"].sum() - a["ent"].sum()) / N), by_class=per,
-                                      prototypes=prototype_summary(a["cp"].reshape(K, P), ["unlabelled"] + CLASS_NAMES))
-            np.savez_compressed(out.replace(".json", f"_{name}_{t}_class_x_prototype.npz"), counts=a["cp"].reshape(K, P),
-                                class_names=np.array(["unlabelled"] + CLASS_NAMES))
+                                      prototypes=prototype_summary(tables["counts"], names),
+                                      prototype_tables={k: prototype_summary(v, names) for k, v in tables.items()},
+                                      proto_temp=args.proto_temp, target_mode=getattr(model, "target_mode", "assignment"))
+            np.savez_compressed(out.replace(".json", f"_{name}_{t}_class_x_prototype.npz"), class_names=np.array(names), **tables)
         results["lists"][name] = res
         print(f"  {name}: official " + " ".join(f"{k} {v:.4f}" for k, v in res["official"].items()), flush=True)
         for t in terms:
             bt = res["by_term"][t]
             print(f"  {name} {t}: pointwise loss {bt['loss_pointwise']:.4f} H(q) {bt['entropy_pointwise']:.4f} KL {bt['kl_pointwise']:.4f}  | " +
                   " ".join(f"{c} {v['loss']:.3f}({v['frac']:.3f})" for c, v in bt["by_class"].items()), flush=True)
+            for k, v in bt["prototype_tables"].items():
+                mi = v["mutual_information"]
+                print(f"    {k:<10} I/H(class) {mi['I_over_H_class']:.3f}  I {mi['I']:.3f}  H(proto)/lnP {mi['H_proto_over_log_P']:.3f}  "
+                      f"purity {mi['purity']:.3f}  occupied {v['occupied']}  class mass " +
+                      " ".join(f"{c[:4]} {m:.3f}" for c, m in mi["class_marginal"].items()), flush=True)
     with open(out, "w") as f:
         json.dump(results, f, indent=1)
     print(f"wrote {out}  ({time.time()-t0:.0f}s total)")

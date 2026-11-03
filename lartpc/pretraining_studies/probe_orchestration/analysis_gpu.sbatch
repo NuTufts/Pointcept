@@ -24,7 +24,7 @@ else
     CMD="$*"
 fi
 echo "=== $(date)  host $(hostname)  cmd: python3 $CMD"
-apptainer exec --nv --bind /cluster:/cluster "$CONTAINER" bash -c \
+apptainer exec --nv --bind /cluster:/cluster --env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "$CONTAINER" bash -c \
     "cd ${REPO} && export PYTHONPATH=${REPO}:\$PYTHONPATH && python3 $CMD"
 RC=$?
 echo "=== done rc=$RC $(date)"; exit $RC

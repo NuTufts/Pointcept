@@ -504,6 +504,15 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   has all five (tier c12_<flag>). Lc1.lr8 probes through 6144k: 0.6218 vs S@C 0.5908 at the same images; link 2 -> 3
   handover ~2026-11-02 12:30. Session was reset 2026-11-02 10:50 (compute job restarted); no work lost -- the pacer is a
   SLURM job and finished everything. NEXT = PI (unchanged): 2nd seed dos+uniform at C/12; K/alpha variants; DOS at C/4, C, M/L.
+  PROTOTYPE-CLASS MAP DONE 2026-11-02 (report "PROTOTYPE <-> CLASS MAP ACROSS OBJECTIVES"; PI asked for a prototype-class
+  assignment valid across Sonata and DOS): pretext_loss_by_class.py now writes raw_hard / raw_soft / loss_joint / counts
+  (class x prototype) tables, analyze_prototype_class_map.py aggregates (exp/probes/analysis/prototype_class_map_2026-11-02.*).
+  Result: the raw-similarity argmax is the valid cross-objective map, but its class information does not track the probe
+  across objectives (softmap/dos have the least, r -0.33) and in the fit family it moves with D only. What tracks the probe
+  across the six objective cells is the prototype capacity given to proton/michel/delta/led (plurality 939 uniform -> 1544
+  softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
+  Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
+  Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost

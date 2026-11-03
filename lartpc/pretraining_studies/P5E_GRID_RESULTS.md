@@ -755,6 +755,45 @@ Lc1.lr8 (L at C) PROBE LADDER so far (2026-11-02, link 2 at ~22.5 h of 24 h, sna
   S@C     .2524  .2765  .2929  .2995  .3559  .4294  .4988  .5536  .5774  .5908
   L leads S by +0.031 at 6144k (michel .519 vs .450, pion .339 vs .317, proton .783 vs .765); S's final was 0.6061 at 14.96M.
   The L cell passes the S cell's final probe between 4608k and 6144k (~1/3 of the images). Final expected ~2026-11-04.
+PROTOTYPE <-> CLASS MAP ACROSS OBJECTIVES (2026-11-02; PI question: a prototype-class assignment valid across the Sonata
+assignment objective and the DOS softmap objective, to correlate feature structure with the probe; `pretext_loss_by_class.py`
+now writes four (class x prototype) tables per term, `analyze_prototype_class_map.py` aggregates; outputs
+`exp/probes/analysis/prototype_class_map_2026-11-02.{md,json,png}`; 17 cells, val list, mask term, model_last):
+  Tables (all from the same matched teacher points): raw_hard = argmax of the RAW teacher prototype similarity (no balancing;
+  the head's partition of feature space, identical construction in both objectives); raw_soft = softmax of the raw similarity
+  at a fixed 0.07; loss_joint = the joint each loss integrates over (assignment q_ik with point mass 1; softmap S_T n_cloud/K,
+  cloud mass n_cloud), collapsed onto the class of the point; counts = legacy argmax of the balanced target. Statistics:
+  I(class; prototype)/H(class) over labelled classes, purity, effective prototypes, per-class effective prototypes and
+  plurality counts (class-normalised share), and the loss-joint class marginal / class frequency.
+  1. A valid cross-objective map exists (raw_hard), but the class information it carries does NOT track the probe across
+     objectives: I/H uniform 0.253, zipf 0.151, noghost 0.455, visible 0.270, softmap 0.100, dos 0.138 (r with probe -0.33,
+     n=6). The two best objectives have the LEAST class-informative prototype partitions; noghost's 0.455 is trivial (the
+     hardest 50% of points removed). Purity 0.49-0.55 everywhere but noghost (0.78).
+  2. In the fit family I/H moves with D only, not with N: C/36 0.250/0.248/0.249 (S/M/L), C/12 0.253/0.248/0.248, C/4
+     0.300/0.297/0.294/0.270 (XS/S/M/L), C 0.308 (S), L0 0.258. The fit-cell correlations (+0.49 raw_hard, +0.79 loss_joint)
+     are the data axis; width gains are invisible to the partition and the held-out loss does far better (r -0.98). I/H is
+     not a probe proxy; the LDA proxy stays the substitute (r +1.00 on the 12 cells that have it).
+  3. What separates the objectives is WHERE the prototype capacity goes, not how pure it is. Prototypes won (plurality of the
+     class-normalised share) by proton+michel+delta+led: uniform 939, zipf 90, noghost 754, visible 891, softmap 1544, dos
+     1572 (r with probe +0.94 over the 6 cells); muon+ghost fall from ~2200 to ~1000 in the two softmap cells. Per class
+     (raw_hard plurality): michel 175 -> 467 (dos), led 94 -> 337, gamma 83 -> 354, muon 1541 -> 760. Effective prototypes of
+     the rare classes: uniform 2586, softmap 6345, dos 3975. The over-points normalisation alone (softmap, uniform prior)
+     does the redistribution; the Zipf prior then re-concentrates the rare classes (6345 -> 3975) and adds the loss-mass
+     reweighting.
+  4. The loss-joint class marginal / class frequency is exactly 1 for every assignment-mode cell and for softmap with the
+     uniform prior (<= 1.03); only DOS moves it: proton 0.89, michel 1.38, delta 1.30, led 1.73, gamma 1.04, pion/muon 0.94,
+     ghost 1.03. So the DOS - softmap gap (+0.037 probe) is where the Zipf prior acts, as a reweighting of the loss toward
+     michel/delta/led, and the softmap - uniform gap (+0.044) is the normalisation axis alone.
+  5. The same capacity quantity runs the OTHER way in the fit family (r -0.51 / -0.69 for rare eff.P): with more data the
+     head gives the rare classes fewer, more specific prototypes (rare eff.P ~2850 at C/36 -> ~2600 at C/4 -> ~2200 at C)
+     while the probe rises. Two mechanisms: compute tightens the rare-class clusters, softmap enlarges them. A single
+     prototype-level statistic does not order both axes; n=6 objective cells, one seed, so the +0.94 is indicative only.
+  6. Zipf in assignment mode: 26 effective prototypes (raw_hard; 68 under the loss joint) -- the collapse is in the occupancy,
+     not in I/H (0.151), confirming the target-collapse reading.
+  Mechanics: the soft tables are reduced in 8192-row chunks (a full (n, 4096) float64 softmax OOMs a 40 GB A100; the first
+  array lost 15/17 tasks to that and was rerun; `analysis_gpu.sbatch` now sets PYTORCH_CUDA_ALLOC_CONF=expandable_segments);
+  the softmap cells were run at batch 12 (per-cloud balancing, batch size does not change the target); protomap outputs are
+  a separate suffix so the earlier byclass jsons are untouched.
 Sc36 PROBES DONE 2026-10-25 09:00 (final snapshot 415.68k, head last): lr8 0.4094, lr16 0.4237, lr32 0.4239,
 lr64 0.4177 (curves 24k..384k: lr8 0.311/0.346/0.362/0.386/0.409; lr16 0.316/0.347/0.369/0.403/0.424; lr32
 0.324/0.350/0.374/0.402/0.424; lr64 0.334/0.356/0.370/0.397/0.418). Probe optimum flat over lr16-lr32 (0.0002
