@@ -513,6 +513,10 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  Lc1.lr8 LINK 4 RUNNING 2026-11-03 18:12 (6698690, pax008): resumed from the mid-epoch checkpoint at epoch 26 iter 2350
+  (fast-skip sampler, per_resume seed), no errors, 27/36 iter 3800 at 18:42, loss 3.97, lr 1.5e-4, ~26 h remaining -> link 5
+  (6698691) carries the last ~2 h. Probe 10752k final 0.6390 (best-eval 0.6488); 9216k -> 10752k +0.002 = plateau like Sc1's
+  (~9.2M images); law expects 0.67-0.68 at 14.96M. Remaining snapshots 12288k, 13824k, final. Cells json updated.
   EXTERNAL V6LR ADDENDUM 2026-11-03 (PI: wandb 2.528 vs held-out 3.94): 2.528 = stage-1 epoch 42; stage-2 epoch-42 train log 2.308.
   Held-out protocol (drop_path / autocast) changes < 0.02. Label version does: the in-place expansion rewrites hasmatch (v6 ghost
   removal) -> precomplete: own 3.304, common 3.288 vs L0 common 3.777 (ranking flips vs the asis 3.872 > 3.821 quoted below).
