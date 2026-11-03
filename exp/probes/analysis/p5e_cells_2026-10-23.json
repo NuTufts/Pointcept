@@ -4570,5 +4570,23 @@
    "768000": 0.4423,
    "96000": 0.3257
   }
+ },
+ "V6LR-mc_prod4_390k_noghost-s0": {
+  "eff_rank_final": 256.0,
+  "final_loss_last_epoch_trainlog": 2.3079,
+  "final_loss_last_ninth": null,
+  "heldout_val_loss_common_pipeline_bs64": 3.872,
+  "heldout_val_loss_fitcell_pipeline_bs64": 7.46,
+  "heldout_val_loss_own_pipeline_bs64": 3.943,
+  "images_seen": 35880000,
+  "iters_per_epoch": 6093,
+  "lda_miou_final": 0.6247,
+  "note": "EXTERNAL deployed MicroBooNE reco backbone (pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/model/epoch_42.pth), NOT a fit cell: L architecture, 50 epochs lr 2e-3 (linear-space charge jitter) + 42 epochs lr 2e-4 (log-space fix) of 390k ghost-free prod4 events with cosmics kept, nu-anchored crops, 3-axis rotations, 2x H200 batch 64; probed 2026-11-03 with the frozen protocol; train-log loss and fit-cell-pipeline held-out loss NOT comparable (other input pipeline); see exp/probes/analysis/external_v6lr_2026-11-03.md",
+  "probe_best_35880k": 0.6885,
+  "probes": {
+   "35880000": 0.6791
+  },
+  "tier": "external",
+  "width": "L"
  }
 }

@@ -755,6 +755,40 @@ Lc1.lr8 (L at C) PROBE LADDER so far (2026-11-02, link 2 at ~22.5 h of 24 h, sna
   S@C     .2524  .2765  .2929  .2995  .3559  .4294  .4988  .5536  .5774  .5908
   L leads S by +0.031 at 6144k (michel .519 vs .450, pion .339 vs .317, proton .783 vs .765); S's final was 0.6061 at 14.96M.
   The L cell passes the S cell's final probe between 4608k and 6144k (~1/3 of the images). Final expected ~2026-11-04.
+EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL (2026-11-03; PI request: the deployed MicroBooNE reco backbone,
+    with every metric the scaling cells get; internal documentation, NOT for the scaling paper)
+  Checkpoint: pointcept_env/pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/model/epoch_42.pth (= model_last;
+    loaded by every kpv2 LoRA-deghost / larformer config). L architecture (model section identical to the L family). History from the
+    saved configs / train.log / wandb: stage 1 = 50 epochs at lr 2e-3, 2x H200, global batch 64, MultiplicativeRandomJitter sigma
+    0.05 in LINEAR space on the log10 strength (the "too large charge jitter"), LogTransform max 500; stage 2 = fresh optimizer from
+    stage-1 epoch_50, 42 of 50 epochs at lr 2e-4 (div 100 / final 20), jitter log_space=True, LogTransform max 1000. Total 92 epochs x
+    390,000 prod4 events = 35.88M images, 560,556 steps. Inputs: ghost-free (true_points_only), cosmics KEPT (no drop_cosmics flag,
+    default False), no larmatch filter, nu-anchored crops (90%), 3-axis RandomRotate + RandomFlip. Run dir sonata/ext/V6LR-mc_prod4_390k_noghost-s0
+    (PROVENANCE.md, config_v6_training.py, eval config = L0 data pipeline + this weight, symlinked model/ and snapshot/).
+  Probe (frozen protocol, job 6834549): final 0.6791, best 0.6885; LDA 0.6247; effective rank 256.0 (largest of any cell; L0 173.6).
+    vs L0 (L at C, 13.8M images): +0.012 probe, +0.013 LDA. vs the linear-in-logs law at L width and 35.9M images (0.725): -0.046, i.e.
+    2.4x the images of C buy +0.012 over L0, consistent with "the bend is in steps, not unique events" (repeated epochs of 390k events).
+    Per class (V6LR / L0): electron .721/.726, muon .937/.931, pion .396/.395, proton .842/.859, gamma .550/.547, michel .685/.659,
+    delta .721/.645, led .581/.575: the gain is delta (+0.076) and michel (+0.026); proton is lower (-0.017).
+  Held-out pretext loss is PIPELINE-SPECIFIC (new methods finding): V6LR on the fit-cell pipeline 7.46 (KL 2-4 nats on EVERY class,
+    not only ghosts); L0 on the v6 pipeline 7.74. One-factor ablations (V6LR, fit pipeline with ghosts removed, val, bs 64): 7.31 base;
+    nu-anchored crops 7.36 (no effect); no larmatch/cosmic filtering 6.57; no flip + u/v column swap 6.11; all three 3.87 = its own
+    pipeline (3.94). L0 is only hurt by the rotations (v6 pipeline without rotations 3.84). Mechanism: on out-of-distribution inputs the
+    student softmax concentrates while the Sinkhorn target is forced to equipartition the batch, so KL explodes; the loss measures
+    pipeline match, not representation quality. Common pipeline (fit-cell inputs, ghosts removed, no larmatch/cosmic drop, no flips,
+    nu-anchored = v6 pipeline without rotations to 0.001): V6LR 3.872 (bs 64) / 3.957 (bs 48); L0 3.821 (bs 64) / 3.837 (bs 48).
+    L0 is LOWER by 0.035-0.05 with 2.4x fewer images; per term V6LR wins unmask (2.94 vs 3.47) and loses both masked terms
+    (mask 4.42 vs 4.08, roll 4.60 vs 4.22).
+  Decomposition on the common pipeline (mask term, val): V6LR H(q) 2.01 / KL 2.41; L0 H(q) 3.02 / KL 1.06. The 92-epoch model has
+    targets with ~7.5 effective prototypes per point against L0's ~20 and the student is 2.4 nats away from them: the sharpen-then-
+    KL-rise dynamic of the fit ladders taken to 2.4x the images (and a second full LR/EMA anneal). Every class shows it. Prototype
+    partition (raw_hard, common pipeline): I/H(class) 0.343 vs 0.308, purity 0.723 vs 0.708, eff. prototypes 3699 vs 3488, all 4096
+    occupied; on the fit pipeline V6LR 0.268 / 0.516 / 2982 (OOD features, not comparable).
+  Files: exp/probes/analysis/external_v6lr_2026-11-03.{md,json,png} (analyze_external_v6lr.py); probe exp/probes/V6LR-mc_prod4_390k_noghost-s0/
+    img035880000 (+feature_stats_seed0.json); held-out jsons sonata/ext/V6LR-.../pretext_loss_asis_seed0{,_v6pipeline,_xeval_*}.json;
+    per-class/protomap jsons+npz _protomap (fit pipeline) and _xeval_{v6lr,L0}_fitng_all3 (common pipeline); cells json entry
+    V6LR-mc_prod4_390k_noghost-s0 (tier "external"); probe_curves.csv row. Harvest + figures regenerated (no fit-cell input changed).
+
 PROTOTYPE <-> CLASS MAP ACROSS OBJECTIVES (2026-11-02; PI question: a prototype-class assignment valid across the Sonata
 assignment objective and the DOS softmap objective, to correlate feature structure with the probe; `pretext_loss_by_class.py`
 now writes four (class x prototype) tables per term, `analyze_prototype_class_map.py` aggregates; outputs

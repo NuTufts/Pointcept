@@ -1,6 +1,6 @@
 # Probe sweep summary
 
-probe points: 728; runs: 71
+probe points: 777; runs: 78
 latest common images-seen point: 415,680
 
 | run | mIoU@common | frac of ceiling | pion | proton |
@@ -40,6 +40,7 @@ latest common images-seen point: 415,680
 | P5E.L7-mc_lm_416k_c4_mup_hd8-s0 | 0.4750 | 0.554 | 0.208 | 0.449 |
 | P5E.L8-mc_lm_416k_c4_mup_hd8_lr8-s0 | 0.4609 | 0.537 | 0.186 | 0.414 |
 | P5E.L9-mc_lm_416k_c4_mup_hd8_lr32-s0 | 0.4810 | 0.561 | 0.211 | 0.483 |
+| P5E.Lc1.lr8-mc_lm_416k_c1_mup_lr8-s0 | 0.3877 | 0.452 | 0.121 | 0.262 |
 | P5E.Lc12.lr32-mc_lm_416k_c12_mup_lr32-s0 | 0.4867 | 0.568 | 0.218 | 0.498 |
 | P5E.Lc36.lr16-mc_lm_416k_c36_mup_lr16-s0 | 0.4718 | 0.550 | 0.202 | 0.443 |
 | P5E.Lc36.lr32-mc_lm_416k_c36_mup_lr32-s0 | 0.4674 | 0.545 | 0.198 | 0.421 |
@@ -69,6 +70,11 @@ latest common images-seen point: 415,680
 | P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0 | 0.3575 | 0.417 | 0.096 | 0.210 |
 | P5E.Sc12.lr16-mc_lm_416k_c12_lr16-s0 | 0.4428 | 0.516 | 0.175 | 0.386 |
 | P5E.Sc12.lr32-mc_lm_416k_c12_lr32-s0 | 0.4435 | 0.517 | 0.168 | 0.391 |
+| P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 | 0.5463 | 0.637 | 0.263 | 0.665 |
+| P5E.Sc12.lr32ng-mc_lm_416k_c12_lr32_noghost-s0 | 0.4431 | 0.517 | 0.166 | 0.399 |
+| P5E.Sc12.lr32sm-mc_lm_416k_c12_lr32_softmap-s0 | 0.5013 | 0.585 | 0.230 | 0.489 |
+| P5E.Sc12.lr32v-mc_lm_416k_c12_lr32_visible-s0 | 0.4498 | 0.524 | 0.190 | 0.434 |
+| P5E.Sc12.lr32z-mc_lm_416k_c12_lr32_zipf13-s0 | 0.4251 | 0.496 | 0.159 | 0.337 |
 | P5E.Sc12.lr64-mc_lm_416k_c12_lr64-s0 | 0.4352 | 0.507 | 0.153 | 0.361 |
 | P5E.Sc12.lr8-mc_lm_416k_c12_lr8-s0 | 0.4275 | 0.498 | 0.161 | 0.343 |
 | P5E.Sc36.lr16-mc_lm_416k_c36_lr16-s0 | 0.4260 | 0.497 | 0.154 | 0.355 |

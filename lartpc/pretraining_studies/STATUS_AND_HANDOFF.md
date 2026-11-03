@@ -513,6 +513,14 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  EXTERNAL V6LR DONE 2026-11-03 (report "EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL"; PI asked for every
+  scaling-study metric on the deployed MicroBooNE reco backbone pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/
+  model/epoch_42.pth, for internal documentation). Traced: L architecture, 50 ep lr 2e-3 (linear-space charge jitter) + 42 ep lr 2e-4
+  (log-space fix) of 390k ghost-free prod4 events, cosmics kept, rotations, 2x H200 bs 64 = 35.88M images. Probe 0.6791 (L0 0.6672,
+  law at 35.9M 0.725), LDA 0.6247, eff. rank 256. Held-out pretext loss is pipeline-specific (7.46 on the fit pipeline, 3.87 on a common
+  pipeline where L0 gets 3.82): flips+u/v swap and larmatch/cosmic filtering each break it; targets much sharper (H 2.0 vs 3.0) with KL
+  2.4 vs 1.1. Run dir sonata/ext/V6LR-mc_prod4_390k_noghost-s0 (PROVENANCE.md); analyze_external_v6lr.py ->
+  exp/probes/analysis/external_v6lr_2026-11-03.{md,json,png}; cells json entry tier "external". NEXT = PI unchanged.
   BEND INVESTIGATIONS DONE 2026-10-31 (report "Full-C bend investigations"; PI asked for the per-class loss + feature-rank scan):
   (A) per-class held-out loss (pretext_loss_by_class.py, 21 cells): the loss axis is teacher-target sharpening (H(q) 4.85 ->
   3.65 across S tiers) while the student's KL to the targets RISES (0.54 -> 0.85); the C/4 -> C decrease is 82% muon + ghost
