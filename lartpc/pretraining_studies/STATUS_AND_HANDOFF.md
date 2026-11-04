@@ -513,6 +513,11 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  Lc1.lr8 LINK 5 RUNNING 2026-11-04 18:17 (6698691, pax008): link 4 timed out at 36/36 iter 35 after 24 h (epoch-35 train-log mean
+  3.9148, epoch 34 3.9172); link 5 resumed from the mid-epoch checkpoint, 36/36 iter 1330 at 18:45, ~2.3 h left (done ~21:05).
+  Probes 12288k 0.6396, 13824k 0.6392: plateau 0.639-0.640 since 10752k, final will land ~0.64 vs law 0.67-0.68 (miss ~-0.03
+  = the Sc1 probe miss -0.027). After the cell ends: held-out loss on model_last (pretext_val_loss.py, asis, fit pipeline),
+  final probe via the pacer, cells json (replace RUNNING note), make_paper_figures.py in the container, PAPER_FINDINGS.
   Lc1.lr8 LINK 4 RUNNING 2026-11-03 18:12 (6698690, pax008): resumed from the mid-epoch checkpoint at epoch 26 iter 2350
   (fast-skip sampler, per_resume seed), no errors, 27/36 iter 3800 at 18:42, loss 3.97, lr 1.5e-4, ~26 h remaining -> link 5
   (6698691) carries the last ~2 h. Probe 10752k final 0.6390 (best-eval 0.6488); 9216k -> 10752k +0.002 = plateau like Sc1's
