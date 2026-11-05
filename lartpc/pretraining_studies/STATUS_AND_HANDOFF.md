@@ -513,6 +513,10 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  UNIQUE-EVENT SCAN 2026-11-05 (PI): P5E.Sc4u104k.lr16 (6889415) + P5E.Sc4u26k.lr16 (6889416), S9 recipe at C/4 on the 104k /
+  26k lists, held, first in CHAINS. Tests whether the full-C bend is repeated data (law: train-log 4.67 / 5.39 vs S9 4.18) or a
+  saturation in steps (all equal; the Isambard S1-S4 scan at 13.8M images was flat). Pending that, the write-up must call the
+  D_eff form a parametrisation of a saturation in images seen, not a repeated-data penalty.
   DOS HAND-OFF 2026-11-05 (PI): the DOS objective (visible + softmap + Zipf) moves to a SEPARATE session that optimises it on
   S/C12 cells (LR, batch size, mask ratio, cosmic drop / nu anchoring / ghosts / transforms, alpha / K) and tests transfer to
   M width and C/4 before any large run: DOS_OPTIMIZATION_HANDOFF_2026-11-05.md. Established there: batch size is decoupled

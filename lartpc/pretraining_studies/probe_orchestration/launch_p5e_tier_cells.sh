@@ -47,11 +47,17 @@ for arg in "$@"; do
     [ "$found" = 1 ] || { echo "unknown cell/prefix: $arg (see --list)"; exit 1; }
 done
 
-EXP="ALL,TRAIN_LIST=${FL}/h5list_v3_mc_only_train_tufts.txt,VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
 mkdir -p logs
 for CELL in "${CELLS[@]}"; do
     CONFIG=configs/lartpc/p05/${CFG[$CELL]}; RUNDIR=${RUN[$CELL]}
     [ -e "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG (run gen_p05_configs.py)"; exit 1; }
+    # Train list = the config's list mapped to its Tufts remap (2026-11-05: the
+    # unique-event scan cells use the 103,920 / 25,980 truncated lists).
+    TL=$(grep -oE "h5list_v3_mc_only_train[^'\"]*\.txt" "$REPO/$CONFIG" | head -1)
+    [ -n "$TL" ] || { echo "$CELL: no mc_only_train list in $CONFIG"; exit 1; }
+    TL="${FL}/${TL%.txt}_tufts.txt"
+    [ -e "$REPO/$TL" ] || { echo "$CELL: missing remapped list $TL"; exit 1; }
+    EXP="ALL,TRAIN_LIST=${TL},VAL_LIST=${FL}/h5list_v3_mc_only_val_tufts.txt"
     [ -e "$REPO/$RUNDIR/model/model_last.pth" ] && { echo "$CELL: $RUNDIR already has a checkpoint -- resume it instead"; exit 1; }
     if squeue -u "$USER" -h -o "%j" | grep -q "^p05_${CELL}_"; then echo "$CELL: already queued"; continue; fi
     LINKS=$N_LINKS

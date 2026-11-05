@@ -1763,6 +1763,29 @@ for tier in ("c36", "c12", "c1"):
     # L<tier>sp (L2a recipe: muP rates, SP attention scale) dropped 2026-10-25 (PI):
     # the tiers use muP consistently; at head_dim 8 the attention rule is a no-op anyway.
 
+# Unique-event scan at C/4 (PI 2026-11-05): a direct test of the repeated-data
+# reading of the full-C bend. The 12-cell law fits D_eff = U + U R* (1 - exp(-R/R*))
+# with every cell on the SAME 416k list, so epochs and steps are confounded. These
+# two cells keep the S9 recipe (SP S width, lr 1.6e-3, 3,741,120 images = C/4,
+# the C/4 snapshot schedule in images) and truncate the list: 103,920 events x 36
+# epochs and 25,980 events x 144 epochs. Same R*: the law predicts train-log
+# 4.67 / 5.39 (held-out 4.98 / 5.54) against S9's 4.18 / 4.62; a steps-only
+# saturation predicts all three equal within seed noise (~0.03), as the Isambard
+# S1-S4 scan at 13.8M images already found (held-out 4.49 / 4.47 / 4.48 at 416k /
+# 104k / 26k, SP lr 2e-4, pre-expansion inputs). Launch via launch_p5e_tier_cells.sh,
+# which maps the config's list to its *_tufts.txt remap.
+for _size, _ep_u in (("104k", 36), ("26k", 144)):
+    _lst, _ = SUBSET_M[_size]
+    _cell = f"P5E.Sc4u{_size}.lr16"
+    _run_id = f"{_cell}-mc_lm_{_size}_c4_lr16-s0"
+    _fname = f"pretrain-sonata-p5e-sc4u{_size}-lr16-mc-lm-{_size}-c4.py"
+    _p5e(_run_id, _fname,
+         f"P5E S-width (SP, the S9 recipe, lr=0.0016) at C/4 compute on {_size} unique\n"
+         f"MC events ({_ep_u} epochs = 3,741,120 images): unique-event scan testing the\n"
+         "repeated-data reading of the full-C bend against S9 (416k x 9 epochs).",
+         TRAIN_LIST=_lst, EPOCH=_ep_u, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, BASE_LR=1.6e-3, **WIDTH_S)
+    P5E_TIER_CELLS.append((_cell, _run_id, _fname))
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the

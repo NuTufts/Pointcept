@@ -927,3 +927,20 @@ apart from its input layer). Per-iteration time at C/4 on 4xH200 (48
 crops/iter, late in training): S 0.67 s, M 0.78 s, L 1.09 s, with
 dataloader wait <= 0.05 s -- a ~0.6 s/iter floor independent of width, so
 an XS cell would cost ~14 h vs S's 15 h.
+
+### Unique-event scan at C/4: LAUNCHED 2026-11-05 (PI) -- direct test of the repeated-data reading of the bend
+The 12-cell penalised law fits D_eff = U + U R* (1 - exp(-R/R*)) with every cell on the same 416k list, so epochs and
+optimiser steps are confounded and D_eff(R*) is indistinguishable from any saturation in images seen. The Isambard S1-S4
+scan (13.8M images, SP lr 2e-4, pre-expansion inputs) already found held-out loss FLAT in the unique count (4.490 / 4.465 /
+4.481 at 416k / 104k / 26k; +0.11 only at 6.5k) where the law with R* 9.0 predicts 4.47 / 4.97 / 5.54 (train-log 4.06 /
+4.67 / 5.39 vs measured 4.104 / 4.104 / 4.082) -- the retraction of 2026-10-30, not revisited when the penalty became the
+law on 2026-11-05. Rerun at the tuned recipe: two S cells with the S9 recipe (SP S width, lr16 = 1.6e-3, 3,741,120 images,
+C/4 snapshot schedule) on truncated lists: `P5E.Sc4u104k.lr16` (103,920 events x 36 epochs, job 6889415) and
+`P5E.Sc4u26k.lr16` (25,980 events x 144 epochs, job 6889416), ~16 h each, submitted held, first in pacer CHAINS. S9 is the
+416k anchor (train-log 4.183, held-out 4.62 predicted by the law at C/4, probe 0.556). Same R*, no free parameter:
+repeated-data reading predicts train-log 4.67 / 5.39 and held-out 4.98 / 5.54; a steps-only saturation predicts all three
+equal within ~0.03. Configs from gen_p05_configs.py (block "Unique-event scan at C/4"); launch_p5e_tier_cells.sh now maps
+each config's train list to its *_tufts.txt remap instead of hard-coding the 416k list. Note the 26k cell writes 144
+epoch checkpoints (~300 MB each at S width, ~45 GB): prune to the last few after the held-out eval. Probes: the pacer's
+sweep picks the S-width probe config by the P5E.S prefix.
+
