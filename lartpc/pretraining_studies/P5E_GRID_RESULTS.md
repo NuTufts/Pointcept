@@ -944,3 +944,28 @@ each config's train list to its *_tufts.txt remap instead of hard-coding the 416
 epoch checkpoints (~300 MB each at S width, ~45 GB): prune to the last few after the held-out eval. Probes: the pacer's
 sweep picks the S-width probe config by the P5E.S prefix.
 
+
+### Teacher-temperature scan at C/12: LAUNCHED 2026-11-05 (PI) -- does the target-entropy floor set the bend?
+Mechanism under test: the pretext loss is a cross-entropy to the EMA teacher's Sinkhorn target, loss = H(q) + KL(q||p). H(q)
+is fixed by the teacher temperature (0.04 -> 0.07 cosine warm-up over 6% of every run, then constant), the EMA momentum
+reaches 1.0 at the end of every schedule, and the loss fall across tiers is mostly H(q) falling (C/36 -> C: 4.853 -> 3.651)
+while KL rises (0.543 -> 0.848). A temperature-limited target floor would saturate in steps, independent of unique data,
+with a width-independent S -> L gap -- which is what the tiers show. Three S cells at the C/12 optimum (lr32 = 3.2e-3)
+changing ONLY teacher_temp_base against P5E.Sc12.lr32 (0.07; held-out 4.955, probe 0.482, LDA 0.433):
+
+| cell | teacher temp | job | expectation if the floor is H(q) |
+|---|---|---|---|
+| P5E.Sc12.lr32tt04 | constant 0.04 (= warm-up start) | 6901467 | sharper targets: H(q) and the loss FALL, KL rises |
+| P5E.Sc12.lr32tt10 | 0.04 -> 0.10 | 6901469 | softer targets: H(q) and the loss RISE |
+| P5E.Sc12.lr32tt14 | 0.04 -> 0.14 (above the student's 0.1) | 6901470 | softest; teacher no sharper than the student |
+
+Yes, a higher temperature is expected to raise the loss on its own: the loss is bounded below by H(q), so comparing the
+loss across these cells says nothing by itself. Read them through pretext_loss_by_class.py (H(q) and KL separately):
+(a) if the loss shifts by the H(q) shift with KL unchanged, the temperature only moves the floor; (b) if KL also moves,
+the temperature changes what the student can fit. The question that matters for the law is whether the probe / LDA /
+effective rank change -- if not, the bend is a property of the objective's floor and not of the features, and the probe
+law (R* 21 epochs) is the one to quote. A later ladder (same temperature at C/36, C/4) would say whether the bend moves.
+Cells ~4 h 20 min each, submitted held, queued in pacer CHAINS after the two C/4 unique-event cells (one runs beside them
+under the 3-cell cap). Generator: `TEACHER_TEMP_START` / `TEACHER_TEMP_BASE` placeholders (defaults render every existing
+config byte-identically; verified by regeneration). Configs pretrain-sonata-p5e-sc12-lr32-tt{04,10,14}-mc-lm-416k.py.
+Not a fit cell. Probe ladder: the pacer's sweep picks the S-width probe config by the P5E.S prefix.

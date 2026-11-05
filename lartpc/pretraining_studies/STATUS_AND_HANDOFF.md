@@ -513,6 +513,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  TEACHER-TEMPERATURE SCAN 2026-11-05 (PI): P5E.Sc12.lr32tt04 / tt10 / tt14 (jobs 6901467 / 6901469 / 6901470), S at the C/12
+  optimum with teacher_temp_base 0.04 (constant) / 0.10 / 0.14 vs 0.07; tests whether the target-entropy floor H(q) sets the
+  bend. Read via pretext_loss_by_class.py (H(q) vs KL) + probe/LDA, never the raw loss. Queued after the unique-event scan.
   UNIQUE-EVENT SCAN 2026-11-05 (PI): P5E.Sc4u104k.lr16 (6889415) + P5E.Sc4u26k.lr16 (6889416), S9 recipe at C/4 on the 104k /
   26k lists, held, first in CHAINS. Tests whether the full-C bend is repeated data (law: train-log 4.67 / 5.39 vs S9 4.18) or a
   saturation in steps (all equal; the Isambard S1-S4 scan at 13.8M images was flat). Pending that, the write-up must call the

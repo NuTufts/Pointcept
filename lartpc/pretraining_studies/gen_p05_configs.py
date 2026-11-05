@@ -250,8 +250,8 @@ model = dict(
     mask_ratio_base=0.7,
     mask_ratio_warmup_ratio=0.06,
     mask_jitter=0.125 / coord_scale,
-    teacher_temp_start=0.04,
-    teacher_temp_base=0.07,
+    teacher_temp_start=@TEACHER_TEMP_START@,
+    teacher_temp_base=@TEACHER_TEMP_BASE@,
     teacher_temp_warmup_ratio=0.06,
     student_temp=0.1,
     mask_loss_weight=2 / 8,
@@ -1253,6 +1253,10 @@ def build_ssl(run_id, filename, header, overrides):
         # Relative muP cells (P5E.M4/L2): extra backbone / Sonata kwargs.
         BACKBONE_EXTRA=overrides.get("BACKBONE_EXTRA", ""),
         MODEL_EXTRA=overrides.get("MODEL_EXTRA", ""),
+        # Teacher temperature (2026-11-05 PI, target-entropy-floor test): defaults render
+        # every existing config byte-identically (0.04 -> 0.07 cosine warm-up).
+        TEACHER_TEMP_START=overrides.get("TEACHER_TEMP_START", "0.04"),
+        TEACHER_TEMP_BASE=overrides.get("TEACHER_TEMP_BASE", "0.07"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1751,6 +1755,20 @@ for tier in ("c36", "c12", "c1"):
                    "Sonata's view structure: observable input + softmap loss + Zipf prior (alpha 1.3);\n"
                    "local-crop (unmask) term kept. Everything else = P5E.Sc12.lr32.",
                    BASE_LR=3.2e-3, MODEL_EXTRA="    student_input='visible',\n    target_mode='softmap',\n    sinkhorn_prior='zipf',\n    zipf_alpha=1.3,\n", **WIDTH_S)
+        # Teacher-temperature scan (PI 2026-11-05): does the target-entropy floor H(q) set the
+        # bend?  Three S cells at the C/12 optimum (lr32) changing ONLY the teacher temperature
+        # against P5E.Sc12.lr32 (0.04 -> 0.07): constant 0.04 (= the warm-up start, no ramp),
+        # 0.04 -> 0.10, 0.04 -> 0.14 (above the student's 0.1).  Loss = H(q) + KL; a higher
+        # temperature raises H(q) and so the loss floor; the probe / LDA say whether the
+        # features care.  Compare loss only through the H(q) / KL decomposition
+        # (pretext_loss_by_class.py).
+        for _tt, _tag in ((0.04, "tt04"), (0.10, "tt10"), (0.14, "tt14")):
+            _tier_cell(f"P5E.Sc12.lr32{_tag}", f"mc_lm_416k_c12_lr32_{_tag}",
+                       f"pretrain-sonata-p5e-sc12-lr32-{_tag}-mc-lm-416k.py",
+                       f"P5E S-width at the C/12 optimum (lr=3.2e-3) with teacher_temp_base={_tt}\n"
+                       f"(warm-up from 0.04 over 6% of the run{'; i.e. constant 0.04' if _tt == 0.04 else ''}) instead of 0.07:\n"
+                       "teacher-temperature scan for the target-entropy floor. Everything else = P5E.Sc12.lr32.",
+                       BASE_LR=3.2e-3, TEACHER_TEMP_BASE=f"{_tt:.2f}", **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x
