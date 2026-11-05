@@ -985,3 +985,19 @@ growing, not a shrinking, residual (sharper targets are harder to predict from t
 job 6903697 (A100 array) re-evaluates the frozen Sc12.lr32 checkpoint at teacher temperature 0.04 / 0.10 / 0.14
 (`pretext_loss_by_class.py --teacher-temp`, outputs *_evaltt{04,10,14}.json) = the pure re-temperature shift of H(q) and KL
 with no retraining; the trained tt cells minus this baseline is what training does with the temperature.
+RESULT of the re-temperature baseline (job 6903697, frozen Sc12.lr32 checkpoint, val, loss-weight combined):
+
+| eval teacher temp | loss | H(q) | KL | exp(H) |
+|---|---|---|---|---|
+| 0.04 | 4.036 | 3.037 | 0.999 | 21 |
+| 0.07 (as trained) | 5.006 | 4.357 | 0.649 | 78 |
+| 0.10 | 6.147 | 5.533 | 0.614 | 253 |
+| 0.14 | 7.458 | 6.631 | 0.827 | 758 |
+
+A 0.03 change in the temperature moves H(q) by 1.2-1.3 nats on the SAME weights -- as much as the whole 36x compute range
+(S C/36 -> C: 4.853 -> 3.651) and 4x the S -> L width gap at C. The loss axis is dominated by a hyper-parameter; its
+absolute value is not comparable across temperatures and the loss floor is, to first order, the temperature. KL is
+smallest near the trained temperature (0.07 / 0.10) and rises both ways: sharper targets are harder to match (0.04: 0.999),
+and at 0.14 the teacher is softer than the student (0.1), so the student's own sharpness becomes the mismatch (0.827).
+No-adaptation predictions for the trained tt cells: tt04 4.04 / tt10 6.15 / tt14 7.46; the deviation from these is what
+training does with the temperature, and the probe / LDA say whether the features notice.
