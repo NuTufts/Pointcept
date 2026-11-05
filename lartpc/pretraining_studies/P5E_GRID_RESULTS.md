@@ -969,3 +969,19 @@ Cells ~4 h 20 min each, submitted held, queued in pacer CHAINS after the two C/4
 under the 3-cell cap). Generator: `TEACHER_TEMP_START` / `TEACHER_TEMP_BASE` placeholders (defaults render every existing
 config byte-identically; verified by regeneration). Configs pretrain-sonata-p5e-sc12-lr32-tt{04,10,14}-mc-lm-416k.py.
 Not a fit cell. Probe ladder: the pacer's sweep picks the S-width probe config by the P5E.S prefix.
+
+**Target floor in the EXISTING runs (PI question 2026-11-05).** The decomposition (val, loss-weight combined) shows the floor
+with the opposite sign to "KL shrinks faster than H(q)": KL never shrinks with compute. S tiers loss / H(q) / KL: C/36
+5.396 / 4.853 / 0.543; C/12 5.006 / 4.357 / 0.649; C/4 4.617 / 3.857 / 0.759; C(lr8) 4.498 / 3.651 / 0.848. Every tier step
+is dloss = dH + dKL with dH < dloss < 0 and dKL > 0 (S: -0.390 = -0.496 + 0.106; -0.390 = -0.500 + 0.110; -0.118 = -0.207 +
+0.088; M and L the same pattern). The bend at C/4 -> C is H(q) flattening (-0.50 -> -0.21 per 3-4x) while KL keeps rising
+at the same rate (+0.09..0.11 per step). The S -> L width gap is H(q) alone (ep 1/3/9/36: -0.122/-0.219/-0.233/-0.309 of
+-0.124/-0.204/-0.236/-0.345; dKL within +-0.04): width sharpens the targets, it does not improve the student's match.
+Within the Sc1.lr8 run H(q) falls to 3.633 at 9.2M images (where the probe plateaus) and rises to 3.651 in the anneal while
+KL falls 0.914 -> 0.848: the only phase where the student's fit improves is the anneal. Effective prototypes per target
+exp(H): S 128 / 78 / 47 / 38 by tier, L at C 27 (K 4096). So the loss is 80-90% target entropy at every point in the grid,
+and its saturation is the saturation of the teacher's sharpening at temp 0.07 for a given width; the KL part is a
+growing, not a shrinking, residual (sharper targets are harder to predict from the masked view). Baseline for the tt cells:
+job 6903697 (A100 array) re-evaluates the frozen Sc12.lr32 checkpoint at teacher temperature 0.04 / 0.10 / 0.14
+(`pretext_loss_by_class.py --teacher-temp`, outputs *_evaltt{04,10,14}.json) = the pure re-temperature shift of H(q) and KL
+with no retraining; the trained tt cells minus this baseline is what training does with the temperature.

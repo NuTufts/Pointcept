@@ -76,6 +76,9 @@ def parse():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-batches", type=int, default=None)
     ap.add_argument("--proto-temp", type=float, default=0.07, help="fixed temperature of the raw_soft table (same for every cell)")
+    ap.add_argument("--teacher-temp", type=float, default=None,
+                    help="evaluate the frozen checkpoint with this teacher temperature instead of the config's teacher_temp_base "
+                         "(2026-11-05 target-entropy-floor baseline: pure re-temperature shift of H(q) / KL, no retraining)")
     ap.add_argument("--out", default=None)
     return ap.parse_args()
 
@@ -222,6 +225,8 @@ def main():
     model = build_model(cfg.model).cuda()
     ep, it = load_checkpoint(model, weight)
     model.mask_size, model.mask_ratio, model.teacher_temp = model.mask_size_base, model.mask_ratio_base, model.teacher_temp_base
+    if args.teacher_temp is not None:
+        model.teacher_temp = args.teacher_temp
     model.eval()
     terms = [t for t, w in zip(TERMS, (model.mask_loss_weight, model.roll_mask_loss_weight, model.unmask_loss_weight)) if w > 0]
     print(f"[{run}] {os.path.relpath(weight, run_dir)} (epoch {ep}, iter {it}) loaded in {time.time()-t0:.0f}s; terms {terms}; "
