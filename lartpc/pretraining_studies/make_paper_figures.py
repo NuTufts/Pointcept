@@ -15,7 +15,7 @@ Inputs (all existing result files, nothing is recomputed on GPU):
   exp/probes/<run>/img*/train.log                         per-class probe IoU (final eval line)
   plot_probe_per_class.py                                 per-class probe table of the 10 fit cells + L0, supervised ceiling
 """
-import glob, json, os, re, sys
+import glob, itertools, json, os, re, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -57,9 +57,11 @@ def run_of(short):
     return m[0]
 
 def heldout(short, key="loss", lst="val"):
-    f = f"sonata/p5e/{run_of(short)}/pretext_loss_asis_seed0.json"
-    if not os.path.exists(f):
+    # resolve the run dir on disk (the cells-json key of Lc1.lr8 lacks the "_mup" of its run dir)
+    dirs = glob.glob(f"sonata/p5e/{short}-*/pretext_loss_asis_seed0.json")
+    if not dirs:
         return None
+    f = dirs[0]
     return json.load(open(f))["lists"][lst][key]
 
 def trainlog(short):
@@ -92,38 +94,65 @@ def savefig(fig, name):
     plt.close(fig)
     print("wrote", f"{OUT}/{name}.png")
 
-# ---------------------------------------------------------------- fit cells (10) + out-of-sample
+# ---------------------------------------------------------------- fit cells (12): every tier incl. full C
+# PI 2026-11-05: the repeated-data penalty is part of the law; the full-C cells are fit points, not tests.
 FIT = {  # tier -> width -> short id
     "c36": {"S": "P5E.Sc36.lr32", "M": "P5E.Mc36.lr32", "L": "P5E.Lc36.lr32"},
     "c12": {"S": "P5E.Sc12.lr32", "M": "P5E.Mc12.lr32", "L": "P5E.Lc12.lr32"},
     "c4": {"XS": "P5E.XS1", "S": "P5E.S9", "M": "P5E.M4", "L": "P5E.L7"},
+    "c1": {"S": "P5E.Sc1.lr8", "L": "P5E.Lc1.lr8"},
 }
-OOS = {"c1": {"S": "P5E.Sc1.lr8"}}          # out-of-sample test of the law
+HELDOUT_CELL = {"P5E.Sc1.lr8": "P5E.Sc1.lr4"}   # held-out axis: the S optimum at C is the lr4 cell (as in fit_compute_surface.py)
 REF = {"L0": ("L", "P5E.L0", 13824000)}      # untuned rate, old inputs: reference only
+U_EVENTS = 415680                            # unique events in the training list; D = U * epochs
+from scipy.optimize import least_squares
 
-def sep(X, E, lA, a, lB, b):
+def deff(D, Rs):
+    """Muennighoff et al. 2023 effective data: U + U R* (1 - exp(-R/R*)), R = epochs - 1."""
+    R = D / U_EVENTS - 1.0
+    return U_EVENTS + U_EVENTS * Rs * (1.0 - np.exp(-R / Rs))
+
+def law(X, E, lA, a, lB, b, lRs):
     N, D = X
-    return E + np.exp(lA) * N ** (-a) + np.exp(lB) * D ** (-b)
+    return E + np.exp(lA) * N ** (-a) + np.exp(lB) * deff(D, np.exp(lRs)) ** (-b)
 
-def fit_separable(axis):
+def heldout_cell(short):
+    alt = HELDOUT_CELL.get(short)
+    return alt if alt and heldout(alt) is not None else short
+
+def fit_law(axis):
     N, D, y = [], [], []
     for tier, cells in FIT.items():
         for w, s in cells.items():
             N.append(NPAR[w]); D.append(D_END[tier])
-            y.append(trainlog(s) if axis == "trainlog" else heldout(s))
+            y.append(trainlog(s) if axis == "trainlog" else heldout(heldout_cell(s)))
     N, D, y = map(np.array, (N, D, y))
-    p0 = [3.2, np.log(100), 0.38, np.log(140), 0.35]
-    popt, _ = curve_fit(sep, (N, D), y, p0=p0, maxfev=200000)
-    rms = np.sqrt(np.mean((sep((N, D), *popt) - y) ** 2))
-    return popt, rms
+    best = None
+    for a0, b0, lRs0 in itertools.product([0.2, 0.4], [0.1, 0.3, 0.6], [np.log(3), np.log(8), np.log(25)]):
+        r = least_squares(lambda p: law((N, D), *p) - y, [y.min(), 4, a0, 5, b0, lRs0],
+                          bounds=([0, -20, 0.01, -20, 0.05, np.log(0.5)], [10, 30, 3, 40, 3, np.log(200)]), max_nfev=40000)
+        if best is None or r.cost < best.cost: best = r
+    rms = np.sqrt(np.mean(best.fun ** 2))
+    return best.x, rms
 
-def fit_probe_linear():
-    X, y = [], []
+def probe_law(X, c, u, v, lRs):
+    N, D = X
+    return c + u * np.log10(N) + v * np.log10(deff(D, np.exp(lRs)))
+
+def fit_probe_law():
+    N, D, y = [], [], []
     for tier, cells in FIT.items():
         for w, s in cells.items():
-            X.append([1, np.log10(NPAR[w]), np.log10(D_END[tier])]); y.append(probe_final(s, D_PROBE[tier]))
-    coef, *_ = np.linalg.lstsq(np.array(X), np.array(y), rcond=None)
-    return coef, np.array(y) - np.array(X) @ coef
+            N.append(NPAR[w]); D.append(D_PROBE[tier]); y.append(probe_final(s, D_PROBE[tier]))
+    N, D, y = map(np.array, (N, D, y))
+    X0 = np.c_[np.ones(len(y)), np.log10(N), np.log10(D)]
+    c0, *_ = np.linalg.lstsq(X0, y, rcond=None)
+    best = None
+    for lRs0 in (np.log(3), np.log(8), np.log(25), np.log(80)):
+        r = least_squares(lambda p: probe_law((N, D), *p) - y, [c0[0], c0[1], c0[2], lRs0],
+                          bounds=([-10, -5, -5, np.log(0.5)], [10, 5, 5, np.log(200)]), max_nfev=40000)
+        if best is None or r.cost < best.cost: best = r
+    return best.x, best.fun
 
 # ================================================================ Fig 1: compute surface
 def fig1():
@@ -132,62 +161,45 @@ def fig1():
     fits = {}
     for ax, axis, ylab in ((axes[0], "trainlog", "pretext loss, train-log tail"),
                            (axes[1], "heldout", "pretext loss, held-out (eval mode)")):
-        popt, rms = fit_separable(axis); fits[axis] = (popt, rms)
+        popt, rms = fit_law(axis); fits[axis] = (popt, rms)
         for w in ("XS", "S", "M", "L"):
-            ax.plot(dd, sep((NPAR[w], dd), *popt), color=WCOL[w], lw=1.2, alpha=0.6,
-                    ls="-" if w != "XS" else ":")
+            ax.plot(dd, law((NPAR[w], dd), *popt), color=WCOL[w], lw=1.2, alpha=0.6, ls="-" if w != "XS" else ":")
         for tier, cells in FIT.items():
             for w, s in cells.items():
-                yv = trainlog(s) if axis == "trainlog" else heldout(s)
+                yv = trainlog(s) if axis == "trainlog" else heldout(heldout_cell(s))
                 ax.plot(D_END[tier], yv, TIER_MK[tier], color=WCOL[w], ms=6, mec="white", mew=0.6)
-        for tier, cells in OOS.items():
-            for w, s in cells.items():
-                yv = trainlog(s) if axis == "trainlog" else heldout(s)
-                ax.plot(D_END[tier], yv, TIER_MK[tier], mfc="white", mec=WCOL[w], ms=7, mew=1.5)
-                pred = sep((NPAR[w], D_END[tier]), *popt)
-                ax.annotate(f"S at C: measured {yv:.2f}\nlaw {pred:.2f} ({yv - pred:+.2f})",
-                            (D_END[tier], yv), xytext=(-8, 18), textcoords="offset points",
-                            ha="right", fontsize=7.5, color=WCOL[w])
         w, s, Dl0 = REF["L0"]
         yv = trainlog(s) if axis == "trainlog" else heldout(s)
         ax.plot(Dl0, yv, "x", color=WCOL[w], ms=7, mew=1.5)
-        ax.annotate("L0 (untuned rate, old inputs)", (Dl0, yv), xytext=(-6, -14), textcoords="offset points",
-                    ha="right", fontsize=7, color=WCOL[w])
-        E, lA, a, lB, b = popt
-        ax.set_title(f"{ylab}\nfit E + A/N^α + B/D^β:  α {a:.2f}, β {b:.2f}, E {E:.2f}, rms {rms:.3f}", fontsize=8)
+        ax.annotate("L0 (untuned rate, old inputs)", (Dl0, yv), xytext=(-8, -9), textcoords="offset points",
+                    ha="right", va="top", fontsize=7, color=WCOL[w])
+        lo, hi = ax.get_ylim(); ax.set_ylim(lo - 0.08 * (hi - lo), hi)
+        E, lA, a, lB, b, lRs = popt
+        ax.set_title(ylab, fontsize=9)
+        ax.text(0.03, 0.04, f"E + A/N^α + B/D_eff^β\nα {a:.2f}  β {b:.2f}  R* {np.exp(lRs):.1f} ep  E {E:.2f}\nrms {rms:.3f}",
+                transform=ax.transAxes, fontsize=7, color="#444", va="bottom")
         ax.set_xscale("log"); ax.set_xlabel("images seen D (crops)"); ax.set_ylabel("loss (nats)")
     # probe panel
-    ax = axes[2]; coef, res = fit_probe_linear()
+    ax = axes[2]; coef, res = fit_probe_law()
     for w in ("XS", "S", "M", "L"):
-        ax.plot(dd, coef[0] + coef[1] * np.log10(NPAR[w]) + coef[2] * np.log10(dd), color=WCOL[w], lw=1.2, alpha=0.6,
-                ls="-" if w != "XS" else ":")
+        ax.plot(dd, probe_law((NPAR[w], dd), *coef), color=WCOL[w], lw=1.2, alpha=0.6, ls="-" if w != "XS" else ":")
     for tier, cells in FIT.items():
         for w, s in cells.items():
-            ax.plot(D_END[tier], probe_final(s, D_PROBE[tier]), TIER_MK[tier], color=WCOL[w], ms=6, mec="white", mew=0.6)
-    for tier, cells in OOS.items():
-        for w, s in cells.items():
-            yv = probe_final(s); pred = coef @ [1, np.log10(NPAR[w]), np.log10(D_PROBE[tier])]
-            ax.plot(D_PROBE[tier], yv, TIER_MK[tier], mfc="white", mec=WCOL[w], ms=7, mew=1.5)
-            ax.annotate(f"S at C: {yv:.3f}\nlaw {pred:.3f} ({yv - pred:+.3f})", (D_PROBE[tier], yv),
-                        xytext=(-6, -78), textcoords="offset points", ha="right", fontsize=7.5, color=WCOL[w])
+            ax.plot(D_PROBE[tier], probe_final(s, D_PROBE[tier]), TIER_MK[tier], color=WCOL[w], ms=6, mec="white", mew=0.6)
     w, s, Dl0 = REF["L0"]; yv = probe_final(s, Dl0)
     ax.plot(Dl0, yv, "x", color=WCOL[w], ms=7, mew=1.5)
-    ax.annotate(f"L0 {yv:.3f}\nlaw {coef @ [1, np.log10(NPAR['L']), np.log10(Dl0)]:.3f}", (Dl0, yv),
-                xytext=(-6, 6), textcoords="offset points", ha="right", fontsize=7, color=WCOL[w])
-    # Lc1 partial ladder (running)
-    lc1 = [k for k in CELLS if k.startswith("P5E.Lc1.lr8-")]
-    if lc1 and CELLS[lc1[0]].get("probes"):
-        x, y = ladder("P5E.Lc1.lr8")
-        ax.plot(x[-1], y[-1], "D", mfc="white", mec=WCOL["L"], ms=6, mew=1.2)
-        ax.annotate(f"L at C, {x[-1]/1e6:.1f}M (running)", (x[-1], y[-1]), xytext=(-75, 12), textcoords="offset points", fontsize=7, color=WCOL["L"])
+    ax.annotate(f"L0 {yv:.3f} (law {probe_law((NPAR['L'], Dl0), *coef):.3f})", (Dl0, yv),
+                xytext=(-8, -4), textcoords="offset points", ha="right", va="top", fontsize=7, color=WCOL[w])
     ax.set_xscale("log"); ax.set_xlabel("images seen D (crops)"); ax.set_ylabel("linear-probe mIoU (8 classes)")
-    ax.set_title(f"frozen linear probe\nfit {coef[0]:.2f} + {coef[1]:.3f} log₁₀N + {coef[2]:.3f} log₁₀D  (rms {np.sqrt(np.mean(res**2)):.3f})", fontsize=8)
+    ax.set_title("frozen linear probe", fontsize=9)
+    ax.text(0.97, 0.04, f"{coef[0]:.2f} + {coef[1]:.3f} log₁₀N + {coef[2]:.3f} log₁₀D_eff\nR* {np.exp(coef[3]):.1f} ep  rms {np.sqrt(np.mean(res**2)):.4f}",
+            transform=ax.transAxes, fontsize=7, color="#444", va="bottom", ha="right")
     handles = [Line2D([], [], color=WCOL[w], lw=2, label=f"{w} ({NPAR[w]/1e6:.3g}M enc. params)") for w in ("XS", "S", "M", "L")]
-    handles += [Line2D([], [], marker=TIER_MK[t], color="#444", ls="", label=TIER_NAME[t]) for t in ("c36", "c12", "c4")]
-    handles += [Line2D([], [], marker="D", mfc="white", mec="#444", ls="", label="out-of-sample (not fitted)"),
-                Line2D([], [], marker="x", color="#444", ls="", label="reference, not fitted")]
+    handles += [Line2D([], [], marker=TIER_MK[t], color="#444", ls="", label=TIER_NAME[t]) for t in ("c36", "c12", "c4", "c1")]
+    handles += [Line2D([], [], marker="x", color="#444", ls="", label="reference, not fitted")]
     fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.1), frameon=False)
-    fig.suptitle("Fig. 1  Compute surface: three measurement axes over width (N) and images seen (D); solid = 10-cell fit, open = test at C", y=1.02)
+    fig.suptitle("Fig. 1  Compute surface over width (N) and images seen (D) with the repeated-data penalty "
+                 "D_eff = U + U·R*(1 − e^{−(epochs−1)/R*}), U = 415,680 events; all 12 cells fitted", y=1.02)
     savefig(fig, "fig1_compute_surface")
     return fits, coef
 
@@ -528,9 +540,9 @@ if __name__ == "__main__":
     with open(f"{OUT}/README.md", "w") as f:
         f.write("# Candidate paper figures (generated by lartpc/pretraining_studies/make_paper_figures.py)\n\n")
         for ax_, (popt, rms) in fits.items():
-            E, lA, a, lB, b = popt
-            f.write(f"- fig1 {ax_} separable fit: E {E:.3f} A {np.exp(lA):.3g} alpha {a:.3f} B {np.exp(lB):.3g} beta {b:.3f} rms {rms:.4f}\n")
-        f.write(f"- fig1 probe linear-in-logs: c {coef[0]:.3f} per-decade N {coef[1]:.4f} per-decade D {coef[2]:.4f}\n")
+            E, lA, a, lB, b, lRs = popt
+            f.write(f"- fig1 {ax_} repeat-penalised law (12 cells): E {E:.3f} A {np.exp(lA):.3g} alpha {a:.3f} B {np.exp(lB):.3g} beta {b:.3f} R* {np.exp(lRs):.2f} epochs rms {rms:.4f}\n")
+        f.write(f"- fig1 probe linear in log N, log D_eff (12 cells): c {coef[0]:.3f} per-decade N {coef[1]:.4f} per-decade D_eff {coef[2]:.4f} R* {np.exp(coef[3]):.2f} epochs\n")
         f.write("- D convention: loss and probe fit points sit at the schedule's end D (415,680 / 1,247,040 / 3,741,120) as in fit_compute_surface.py; the C/4 probe values are the 3,072,000 snapshot (82% of the schedule). Fig 6 (per plot_probe_per_class.py) places the C/4 probe points at 3,072,000 instead, hence its slightly different per-decade slopes.\n")
         f.write("- fig8 I(class;proto)/H(class): " + ", ".join(f"{r[0]} {r[3]:.3f} ({r[4]} used, {r[5]:.0f} eff.)" for r in mi) + "\n\n")
         f.write(open(__file__).read().split('"""')[1])
