@@ -780,6 +780,12 @@ Lc1.lr8 (L at C) DONE 2026-11-04 21:04 (5 chained 24 h H200 links; links 3 and 4
     the L puzzle seen along the data axis. Caveats as before: E sits on its zero bound on both loss axes (no irreducible-loss
     estimate; width extrapolation rests on the per-tier width gaps), the one-epoch tier has R = 0 and says nothing about R*,
     and "epochs" is confounded with schedule length because the tiers are separate one-cycle schedules, not truncations.
+  OUT-OF-SAMPLE TEST OF THE PENALISED LAW (PI request 2026-11-05; `compute_surface_2026-11-05_testLatC.png`, json key
+    test_LatC): refit on 11 cells (lower tiers + S@C, which sets R*), L@C held out. Predicted vs measured L@C: train-log
+    3.956 vs 3.917 (resid -0.039; R* 5.7 ep, alpha 0.33 beta 0.11), held-out 4.307 vs 4.286 (-0.021; R* 8.6), probe 0.648
+    vs 0.639 (-0.009; R* 25.1). The penalised law transfers across width at C to 0.04 / 0.02 / 0.01 on the three axes, against
+    misses of +0.137 / +0.250 / -0.033 for the no-penalty law; the residual sign (L slightly BETTER than predicted on the loss
+    axes) is the weak N-dependence of R* noted above. First genuine prediction test of the penalised form.
 EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL (2026-11-03; PI request: the deployed MicroBooNE reco backbone,
     with every metric the scaling cells get; internal documentation, NOT for the scaling paper)
   Checkpoint: pointcept_env/pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/model/epoch_42.pth (= model_last;

@@ -513,6 +513,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  PENALISED-LAW TEST 2026-11-05 (PI): refit on 11 cells with L@C held out predicts L@C train-log 3.956 / held-out 4.307 /
+  probe 0.648 vs measured 3.917 / 4.286 / 0.639 (resid -0.039 / -0.021 / -0.009; no-penalty law missed by +0.137 / +0.250 /
+  -0.033). fit_compute_surface.py: repeat()/repeat_probe() take exclude=, json key test_LatC, figure _testLatC.png.
   Lc1.lr8 DONE 2026-11-04 21:04: train-log 3.9141 (last-ninth 3.9174), held-out 4.2857 (job 6869597; byclass + protomap jsons
   written), final probe 0.6390 (job 6869416; plateau from ~10M images). vs the no-penalty 10-cell law: train-log +0.137, held-out
   +0.250, probe -0.033 (S@C: +0.192 / +0.298 / -0.027). PI 2026-11-05: THE REPEAT PENALTY IS PART OF THE LAW -- full-C cells are

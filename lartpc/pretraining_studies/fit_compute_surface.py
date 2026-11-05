@@ -134,9 +134,9 @@ def deff(d, Rs):
     R = d / U - 1.0
     return U + U * Rs * (1.0 - np.exp(-R / Rs))
 
-def repeat(axis, sign=+1):
+def repeat(axis, sign=+1, exclude=()):
     """All cells incl. c1. Separable law vs the same law in D_eff(R*) (repeated-data penalty, one extra parameter)."""
-    keys, n, d, y = arrays(axis, list(AXES[axis]))
+    keys, n, d, y = arrays(axis, [k for k in AXES[axis] if k not in exclude])
     psep, rsep = fit(n, d, y, sign)
     def f(p, n_, d_):
         E, lA, a, lB, b, lRs = p
@@ -158,9 +158,9 @@ def repeat(axis, sign=+1):
                                  "residuals": {cell(axis, k): float(r) for k, r in zip(keys, best.fun)},
                                  "D_eff_at_C_epochs": float(deff(D["c1"], Rs) / U), "pred": pred}}
 
-def repeat_probe():
+def repeat_probe(exclude=()):
     """Probe axis, all cells incl. c1: P = c + u log10 N + v log10 D_eff(D, R*) (linear-in-logs form with the repeated-data penalty)."""
-    keys, n, d, y = arrays("probe", list(AXES["probe"]))
+    keys, n, d, y = arrays("probe", [k for k in AXES["probe"] if k not in exclude])
     X = np.c_[np.ones(len(y)), np.log10(n), np.log10(d)]
     c0, *_ = np.linalg.lstsq(X, y, rcond=None); r0 = y - X @ c0
     def f(p, n_, d_):
@@ -238,14 +238,26 @@ if __name__ == "__main__":
     R["law"] = {"form": "loss: E + A/N^alpha + B/D_eff^beta; probe: c + u log10 N + v log10 D_eff; D_eff = U + U R* (1 - exp(-(D/U - 1)/R*)), U = 415,680 unique events",
                 "fitted_on": "all cells incl. the full-C points (2026-11-05: the full-C cells are part of the fit, not a test)",
                 **{ax: R[ax]["all_cells"]["repeat_penalised"] for ax in ("heldout", "trainlog", "probe") if "all_cells" in R[ax]}}
+    # ---- out-of-sample test of the penalised law: refit WITHOUT L@C (11 cells: lower tiers + S@C fix R*), predict L@C
+    TEST = ("L", "c1")
+    if all(TEST in AXES[ax] for ax in ("heldout", "trainlog", "probe")):
+        R["test_LatC"] = {"fitted_on": "11 cells: C/36, C/12, C/4 and S@C; L@C held out"}
+        for ax in ("heldout", "trainlog", "probe"):
+            rp = (repeat_probe(exclude=[TEST]) if ax == "probe" else repeat(ax, +1, exclude=[TEST]))["repeat_penalised"]
+            pred = rp["pred"]["L@c1"]; meas = AXES[ax][TEST]
+            R["test_LatC"][ax] = {"fit": rp, "pred_LatC": pred, "measured_LatC": meas, "resid": meas - pred}
+            lab = (f"R* {rp['R_star_epochs']:.1f} ep, +{rp['per_decade_N']:.3f}/dec N +{rp['per_decade_Deff']:.3f}/dec D_eff" if ax == "probe"
+                   else f"alpha {rp['alpha']:.2f} beta {rp['beta']:.2f} R* {rp['R_star_epochs']:.1f} ep")
+            print(f"[test L@C, {ax}] 11-cell penalised law ({lab}, rms {rp['rms_resid']:.4f}) predicts L@C {pred:.4f}; measured {meas:.4f}; resid {meas - pred:+.4f}")
     json.dump(R, open(out + ".json", "w"), indent=1)
 
-    # ---- figure: loss vs D per width. SOLID = the law with the repeated-data penalty, fitted on ALL cells (full-C points filled,
-    #      part of the fit); faint dotted = the separable 10-cell law without the penalty (C/36, C/12, C/4 only), for reference.
+    # ---- figure: loss vs D per width. SOLID = the law with the repeated-data penalty (full-C points filled when fitted);
+    #      faint dotted = the separable 10-cell law without the penalty (C/36, C/12, C/4 only), for reference.
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
     COL = {"XS": "#6b7280", "S": "#2563eb", "M": "#d97706", "L": "#dc2626"}
-    def law_curve(axis, n_, d_):
-        rp = R[axis]["all_cells"]["repeat_penalised"]
+    def law_curve(axis, n_, d_, fits=None):
+        rp = (fits or {ax: R[ax]["all_cells"]["repeat_penalised"] for ax in R if "all_cells" in R[ax]})[axis]
         if axis == "probe":
             return rp["c"] + rp["per_decade_N"] * np.log10(n_) + rp["per_decade_Deff"] * np.log10(deff(d_, rp["R_star_epochs"]))
         return rp["E"] + rp["A"] * n_ ** -rp["alpha"] + rp["B"] * deff(d_, rp["R_star_epochs"]) ** -rp["beta"]
@@ -253,33 +265,45 @@ if __name__ == "__main__":
         if axis == "probe":
             lin = R["probe"]["linear_in_logs"]; return lin["c"] + lin["per_decade_N"] * np.log10(n_) + lin["per_decade_D"] * np.log10(d_)
         p = R[axis]["params"]; return model([p["E"], np.log(p["A"]), p["alpha"], np.log(p["B"]), p["beta"]], n_, d_, +1)
-    def law_label(axis):
-        rp = R[axis]["all_cells"]["repeat_penalised"]
+    def law_label(axis, fits=None, ncell=None):
+        rp = (fits or {ax: R[ax]["all_cells"]["repeat_penalised"] for ax in R if "all_cells" in R[ax]})[axis]
+        n_ = ncell or R[axis]["all_cells"]["n_cells"]
         if axis == "probe":
-            return f"+{rp['per_decade_N']:.3f}/dec N  +{rp['per_decade_Deff']:.3f}/dec D_eff  R* {rp['R_star_epochs']:.1f} ep  rms {rp['rms_resid']:.4f}  ({R[axis]['all_cells']['n_cells']} cells)"
-        return f"E {rp['E']:.2f}  α {rp['alpha']:.2f}  β {rp['beta']:.2f}  R* {rp['R_star_epochs']:.1f} ep  rms {rp['rms_resid']:.3f}  ({R[axis]['all_cells']['n_cells']} cells)"
-    fig, ax = plt.subplots(1, 3, figsize=(15, 4.6))
-    for a_, axis, ttl in zip(ax, ("heldout", "trainlog", "probe"), ("held-out eval loss", "train-log tail loss", "linear-probe mIoU (final snapshot)")):
-        dd = np.logspace(np.log10(3e5), np.log10(1.8e7), 100)
-        for w in ("XS", "S", "M", "L"):
-            ks = [k for k in AXES[axis] if k[0] == w]
-            a_.plot(dd, nopen_curve(axis, N[w], dd), color=COL[w], lw=1.0, ls=":", alpha=0.45)
-            a_.plot(dd, law_curve(axis, N[w], dd), color=COL[w], lw=1.6, alpha=0.9)
-            a_.plot([D[k[1]] for k in ks], [AXES[axis][k] for k in ks], "o", color=COL[w], ms=6, label=f"{w} ({N[w]/1e6:.3g}M)")
-            a_.annotate(w, (1.8e7, law_curve(axis, N[w], 1.8e7)), color=COL[w], fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
-        a_.axvline(D["c1"], color="#c3c2b7", lw=0.8, ls="--"); a_.text(D["c1"], a_.get_ylim()[1], " C", color="#52514e", fontsize=8, va="top")
-        a_.set_xscale("log"); a_.set_xlabel("images seen D"); a_.set_title(ttl, fontsize=10, loc="left")
-        a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s_.set_color("#c3c2b7") for s_ in a_.spines.values()]
-        a_.text(0.02, 0.04 if axis != "probe" else 0.96, law_label(axis), transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
-    h, l = ax[0].get_legend_handles_labels()
-    from matplotlib.lines import Line2D
-    h += [Line2D([], [], color="#52514e", lw=1.6), Line2D([], [], color="#52514e", lw=1.0, ls=":", alpha=0.6)]
-    l += ["law with D_eff(R*), all cells", "separable law, C/36-C/4 only"]
-    ax[0].legend(h, l, fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
-    fig.suptitle("P5E compute surface with the repeated-data penalty D_eff = U + U·R*(1 − e^{−(epochs−1)/R*}): loss = E + A/N^α + B/D_eff^β, "
-                 "probe = c + u·log N + v·log D_eff.  Solid = fitted on all 12 cells (full C included); dotted = separable law, no penalty",
-                 fontsize=9.5, x=0.01, ha="left")
-    fig.tight_layout(); fig.savefig(out + ".png", dpi=130); print("wrote", out + ".png/.json")
+            return f"+{rp['per_decade_N']:.3f}/dec N  +{rp['per_decade_Deff']:.3f}/dec D_eff  R* {rp['R_star_epochs']:.1f} ep  rms {rp['rms_resid']:.4f}  ({n_} cells)"
+        return f"E {rp['E']:.2f}  α {rp['alpha']:.2f}  β {rp['beta']:.2f}  R* {rp['R_star_epochs']:.1f} ep  rms {rp['rms_resid']:.3f}  ({n_} cells)"
+    def draw_vsD(fname, fits=None, open_keys=(), ncell=None, title=""):
+        fig, ax = plt.subplots(1, 3, figsize=(15, 4.6))
+        for a_, axis, ttl in zip(ax, ("heldout", "trainlog", "probe"), ("held-out eval loss", "train-log tail loss", "linear-probe mIoU (final snapshot)")):
+            dd = np.logspace(np.log10(3e5), np.log10(1.8e7), 100)
+            for w in ("XS", "S", "M", "L"):
+                ks = [k for k in AXES[axis] if k[0] == w and k not in open_keys]; ko = [k for k in AXES[axis] if k[0] == w and k in open_keys]
+                a_.plot(dd, nopen_curve(axis, N[w], dd), color=COL[w], lw=1.0, ls=":", alpha=0.45)
+                a_.plot(dd, law_curve(axis, N[w], dd, fits), color=COL[w], lw=1.6, alpha=0.9)
+                a_.plot([D[k[1]] for k in ks], [AXES[axis][k] for k in ks], "o", color=COL[w], ms=6, label=f"{w} ({N[w]/1e6:.3g}M)")
+                for k in ko:
+                    pred = law_curve(axis, N[w], D[k[1]], fits); meas = AXES[axis][k]
+                    a_.plot([D[k[1]]], [meas], "D", mfc="white", mec=COL[w], mew=1.6, ms=8)
+                    a_.annotate(f"{w} at C: measured {meas:.3f}\nlaw {pred:.3f} ({meas - pred:+.3f})", (D[k[1]], meas),
+                                xytext=(-12, -36 if axis != "probe" else -62), textcoords="offset points", ha="right", fontsize=8, color=COL[w])
+                a_.annotate(w, (1.8e7, law_curve(axis, N[w], 1.8e7, fits)), color=COL[w], fontsize=9, va="center", xytext=(3, 0), textcoords="offset points")
+            a_.axvline(D["c1"], color="#c3c2b7", lw=0.8, ls="--"); a_.text(D["c1"], a_.get_ylim()[1], " C", color="#52514e", fontsize=8, va="top")
+            a_.set_xscale("log"); a_.set_xlabel("images seen D"); a_.set_title(ttl, fontsize=10, loc="left")
+            a_.set_facecolor("#fcfcfb"); a_.grid(True, color="#e4e3df", lw=0.8); [s_.set_color("#c3c2b7") for s_ in a_.spines.values()]
+            a_.text(0.02, 0.04 if axis != "probe" else 0.96, law_label(axis, fits, ncell), transform=a_.transAxes, fontsize=8, color="#52514e", va="bottom" if axis != "probe" else "top")
+        h, l = ax[0].get_legend_handles_labels()
+        h += [Line2D([], [], color="#52514e", lw=1.6), Line2D([], [], color="#52514e", lw=1.0, ls=":", alpha=0.6)]
+        l += ["law with D_eff(R*)", "separable law, C/36-C/4 only"]
+        if open_keys: h.append(Line2D([], [], marker="D", mfc="white", mec="#52514e", ls="", ms=7)); l.append("held out of the fit (test)")
+        ax[0].legend(h, l, fontsize=8, frameon=False, loc="upper right"); ax[0].set_ylabel("loss"); ax[2].set_ylabel("mIoU")
+        fig.suptitle(title, fontsize=9.5, x=0.01, ha="left")
+        fig.tight_layout(); fig.savefig(fname, dpi=130); print("wrote", fname)
+    draw_vsD(out + ".png", title="P5E compute surface with the repeated-data penalty D_eff = U + U·R*(1 − e^{−(epochs−1)/R*}): loss = E + A/N^α + B/D_eff^β, "
+             "probe = c + u·log N + v·log D_eff.  Solid = fitted on all 12 cells (full C included); dotted = separable law, no penalty")
+    print("wrote", out + ".json")
+    if "test_LatC" in R:
+        draw_vsD(out + "_testLatC.png", fits={ax: R["test_LatC"][ax]["fit"] for ax in ("heldout", "trainlog", "probe")}, open_keys=[TEST], ncell=11,
+                 title="Out-of-sample test of the penalised law: fitted on 11 cells (C/36, C/12, C/4 and S at C, which sets R*); "
+                       "L at C (open diamond) held out and predicted")
 
     # ---- second view: x = model width, one solid curve per data tier (incl. C) from the same penalised law
     TIERS = [("c36", "C/36", "#9ca3af"), ("c12", "C/12", "#0e9f6e"), ("c4", "C/4", "#7c3aed"), ("c1", "C", "#dc2626")]

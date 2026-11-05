@@ -106,6 +106,8 @@ all over the same 415,680 MicroBooNE MC events. Hardware: 4xH200 per cell, batch
   (rms 0.0038). Predictions at C: train-log S/M/L/XL 4.080/4.013/3.935/3.882; probe 0.604/0.619/0.643/0.667. R* grows from
   loss (6 ep) to probe (21 ep): repeats stop lowering the loss ~3x sooner than they stop improving the features. E is at its
   zero bound on both loss axes. Figures: exp/probes/analysis/compute_surface_2026-11-05.{png,json} (solid = penalised law).
+  Held-out test: refit without L@C (S@C sets R*) predicts L@C 3.956 / 4.307 / 0.648 vs measured 3.917 / 4.286 / 0.639
+  (train-log / held-out / probe): the penalty form transfers across width (compute_surface_2026-11-05_testLatC.png).
 
 ## D. Candidate figures
 
