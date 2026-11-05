@@ -513,6 +513,12 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  DOS HAND-OFF 2026-11-05 (PI): the DOS objective (visible + softmap + Zipf) moves to a SEPARATE session that optimises it on
+  S/C12 cells (LR, batch size, mask ratio, cosmic drop / nu anchoring / ghosts / transforms, alpha / K) and tests transfer to
+  M width and C/4 before any large run: DOS_OPTIMIZATION_HANDOFF_2026-11-05.md. Established there: batch size is decoupled
+  from the softmap objective (per-cloud target; the uniform Sinkhorn normalises over the global batch), the Zipf prior sets
+  prototype BREADTH not population (head prototypes 2.5-6x over-occupied on muon+ghost, 4086/4096 used, purity = uniform),
+  the loader uses unbiased crops (prob_random 1.0) with drop_cosmics_prob 0.9. THIS session: the uniform-Sonata scaling write-up.
   PENALISED-LAW TEST 2026-11-05 (PI): refit on 11 cells with L@C held out predicts L@C train-log 3.956 / held-out 4.307 /
   probe 0.648 vs measured 3.917 / 4.286 / 0.639 (resid -0.039 / -0.021 / -0.009; no-penalty law missed by +0.137 / +0.250 /
   -0.033). fit_compute_surface.py: repeat()/repeat_probe() take exclude=, json key test_LatC, figure _testLatC.png.
