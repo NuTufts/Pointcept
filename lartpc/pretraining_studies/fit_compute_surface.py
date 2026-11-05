@@ -31,7 +31,7 @@ FIT_TIERS = {"c36", "c12", "c4"}   # the 10-cell fit of 2026-10-27; c1 cells are
 CELL = {("S","c36"):"Sc36.lr32", ("M","c36"):"Mc36.lr32", ("L","c36"):"Lc36.lr32",
         ("S","c12"):"Sc12.lr32", ("M","c12"):"Mc12.lr32", ("L","c12"):"Lc12.lr32",
         ("XS","c4"):"XS1", ("S","c4"):"S9", ("M","c4"):"M4", ("L","c4"):"L7",
-        ("S","c1"):"Sc1.lr8"}
+        ("S","c1"):"Sc1.lr8", ("L","c1"):"Lc1.lr8"}
 CELL_AXIS = {"heldout": {("S","c1"): "Sc1.lr4"}}   # per-axis override: the held-out optimum at C is the lr4 cell
 def cell(axis, k): return CELL_AXIS.get(axis, {}).get(k, CELL[k])
 AXES = {
@@ -42,7 +42,8 @@ AXES = {
  "trainlog": {("S","c36"):4.9858, ("M","c36"):4.9120, ("L","c36"):4.8402,
               ("S","c12"):4.4872, ("M","c12"):4.4472, ("L","c12"):4.3760,
               ("XS","c4"):4.339, ("S","c4"):4.1832, ("M","c4"):4.1118, ("L","c4"):4.0435,
-              ("S","c1"):4.1057},   # last-ninth (last 4 epochs); epoch-36 mean 4.0976
+              ("S","c1"):4.1057,    # last-ninth (last 4 epochs); epoch-36 mean 4.0976
+              ("L","c1"):3.9174},   # Lc1.lr8 last-ninth (epoch-36 mean 3.9141), DONE 2026-11-04
  "probe":    {("S","c36"):0.4239, ("M","c36"):0.4368, ("L","c36"):0.4598,
               ("S","c12"):0.4823, ("M","c12"):0.4996, ("L","c12"):0.5244,
               ("XS","c4"):0.5208, ("S","c4"):0.5562, ("M","c4"):0.5678, ("L","c4"):0.5915,

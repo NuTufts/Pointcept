@@ -315,7 +315,7 @@
  "P5E.Lc1.lr8-mc_lm_416k_c1_lr8-s0": {
   "images_seen": 14964480,
   "iters_per_epoch": 8660,
-  "note": "L at full C (36 epochs, muP from S base at the full-C S rate 0.8e-3); RUNNING as of 2026-11-04 18:45: link 4 (6698690) timed out at epoch 36/36 iter 35 after 24 h (epochs 27-35 done; epoch-35 train-log mean 3.9148), link 5 (6698691) started 18:17 on pax008, resumed from the mid-epoch checkpoint, now 36/36 iter 1330, ~2.3 h remaining; probes = final-eval val mIoU per snapshot so far (plateau 0.639-0.640 from 10752k)",
+  "note": "36-epoch full-C cell (L width, muP from S base at the full-C S rate 0.8e-3); DONE 2026-11-04 21:04 (5 chained 24 h H200 links, links 3 and 4 timed out mid-epoch and resumed from IterCheckpointSaver mid-epoch checkpoints); final_loss_last_ninth = mean of the last 4 epoch means; held-out = pretext_val_loss.py job 6869597 (pending); probes = final-eval val mIoU per snapshot (plateau 0.639-0.640 from 10752k), final 14964k probe job 6869416 pending",
   "probes": {
    "1536000": 0.5284,
    "192000": 0.3555,
@@ -333,7 +333,48 @@
    "12288000": 0.6396,
    "13824000": 0.6392
   },
-  "tier": "c1"
+  "tier": "c1",
+  "epochs": [
+   5.6195,
+   4.3367,
+   4.4324,
+   4.3298,
+   4.2552,
+   4.2088,
+   4.1777,
+   4.1559,
+   4.1293,
+   4.1153,
+   4.103,
+   4.0928,
+   4.0819,
+   4.0752,
+   4.0689,
+   4.0598,
+   4.0546,
+   4.0448,
+   4.0368,
+   4.0283,
+   4.0198,
+   4.0116,
+   4.0069,
+   3.9951,
+   3.9872,
+   3.9793,
+   3.9688,
+   3.9608,
+   3.9505,
+   3.9434,
+   3.9343,
+   3.9282,
+   3.9234,
+   3.9172,
+   3.9148,
+   3.9141
+  ],
+  "final_loss_ep36": 3.9141,
+  "final_loss_last_ninth": 3.9174,
+  "final_loss_last_third": 3.9435
  },
  "P5E.Lc12.lr32-mc_lm_416k_c12_mup_lr32-s0": {
   "epochs": [
