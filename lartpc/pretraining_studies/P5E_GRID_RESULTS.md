@@ -755,6 +755,31 @@ Lc1.lr8 (L at C) PROBE LADDER so far (2026-11-02, link 2 at ~22.5 h of 24 h, sna
   S@C     .2524  .2765  .2929  .2995  .3559  .4294  .4988  .5536  .5774  .5908
   L leads S by +0.031 at 6144k (michel .519 vs .450, pion .339 vs .317, proton .783 vs .765); S's final was 0.6061 at 14.96M.
   The L cell passes the S cell's final probe between 4608k and 6144k (~1/3 of the images). Final expected ~2026-11-04.
+Lc1.lr8 (L at C) DONE 2026-11-04 21:04 (5 chained 24 h H200 links; links 3 and 4 timed out mid-epoch and resumed from the
+    IterCheckpointSaver mid-epoch checkpoints, no loss of work). Train-log epoch-36 mean 3.9141, last-ninth 3.9174 (epoch means
+    3.934 / 3.928 / 3.923 / 3.917 / 3.915 / 3.914 over epochs 31-36). Held-out (job 6869597, 5k val, bs 48) 4.2857, train-subset
+    4.2749. Probe ladder tail: 7680k .6298, 9216k .6369, 10752k .6390, 12288k .6396, 13824k .6392, FINAL 14964k **0.6390**
+    (plateau from ~10M images, like Sc1's from ~9M). Per class: electron .719, muon .923, pion .359, proton .810, gamma .533,
+    michel .575, delta .621, led .571. vs S@C (0.6061): +0.033 = the C/4 S->L gap (+0.035): the probe width gap is tier-independent.
+  Against the 10-cell separable law (no repeat penalty): train-log +0.137 (S@C was +0.192), held-out +0.250 (S +0.298), probe
+    -0.033 (S -0.027). Both full-C points miss the no-penalty law by the same sign and similar size on every axis; L misses by
+    slightly less on the loss axes (S-L gap at C 0.188 train-log vs 0.14 at the lower tiers: the bigger model extracts a little
+    more from repeated epochs, a weak N-dependence of R* that is within the residual scatter).
+  PI DECISION 2026-11-05: the repeated-data penalty IS part of the scaling law. The full-C cells are fit points, not out-of-sample
+    tests; the law is fitted on all 12 cells with D_eff = U + U R* (1 - exp(-(epochs-1)/R*)), U = 415,680 unique events
+    (`fit_compute_surface.py`, `exp/probes/analysis/compute_surface_2026-11-05.{png,json}`; solid = penalised law, dotted = the
+    old separable law for reference; the probe uses the linear-in-logs form with D replaced by D_eff, 4 parameters).
+    Fits (12 cells): train-log E 0 (bound) alpha 0.29 beta 0.11 R* 6.1 ep, rms 0.013 (S@C -0.026, L@C +0.017); held-out E 0
+    (bound) alpha 0.22 beta 0.09 R* 9.0 ep, rms 0.023; probe +0.040/dec N, +0.146/dec D_eff, R* 21.1 ep, rms 0.0038 (vs 0.0081
+    for the plain linear-in-logs on the same 12 cells). 36 epochs count as 7.1 (train-log) / 9.8 (held-out) / 18.1 (probe)
+    effective epochs. Predictions at C from the penalised law: train-log S/M/L/XL 4.080/4.013/3.935/3.882, held-out
+    4.467/4.391/4.295/4.223, probe 0.604/0.619/0.643/0.667 (XL@C probe ~0.667, not 0.699 as the no-penalty law said).
+  NEW METHODS FINDING: R* differs by axis -- 6 epochs for the train-log loss, 9 for the held-out loss, 21 for the probe. The
+    pretext loss saturates on repeated events after ~6 passes, but the representation (probe) keeps improving for ~3x longer:
+    repeated epochs stop lowering the loss long before they stop improving the features. This is the loss/probe decoupling of
+    the L puzzle seen along the data axis. Caveats as before: E sits on its zero bound on both loss axes (no irreducible-loss
+    estimate; width extrapolation rests on the per-tier width gaps), the one-epoch tier has R = 0 and says nothing about R*,
+    and "epochs" is confounded with schedule length because the tiers are separate one-cycle schedules, not truncations.
 EXTERNAL CHECKPOINT V6LR MEASURED WITH THE P5E PROTOCOL (2026-11-03; PI request: the deployed MicroBooNE reco backbone,
     with every metric the scaling cells get; internal documentation, NOT for the scaling paper)
   Checkpoint: pointcept_env/pointcept/sonata/lartpc_v6_h200_noghosts_pretrain_logspace_resume/model/epoch_42.pth (= model_last;

@@ -513,6 +513,13 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   softmap -> 1572 dos, r +0.94, n=6), which runs the other way with compute (rare classes get fewer, tighter prototypes).
   Only DOS reweights the loss mass (michel 1.38x, led 1.73x, proton 0.89x); softmap with the uniform prior does not.
   Paper figures: not regenerated (no fit-cell input changed). NEXT = PI unchanged.
+  Lc1.lr8 DONE 2026-11-04 21:04: train-log 3.9141 (last-ninth 3.9174), held-out 4.2857 (job 6869597; byclass + protomap jsons
+  written), final probe 0.6390 (job 6869416; plateau from ~10M images). vs the no-penalty 10-cell law: train-log +0.137, held-out
+  +0.250, probe -0.033 (S@C: +0.192 / +0.298 / -0.027). PI 2026-11-05: THE REPEAT PENALTY IS PART OF THE LAW -- full-C cells are
+  fit points; fit_compute_surface.py now fits D_eff(R*) on all 12 cells per axis (solid curves; dotted = old separable law) and
+  the probe with D_eff too; outputs compute_surface_2026-11-05.{png,json}. R* 6.1 / 9.0 / 21.1 epochs (train-log / held-out /
+  probe). Predictions at C: M train-log 4.013 probe 0.619; XL 3.882 / 0.667. Cells json Lc1 entry complete. NEXT = PI: XL at C
+  (the law now predicts 0.667, +0.028 over L), M at C (fills the width column at C), DOS family beyond C/12, 2nd seeds.
   Lc1.lr8 LINK 5 RUNNING 2026-11-04 18:17 (6698691, pax008): link 4 timed out at 36/36 iter 35 after 24 h (epoch-35 train-log mean
   3.9148, epoch 34 3.9172); link 5 resumed from the mid-epoch checkpoint, 36/36 iter 1330 at 18:45, ~2.3 h left (done ~21:05).
   Probes 12288k 0.6396, 13824k 0.6392: plateau 0.639-0.640 since 10752k, final will land ~0.64 vs law 0.67-0.68 (miss ~-0.03

@@ -50,7 +50,7 @@ all over the same 415,680 MicroBooNE MC events. Hardware: 4xH200 per cell, batch
    loss is flat while their probe IoU gains the most (michel 0.33 -> 0.51, proton 0.70 -> 0.78, pion 0.29 ->
    0.34 from C/4 to C). The bend is component-specific: S's masked-prediction terms regress from C/4 to C while
    the unmasked view-consistency term keeps falling; M's mask term is flat; L's keeps improving -> a capacity
-   signature on the hard term (predicts L bends less; Lc1 probe 0.622 vs S 0.591 at 6144k so far).
+   signature on the hard term (L at C final probe 0.639 vs S 0.606, gap +0.033 = the C/4 gap; L misses the no-penalty loss law by 0.137 vs S 0.192: L bends less).
 10. Feature geometry along training: a transient rank collapse to 14-28 effective dims in the first 100-200k
     crops of every schedule; rank peaks mid-run at a width-set value (S 98-110 on every schedule, M 114, L 163
     at C/4, 219 at C) and FALLS through the anneal while class separability rises and the probe plateaus. S fills
@@ -99,13 +99,17 @@ all over the same 415,680 MicroBooNE MC events. Hardware: 4xH200 per cell, batch
 - One pretraining seed per cell (seed noise on the probe ~0.005 from neighbouring-cell scatter; untested
   directly). One dataset (MicroBooNE MC, 415,680 events, 20k-point sphere crops). Fixed one-cycle schedule
   per tier (the schedule is confounded with D). Pretraining inputs are the "asis" label version; probes use
-  "precomplete". Fit range: 37x in N, 36x in D. L at C running (final ~2026-11-04); XL at C not launched.
-- Loss predictions at C quoted from the 10-cell law are train-log S/M/L/XL 3.913/3.849/3.781/3.740; the
-  empirical bend corrections (S measured 4.106) are curve-fits through one point, not a law.
+  "precomplete". Fit range: 37x in N, 36x in D. L at C done 2026-11-04 (train-log 3.914, held-out 4.286, probe 0.639); XL at C not launched.
+- THE LAW (PI 2026-11-05): the repeated-data penalty is part of it. All 12 cells (incl. S and L at C) are fit points with
+  D_eff = U + U R* (1 - exp(-(epochs-1)/R*)), U = 415,680. Train-log alpha 0.29 beta 0.11 R* 6.1 ep (rms 0.013); held-out
+  alpha 0.22 beta 0.09 R* 9.0 ep (rms 0.023); probe linear in log N and log D_eff, +0.040/dec N +0.146/dec D_eff, R* 21.1 ep
+  (rms 0.0038). Predictions at C: train-log S/M/L/XL 4.080/4.013/3.935/3.882; probe 0.604/0.619/0.643/0.667. R* grows from
+  loss (6 ep) to probe (21 ep): repeats stop lowering the loss ~3x sooner than they stop improving the features. E is at its
+  zero bound on both loss axes. Figures: exp/probes/analysis/compute_surface_2026-11-05.{png,json} (solid = penalised law).
 
 ## D. Candidate figures
 
-1. Compute surface: loss vs D per width with the separable fit, out-of-sample S@C open circle; probe panel linear
+1. Compute surface: loss vs D per width with the repeat-penalised law fitted on all 12 cells (full-C points filled, solid; dotted = separable law without the penalty); probe panel linear
    in logs (`exp/probes/analysis/compute_surface_2026-10-31.png`, `_vsN`).
 2. LR sweeps per tier (S) with the D^-0.5 optimum shift; muP transfer at M/L per tier.
 3. Loss vs probe scatter (all cells) showing the decoupling; L-bracket inset.

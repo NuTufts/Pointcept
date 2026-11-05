@@ -315,7 +315,7 @@
  "P5E.Lc1.lr8-mc_lm_416k_c1_lr8-s0": {
   "images_seen": 14964480,
   "iters_per_epoch": 8660,
-  "note": "36-epoch full-C cell (L width, muP from S base at the full-C S rate 0.8e-3); DONE 2026-11-04 21:04 (5 chained 24 h H200 links, links 3 and 4 timed out mid-epoch and resumed from IterCheckpointSaver mid-epoch checkpoints); final_loss_last_ninth = mean of the last 4 epoch means; held-out = pretext_val_loss.py job 6869597 (pending); probes = final-eval val mIoU per snapshot (plateau 0.639-0.640 from 10752k), final 14964k probe job 6869416 pending",
+  "note": "36-epoch full-C cell (L width, muP from S base at the full-C S rate 0.8e-3); DONE 2026-11-04 21:04 (5 chained 24 h H200 links, links 3 and 4 timed out mid-epoch and resumed from IterCheckpointSaver mid-epoch checkpoints); final_loss_last_ninth = mean of the last 4 epoch means; held-out = pretext_val_loss.py job 6869597 (5k val + 5k train events, bs 48, model_last); probes = final-eval val mIoU per snapshot (17 snapshots, plateau 0.639-0.640 from 10752k; final 14964k probe job 6869416 0.6390)",
   "probes": {
    "1536000": 0.5284,
    "192000": 0.3555,
@@ -331,7 +331,8 @@
    "96000": 0.3315,
    "10752000": 0.639,
    "12288000": 0.6396,
-   "13824000": 0.6392
+   "13824000": 0.6392,
+   "14964480": 0.639
   },
   "tier": "c1",
   "epochs": [
@@ -374,7 +375,20 @@
   ],
   "final_loss_ep36": 3.9141,
   "final_loss_last_ninth": 3.9174,
-  "final_loss_last_third": 3.9435
+  "final_loss_last_third": 3.9435,
+  "probe_final_14964k": 0.639,
+  "heldout_val_loss": 4.2857,
+  "heldout_trainsubset_loss": 4.2749,
+  "probe_final_per_class": {
+   "electron": 0.7194,
+   "muon": 0.9231,
+   "pion": 0.3593,
+   "proton": 0.8104,
+   "gamma": 0.5328,
+   "michel": 0.5753,
+   "delta": 0.6208,
+   "led": 0.5708
+  }
  },
  "P5E.Lc12.lr32-mc_lm_416k_c12_mup_lr32-s0": {
   "epochs": [
