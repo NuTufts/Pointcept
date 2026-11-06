@@ -520,6 +520,10 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   26k lists, held, first in CHAINS. Tests whether the full-C bend is repeated data (law: train-log 4.67 / 5.39 vs S9 4.18) or a
   saturation in steps (all equal; the Isambard S1-S4 scan at 13.8M images was flat). Pending that, the write-up must call the
   D_eff form a parametrisation of a saturation in images seen, not a repeated-data penalty.
+  UNIQUE-EVENT SCAN RESULT 2026-11-06: both cells DONE (16 h / 15 h). Train-log 4.230 / 4.186 vs S9 4.183; held-out 4.627 /
+  4.622 vs 4.615 (law as a unique-event penalty: 4.98 / 5.54); H(q)/KL/occupancy/purity identical. D_eff(R*) = saturation in
+  IMAGES SEEN, confirmed at the tuned recipe; "repeated-data penalty" wording retired in PAPER_FINDINGS, P5E_GRID_RESULTS,
+  DOS handoff. Probes of both cells follow via the pacer sweep. 26k cell: 144 epoch checkpoints (~45 GB) to prune (PI call).
   DOS HAND-OFF 2026-11-05 (PI): the DOS objective (visible + softmap + Zipf) moves to a SEPARATE session that optimises it on
   S/C12 cells (LR, batch size, mask ratio, cosmic drop / nu anchoring / ghosts / transforms, alpha / K) and tests transfer to
   M width and C/4 before any large run: DOS_OPTIMIZATION_HANDOFF_2026-11-05.md. Established there: batch size is decoupled

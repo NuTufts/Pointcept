@@ -774,6 +774,10 @@ Lc1.lr8 (L at C) DONE 2026-11-04 21:04 (5 chained 24 h H200 links; links 3 and 4
     for the plain linear-in-logs on the same 12 cells). 36 epochs count as 7.1 (train-log) / 9.8 (held-out) / 18.1 (probe)
     effective epochs. Predictions at C from the penalised law: train-log S/M/L/XL 4.080/4.013/3.935/3.882, held-out
     4.467/4.391/4.295/4.223, probe 0.604/0.619/0.643/0.667 (XL@C probe ~0.667, not 0.699 as the no-penalty law said).
+    READING UPDATED 2026-11-06 (unique-event scan, section below): the D_eff(R*) term is a saturation in IMAGES SEEN, not a
+    penalty on repeated unique events -- S9-recipe cells on 104k / 26k events (same 3.74M images) land at held-out 4.627 /
+    4.622 vs S9 4.615 where the unique-event reading predicts 4.98 / 5.54. The fit and its predictions are unchanged; the
+    word "repeated-data penalty" is replaced by "images-seen saturation" in the write-up.
   NEW METHODS FINDING: R* differs by axis -- 6 epochs for the train-log loss, 9 for the held-out loss, 21 for the probe. The
     pretext loss saturates on repeated events after ~6 passes, but the representation (probe) keeps improving for ~3x longer:
     repeated epochs stop lowering the loss long before they stop improving the features. This is the loss/probe decoupling of
@@ -1071,3 +1075,22 @@ train-log axis: the 26k cell's training loss is measured on events it has seen 1
 mask a small penalty -- the held-out eval (pretext_val_loss.py on the common val list) and the H(q)/KL decomposition are the
 clean comparison and are running (array 6954610). The 26k cell's 144 epoch checkpoints (~45 GB) are to be pruned after
 the held-out eval -- PI's call on what to keep.
+
+**HELD-OUT RESULT 2026-11-06 (array 6954610, pretext_val_loss.py + pretext_loss_by_class.py, common val list, 5000 events).**
+
+| cell | unique events | held-out loss | law prediction | loss = H(q) + KL (val, combined) | occupied / purity / Zipf |
+|---|---|---|---|---|---|
+| P5E.S9 (anchor) | 415,680 | 4.615 | 4.62 (fit) | 4.617 = 3.857 + 0.759 | 4096 / 0.522 / -0.42 |
+| P5E.Sc4u104k.lr16 | 103,920 | 4.627 (+0.012) | 4.98 | 4.649 = 3.897 + 0.752 | 4096 / 0.523 / -0.46 |
+| P5E.Sc4u26k.lr16 | 25,980 | 4.622 (+0.007) | 5.54 | 4.626 = 3.874 + 0.752 | 4096 / 0.525 / -0.41 |
+
+The held-out axis agrees with the train log: 16x more repetition costs +0.007 nats where the unique-event reading of the
+law predicts +0.92. The train-minus-val gap is 0.02-0.03 for all three (no memorisation at 144 passes, as in S1-S4). The
+decomposition is unchanged to the second decimal: KL identical (0.75-0.76), H(q) +0.04 / +0.02, prototype occupancy, purity
+and Zipf slope identical. Per class, the shifts are < 0.06 everywhere and of mixed sign (104k: electron -0.05, muon +0.06,
+ghost +0.035, other -0.08; 26k: all within +-0.04). CONCLUSION: D_eff(R*) in the penalised law is a parametrisation of a
+saturation in IMAGES SEEN at a fixed batch (equivalently optimiser steps under the fixed one-cycle schedule); it is not a
+penalty on repeating unique events, and more unique data would not move any axis. The write-up must say so (R* in epochs
+is a unit choice: R* x 415,680 images = 2.5M / 3.7M / 8.8M images on the train-log / held-out / probe axes). Candidates for
+the mechanism remain the schedule (one-cycle anneal confounded with D), the per-tier LR optimum shifting as D^-0.5, and the
+target-entropy floor (teacher-temperature scan). Probes of both cells follow via the pacer sweep (expectation: = S9 0.556).

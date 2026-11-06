@@ -35,6 +35,10 @@ all over the same 415,680 MicroBooNE MC events. Hardware: 4xH200 per cell, batch
    26k unique events (36 to 576 epochs; S1/S2/S3 4.490/4.465/4.481) and only moves at 6.5k (4.602). A
    repeated-data (Muennighoff D_eff) law was fitted and then retracted the same day. The train-minus-val gap
    stays 0.02 nats even at 2304 passes: no memorisation anywhere in the grid.
+   CONFIRMED at the tuned recipe 2026-11-06: S9-recipe cells on 104k / 26k events (36 / 144 epochs, the same 3.74M
+   images) give held-out 4.627 / 4.622 vs S9 4.615 (train-log 4.230 / 4.186 vs 4.183), where the D_eff(R*) law read as
+   a unique-event penalty predicts 4.98 / 5.54. H(q), KL, prototype occupancy and purity are identical. The D_eff term
+   is a parametrisation of a saturation in images seen (R* x U = 2.5M / 3.7M / 8.8M images by axis), not of repetition.
 7. The probe bends much less than the loss at C. The 10-cell probe law over-predicted S@C by 0.027 (0.633 vs
    0.606): the probe realised 65% of the predicted C/4 -> C gain, the losses 28%. S at C (0.606) beats L at
    C/4 (0.592) and M at C/4 (0.568). The probe plateaus from ~9.2M crops; the one-cycle anneal produces the
@@ -100,7 +104,8 @@ all over the same 415,680 MicroBooNE MC events. Hardware: 4xH200 per cell, batch
   directly). One dataset (MicroBooNE MC, 415,680 events, 20k-point sphere crops). Fixed one-cycle schedule
   per tier (the schedule is confounded with D). Pretraining inputs are the "asis" label version; probes use
   "precomplete". Fit range: 37x in N, 36x in D. L at C done 2026-11-04 (train-log 3.914, held-out 4.286, probe 0.639); XL at C not launched.
-- THE LAW (PI 2026-11-05): the repeated-data penalty is part of it. All 12 cells (incl. S and L at C) are fit points with
+- THE LAW (PI 2026-11-05): the saturating D_eff(R*) term is part of it (a bend in images seen, NOT a penalty on repeated
+  unique events -- item 6; wording "repeated-data penalty" retired 2026-11-06). All 12 cells (incl. S and L at C) are fit points with
   D_eff = U + U R* (1 - exp(-(epochs-1)/R*)), U = 415,680. Train-log alpha 0.29 beta 0.11 R* 6.1 ep (rms 0.013); held-out
   alpha 0.22 beta 0.09 R* 9.0 ep (rms 0.023); probe linear in log N and log D_eff, +0.040/dec N +0.146/dec D_eff, R* 21.1 ep
   (rms 0.0038). Predictions at C: train-log S/M/L/XL 4.080/4.013/3.935/3.882; probe 0.604/0.619/0.643/0.667. R* grows from

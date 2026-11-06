@@ -156,10 +156,13 @@ Context from the uniform study that transfers directly:
   the S optimum transfer to M and L at the same tier (verified at C/36, C/12, C/4).
 - The pretext loss falls mostly through teacher sharpening on abundant classes; the probe
   tracks feature effective rank, not loss. Rank peaks mid-run and falls in the anneal.
-- Repeated-data penalty: full-C cells (36 epochs) sit above the separable law; the
-  penalised law with D_eff(R*) fits (R* 6.1 / 9.0 / 21.1 epochs on train-log / held-out
-  / probe). Relevant later if DOS goes to C: the repeat penalty is a data-side effect and
-  should be objective-independent, but that is an assumption to test, not a fact.
+- Images-seen saturation (formerly "repeated-data penalty"): full-C cells (36 epochs) sit
+  above the separable law; the penalised law with D_eff(R*) fits (R* 6.1 / 9.0 / 21.1
+  epochs on train-log / held-out / probe). 2026-11-06 unique-event scan: S9-recipe cells
+  on 104k / 26k events (same 3.74M images) equal S9 on every axis (held-out +0.012 /
+  +0.007 where a repetition penalty predicts +0.37 / +0.92), so the bend is in images seen
+  (steps), not in unique data. Relevant if DOS goes to C: the bend is on the objective /
+  schedule side, so it MAY move with the objective -- a thing to measure, not assume.
 
 ---
 
