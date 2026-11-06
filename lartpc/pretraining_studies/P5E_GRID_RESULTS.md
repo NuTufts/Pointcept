@@ -1094,3 +1094,30 @@ penalty on repeating unique events, and more unique data would not move any axis
 is a unit choice: R* x 415,680 images = 2.5M / 3.7M / 8.8M images on the train-log / held-out / probe axes). Candidates for
 the mechanism remain the schedule (one-cycle anneal confounded with D), the per-tier LR optimum shifting as D^-0.5, and the
 target-entropy floor (teacher-temperature scan). Probes of both cells follow via the pacer sweep (expectation: = S9 0.556).
+
+### tt04 FULL LADDER 2026-11-06 (PI observation: the probe gain from the sharper teacher is lost at the latest checkpoints)
+Trained probe (final mIoU) / optimiser-free LDA mIoU / feature effective rank, tt04 (constant teacher 0.04) vs Sc12.lr32
+(0.07), matched images. Paired probe SE ~0.0013.
+
+| images | probe tt04 | probe 0.07 | d probe | LDA tt04 | LDA 0.07 | d LDA | rank tt04 / 0.07 |
+|---|---|---|---|---|---|---|---|
+| 24k | 0.2993 | 0.2986 | +0.001 | 0.267 | 0.268 | -0.001 | 57.9 / 56.6 |
+| 48k | 0.3379 | 0.3308 | +0.007 | 0.292 | 0.279 | +0.013 | 50.1 / 44.1 |
+| 96k | 0.3781 | 0.3625 | +0.016 | 0.329 | 0.316 | +0.013 | 59.7 / 51.3 |
+| 192k | 0.4124 | 0.4012 | +0.011 | 0.362 | 0.347 | +0.016 | 65.5 / 60.3 |
+| 384k | 0.4437 | 0.4398 | +0.004 | 0.396 | 0.382 | +0.014 | 73.1 / 70.3 |
+| 768k | 0.4660 | 0.4702 | -0.004 | 0.421 | 0.417 | +0.003 | 80.7 / 86.8 |
+| 1247k (final) | ~0.478 (probe at epoch 56/64 when read) | 0.4823 | -0.005 | 0.430 | 0.433 | -0.003 | 76.7 / 88.5 |
+
+Reading. (1) The sharper teacher is a TIME CONSTANT on the specialisation, not a higher ceiling: the lead builds from 48k,
+peaks at 96k-192k (+0.016 probe, +0.013..0.016 LDA, +5..8 rank) and is gone by 768k; the final snapshot is 0.005 BELOW the
+baseline on the probe and 0.003 below on LDA while the pretext loss is 1.27 nats lower (3.25 vs 4.52) -- the loss/feature
+decoupling of the compute axis reproduced by one knob. (2) The anneal costs tt04 rank: 768k -> final the 0.07 cell's rank
+grows 86.8 -> 88.5 while tt04's FALLS 80.7 -> 76.7. This is the cluster-collapse pressure predicted from the frozen-norm
+head (results note "Lower-temperature extension"): the student at 0.1 cannot represent targets this sharp (held-out KL
+1.42 at the end vs 0.65), and as the EMA momentum -> 1 and the LR anneals the features condense onto fewer prototypes.
+(3) Consequence for the held cells: tt02 / tt03 at student 0.1 should show a larger early lead and an equal-or-worse end;
+the ratio cell tt04s057 (student 0.057) is the informative one -- if its final rank / probe recover, the student cap is
+what spends the gain in the anneal. Candidate recipe after that (PI call, not configured): a teacher-temperature schedule
+sharp early and relaxing to 0.07 over the WHOLE run (not the first 6%), to keep the acceleration without the end-state
+collapse. Not a fit cell; the loss axis of the tt cells is not comparable to the grid.
