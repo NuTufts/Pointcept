@@ -524,6 +524,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   4.622 vs 4.615 (law as a unique-event penalty: 4.98 / 5.54); H(q)/KL/occupancy/purity identical. D_eff(R*) = saturation in
   IMAGES SEEN, confirmed at the tuned recipe; "repeated-data penalty" wording retired in PAPER_FINDINGS, P5E_GRID_RESULTS,
   DOS handoff. Probes of both cells follow via the pacer sweep. 26k cell: 144 epoch checkpoints (~45 GB) to prune (PI call).
+  TEACHER-TEMP RAMP 2026-11-06 (PI): tt04 ladder done -- gain early only (+0.016 probe at 96k, final 0.4785 vs 0.4823, rank falls
+  in the anneal). tt02 / tt03 CANCELLED; P5E.Sc12.lr32ttramp (6956320; linear teacher 0.04 -> 0.07 over the whole run) launched
+  with tt04s057 (6949514) at the head of pacer CHAINS. Read on probe / LDA / rank vs the 0.07 cell and tt04; tt14 still held.
   DOS HAND-OFF 2026-11-05 (PI): the DOS objective (visible + softmap + Zipf) moves to a SEPARATE session that optimises it on
   S/C12 cells (LR, batch size, mask ratio, cosmic drop / nu anchoring / ghosts / transforms, alpha / K) and tests transfer to
   M width and C/4 before any large run: DOS_OPTIMIZATION_HANDOFF_2026-11-05.md. Established there: batch size is decoupled
