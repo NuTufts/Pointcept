@@ -1028,3 +1028,23 @@ matched images): 24k 0.267/57.9 vs 0.268/56.6; 48k 0.292/50.1 vs 0.279/44.1; 96k
 0.362/65.5 vs 0.347/60.3. The sharper teacher is AHEAD on the feature axis by +0.013..0.016 LDA from 48k on, with higher
 rank -- a real, small feature gain, not a floor-only shift (the earlier same-day "flat" reading used mid-probe values).
 Trained probes (still running at 12:35; finals pending): 24k 0.2993 (done) vs 0.2986. 384k / 768k / 1247k pending.
+
+### Lower-temperature extension: CONFIGURED 2026-11-06 (PI), held until the tt04 probe ladder is done
+Question: how far down does the teacher temperature keep paying, and what does "too low" look like? Two mechanisms
+(results note above): (1) targets become hard, near-tie assignments flip with augmentation / EMA lag, the KL floor is label
+noise and the off-argmax "dark knowledge" is gone; (2) the head's weight-norm scale is frozen at 1 and the features are
+unit-normalised, so the logits are pure cosines and the student (temp 0.1) cannot represent targets sharper than its own
+softmax -- a mechanical KL that grows as the teacher sharpens and pushes the features toward cluster collapse. Cells (S,
+C/12 recipe, lr32, constant teacher temperature, start = base):
+
+| cell | teacher | student | tests |
+|---|---|---|---|
+| P5E.Sc12.lr32tt02 | 0.02 | 0.1 | downward scan point |
+| P5E.Sc12.lr32tt03 | 0.03 | 0.1 | downward scan point |
+| P5E.Sc12.lr32tt04s057 | 0.04 | 0.057 | the 0.7 ratio of the baseline at the current best teacher temp: does the student cap bind? |
+
+Reading: LDA / probe / rank vs tt04 and the 0.07 cell; decomposition at a COMMON eval temperature. If tt04s057 beats tt04
+the student cap binds and the downward scan is rerun at fixed ratio; if not, the one-variable scan stands. Caveat for
+tt04s057: a lower student temperature scales the backbone gradient ~1.75x (AdamW normalises a uniform scale; clip_grad
+1.0 may bite earlier). Generator: STUDENT_TEMP placeholder (default "0.1", byte-identical regeneration verified).
+Submitted held, kept OUT of pacer CHAINS until the tt04 probes (384k / 768k / 1247k) finish; a watcher appends them.

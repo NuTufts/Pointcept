@@ -253,7 +253,7 @@ model = dict(
     teacher_temp_start=@TEACHER_TEMP_START@,
     teacher_temp_base=@TEACHER_TEMP_BASE@,
     teacher_temp_warmup_ratio=0.06,
-    student_temp=0.1,
+    student_temp=@STUDENT_TEMP@,
     mask_loss_weight=2 / 8,
     roll_mask_loss_weight=2 / 8,
     unmask_loss_weight=4 / 8,
@@ -1257,6 +1257,7 @@ def build_ssl(run_id, filename, header, overrides):
         # every existing config byte-identically (0.04 -> 0.07 cosine warm-up).
         TEACHER_TEMP_START=overrides.get("TEACHER_TEMP_START", "0.04"),
         TEACHER_TEMP_BASE=overrides.get("TEACHER_TEMP_BASE", "0.07"),
+        STUDENT_TEMP=overrides.get("STUDENT_TEMP", "0.1"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1769,6 +1770,21 @@ for tier in ("c36", "c12", "c1"):
                        f"(warm-up from 0.04 over 6% of the run{'; i.e. constant 0.04' if _tt == 0.04 else ''}) instead of 0.07:\n"
                        "teacher-temperature scan for the target-entropy floor. Everything else = P5E.Sc12.lr32.",
                        BASE_LR=3.2e-3, TEACHER_TEMP_BASE=f"{_tt:.2f}", **WIDTH_S)
+        # Lower-temperature extension (PI 2026-11-06): tt04 beat the 0.07 cell on LDA (+0.013..0.016) with
+        # sharper targets (7 vs 21 effective prototypes); tt10 collapsed.  Where does "lower" stop paying?
+        # tt02 / tt03: constant teacher temperature (start = base, no ramp), student 0.1 as in every cell
+        # (one-variable scan, the DINO/Sonata convention).  tt04s057: teacher 0.04 with the student lowered
+        # to 0.057 (the baseline's 0.7 ratio) -- the head's weight-norm scale is frozen at 1 and the
+        # features are unit-normalised, so the student cannot sharpen beyond its temperature; this cell says
+        # whether that cap binds at 0.04.  Submitted held; released only after the tt04 probe ladder is done.
+        for _tt, _st, _tag in ((0.02, 0.1, "tt02"), (0.03, 0.1, "tt03"), (0.04, 0.057, "tt04s057")):
+            _tier_cell(f"P5E.Sc12.lr32{_tag}", f"mc_lm_416k_c12_lr32_{_tag}",
+                       f"pretrain-sonata-p5e-sc12-lr32-{_tag}-mc-lm-416k.py",
+                       f"P5E S-width at the C/12 optimum (lr=3.2e-3) with a CONSTANT teacher temperature {_tt}\n"
+                       f"(start = base, no warm-up) and student temperature {_st}: lower-teacher-temperature\n"
+                       "extension of the target-entropy scan. Everything else = P5E.Sc12.lr32.",
+                       BASE_LR=3.2e-3, TEACHER_TEMP_START=f"{_tt:.2f}", TEACHER_TEMP_BASE=f"{_tt:.2f}",
+                       STUDENT_TEMP=f"{_st}", **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x
