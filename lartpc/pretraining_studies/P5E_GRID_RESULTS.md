@@ -1121,3 +1121,20 @@ the ratio cell tt04s057 (student 0.057) is the informative one -- if its final r
 what spends the gain in the anneal. Candidate recipe after that (PI call, not configured): a teacher-temperature schedule
 sharp early and relaxing to 0.07 over the WHOLE run (not the first 6%), to keep the acceleration without the end-state
 collapse. Not a fit cell; the loss axis of the tt cells is not comparable to the grid.
+
+### Whole-run teacher-temperature ramp: LAUNCHED 2026-11-06 (PI) -- tt02 / tt03 cancelled
+tt04 ladder final: probe 0.4785 vs 0.4823 (0.07 cell), LDA 0.430 vs 0.433, rank 76.7 vs 88.5 -- the early gain is lost by
+the end (block above). PI decision: cancel tt02 and tt03 (jobs 6949512 / 6949513; constant lower teacher at student 0.1
+would repeat the pattern), keep tt04s057 (student cap test), and add `P5E.Sc12.lr32ttramp` (job 6956320): teacher
+temperature ramped LINEARLY 0.04 -> 0.07 over the WHOLE run (teacher_temp_warmup_ratio=1.0; CosineScheduler's warm-up is
+np.linspace and the cosine segment has zero length, verified) instead of the first 6%. At 10% / 50% / 90% of the run the
+teacher is at 0.043 / 0.055 / 0.067. Hypothesis: keeps the sharp teacher where it paid (first ~15% of the run,
++0.016 probe at 96k-192k images) and ends at the baseline sharpness so the anneal does not condense the features.
+Readings: probe / LDA / rank ladder vs the 0.07 cell AND tt04 at matched images; H(q)/KL at a common eval temperature
+(0.07 at the end, so the final decomposition is directly comparable to the baseline). Expectation if the time-constant
+reading is right: ahead of the baseline early (like tt04), >= baseline at the end; if the end-state matches tt04 instead,
+the loss of the gain is not the end-temperature but the student cap (then tt04s057 decides). Generator:
+TEACHER_TEMP_WARMUP_RATIO placeholder (default "0.06", byte-identical regeneration verified); config
+pretrain-sonata-p5e-sc12-lr32-ttramp-mc-lm-416k.py differs from the baseline only in header / save_path /
+teacher_temp_warmup_ratio. ttramp and tt04s057 head pacer CHAINS (tt04 probes done, so no slot conflict); the watcher that
+would have appended tt02 / tt03 was stopped before it fired. Not fit cells.

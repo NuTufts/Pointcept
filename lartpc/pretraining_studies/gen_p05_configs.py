@@ -252,7 +252,7 @@ model = dict(
     mask_jitter=0.125 / coord_scale,
     teacher_temp_start=@TEACHER_TEMP_START@,
     teacher_temp_base=@TEACHER_TEMP_BASE@,
-    teacher_temp_warmup_ratio=0.06,
+    teacher_temp_warmup_ratio=@TEACHER_TEMP_WARMUP_RATIO@,
     student_temp=@STUDENT_TEMP@,
     mask_loss_weight=2 / 8,
     roll_mask_loss_weight=2 / 8,
@@ -1258,6 +1258,7 @@ def build_ssl(run_id, filename, header, overrides):
         TEACHER_TEMP_START=overrides.get("TEACHER_TEMP_START", "0.04"),
         TEACHER_TEMP_BASE=overrides.get("TEACHER_TEMP_BASE", "0.07"),
         STUDENT_TEMP=overrides.get("STUDENT_TEMP", "0.1"),
+        TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1785,6 +1786,18 @@ for tier in ("c36", "c12", "c1"):
                        "extension of the target-entropy scan. Everything else = P5E.Sc12.lr32.",
                        BASE_LR=3.2e-3, TEACHER_TEMP_START=f"{_tt:.2f}", TEACHER_TEMP_BASE=f"{_tt:.2f}",
                        STUDENT_TEMP=f"{_st}", **WIDTH_S)
+        # Whole-run temperature ramp (PI 2026-11-06, after the tt04 ladder): the constant-0.04 teacher's
+        # feature gain is EARLY ONLY (+0.016 probe at 96k-192k images, gone by 768k, -0.005 at the end with
+        # the effective rank falling in the anneal while the 0.07 cell's grows).  ttramp keeps the sharp
+        # teacher where it pays and ends at the baseline sharpness: linear 0.04 -> 0.07 over the WHOLE run
+        # (teacher_temp_warmup_ratio 1.0; CosineScheduler's warm-up is np.linspace, no cosine segment
+        # remains) instead of over the first 6%.  Student 0.1.  tt02 / tt03 cancelled in its favour.
+        _tier_cell("P5E.Sc12.lr32ttramp", "mc_lm_416k_c12_lr32_ttramp",
+                   "pretrain-sonata-p5e-sc12-lr32-ttramp-mc-lm-416k.py",
+                   "P5E S-width at the C/12 optimum (lr=3.2e-3) with the teacher temperature ramped LINEARLY\n"
+                   "0.04 -> 0.07 over the whole run (teacher_temp_warmup_ratio=1.0) instead of the first 6%:\n"
+                   "keeps the early sharp-teacher gain, ends at the baseline sharpness. Everything else = P5E.Sc12.lr32.",
+                   BASE_LR=3.2e-3, TEACHER_TEMP_WARMUP_RATIO="1.0", **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x
