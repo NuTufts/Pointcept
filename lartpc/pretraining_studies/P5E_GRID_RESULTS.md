@@ -1048,3 +1048,26 @@ the student cap binds and the downward scan is rerun at fixed ratio; if not, the
 tt04s057: a lower student temperature scales the backbone gradient ~1.75x (AdamW normalises a uniform scale; clip_grad
 1.0 may bite earlier). Generator: STUDENT_TEMP placeholder (default "0.1", byte-identical regeneration verified).
 Submitted held, kept OUT of pacer CHAINS until the tt04 probes (384k / 768k / 1247k) finish; a watcher appends them.
+
+### Unique-event scan at C/4: TRAIN-LOG RESULT 2026-11-06 (held-out eval queued, job 6954610)
+Both cells completed (104k: 36 epochs, 16 h 20 min, job 6889415; 26k: 144 epochs, 14 h 55 min, job 6889416). Same
+3,741,120 images and S9 recipe as the 416k anchor; the only variable is the unique-event count (repetition 9x / 36x /
+144x). Train-log loss, last ninth of the run (S9: epoch 9; 104k: epochs 33-36; 26k: epochs 129-144) and the final epoch:
+
+| cell | unique events | R (epochs) | last-ninth mean | final epoch | penalised-law prediction (R* 6.13) |
+|---|---|---|---|---|---|
+| P5E.S9 (anchor) | 415,680 | 9 | 4.183 | 4.183 | 4.18 (fit point) |
+| P5E.Sc4u104k.lr16 | 103,920 | 36 | 4.230 | 4.224 | 4.67 |
+| P5E.Sc4u26k.lr16 | 25,980 | 144 | 4.186 | 4.182 | 5.39 |
+
+The 16x repetition cell lands ON the anchor (+0.003); the 4x cell is +0.047. The repeated-data law missed by 0.44 and 1.2
+nats: as a statement about unique events, D_eff(R*) is refuted at the tuned recipe exactly as it was in the Isambard S1-S4
+scan. Trajectories: at every matched image count the truncated cells track S9 within +0.01..0.05 (mid-run readings above).
+The 26k cell's early epochs are noisier (epoch 9 5.21 vs epoch 8 5.20, a plateau while the teacher temperature warms up)
+but the curves merge by ~1M images. What the law's D term parametrises is therefore a saturation in IMAGES SEEN (steps at
+fixed batch), not in unique data: the "repeated-data penalty" wording is to be read as "the steps axis bends at
+R* x U images", and more unique data is not the lever (the S1-S4 retraction of 2026-10-30 stands). Caveat on the
+train-log axis: the 26k cell's training loss is measured on events it has seen 144 times, so a memorisation benefit could
+mask a small penalty -- the held-out eval (pretext_val_loss.py on the common val list) and the H(q)/KL decomposition are the
+clean comparison and are running (array 6954610). The 26k cell's 144 epoch checkpoints (~45 GB) are to be pruned after
+the held-out eval -- PI's call on what to keep.
