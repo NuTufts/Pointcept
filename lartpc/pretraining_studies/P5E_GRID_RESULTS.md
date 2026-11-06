@@ -1012,3 +1012,19 @@ tt14 pulled from pacer CHAINS (job 6901470 left held). If a softer-than-0.07 poi
 Unique-event cells mid-run (train-log epoch means vs S9 interpolated at epoch midpoints, same schedule so same phase):
 104k at epoch 18/36 (1.82M images) 4.405 vs S9 4.377 (+0.03; the repeated-data law predicts +0.36 here); 26k at epoch
 86/144 (2.22M) 4.331 vs S9 4.323 (+0.01; law predicts +1.1). Finishing ~15:00 / ~14:00 today.
+
+**tt04 results so far (2026-11-06 12:35).** Held-out decomposition (val, combined), the 2x2 of weights x eval temperature:
+
+| weights \ eval temp | 0.04 | 0.07 |
+|---|---|---|
+| tt04 (trained at 0.04) | loss 3.361 = H 1.938 + KL 1.423 | 4.700 = 3.749 + 0.952 |
+| Sc12.lr32 (trained at 0.07) | 4.036 = 3.037 + 0.999 | 5.006 = 4.357 + 0.649 |
+
+Training at 0.04 sharpens the targets by a further 1.1 nats beyond the re-temperature shift (H 1.94 vs 3.04 at the same
+eval temperature; exp(H) 7 vs 21 effective prototypes) while the student's KL grows (1.42 vs 1.00) -- the same
+"sharper targets, larger residual" pattern as the compute and width axes. On a common temperature (0.07) the tt04 weights
+are -0.31 in loss: -0.61 H(q), +0.30 KL. FEATURES (optimiser-free LDA mIoU / effective rank, tt04 vs the 0.07 cell at
+matched images): 24k 0.267/57.9 vs 0.268/56.6; 48k 0.292/50.1 vs 0.279/44.1; 96k 0.329/59.7 vs 0.316/51.3; 192k
+0.362/65.5 vs 0.347/60.3. The sharper teacher is AHEAD on the feature axis by +0.013..0.016 LDA from 48k on, with higher
+rank -- a real, small feature gain, not a floor-only shift (the earlier same-day "flat" reading used mid-probe values).
+Trained probes (still running at 12:35; finals pending): 24k 0.2993 (done) vs 0.2986. 384k / 768k / 1247k pending.
