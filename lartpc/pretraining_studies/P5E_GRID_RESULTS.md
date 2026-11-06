@@ -1001,3 +1001,14 @@ smallest near the trained temperature (0.07 / 0.10) and rises both ways: sharper
 and at 0.14 the teacher is softer than the student (0.1), so the student's own sharpness becomes the mismatch (0.827).
 No-adaptation predictions for the trained tt cells: tt04 4.04 / tt10 6.15 / tt14 7.46; the deviation from these is what
 training does with the temperature, and the probe / LDA say whether the features notice.
+
+**2026-11-06 status.** tt04 (constant 0.04) COMPLETED (5 h 01 min): final-epoch train-log mean 3.246 vs 4.518 for the 0.07 cell
+(-1.27; the frozen-weights re-temperature shift was -0.97 on held-out, so training at 0.04 took ~0.3 more). Held-out
+decomposition at 0.04 and at 0.07 submitted (job 6941995); probes/LDA wait for a free GPU slot. tt10 (0.04 -> 0.10)
+COLLAPSED: loss fell to 7.5 during the temperature warm-up, turned up once the teacher temperature passed ~0.08 (iter ~1000
+of the 1559-iter warm-up) and climbed monotonically to 8.27 = ln 4096 (8.318) with all three terms equal: uniform targets,
+no learning signal. Teacher must stay sharper than the student (0.1); 0.10 and 0.14 are above the collapse threshold.
+tt14 pulled from pacer CHAINS (job 6901470 left held). If a softer-than-0.07 point is wanted, 0.08 is the candidate.
+Unique-event cells mid-run (train-log epoch means vs S9 interpolated at epoch midpoints, same schedule so same phase):
+104k at epoch 18/36 (1.82M images) 4.405 vs S9 4.377 (+0.03; the repeated-data law predicts +0.36 here); 26k at epoch
+86/144 (2.22M) 4.331 vs S9 4.323 (+0.01; law predicts +1.1). Finishing ~15:00 / ~14:00 today.
