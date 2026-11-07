@@ -1150,3 +1150,14 @@ locally. CUDA 12.4 predates Blackwell (sm_100 needs CUDA 12.8+), so the expectat
 spconv / flash-attn at the first CUDA call unless the wheels ship forward-compatible PTX; the job answers this directly.
 If it runs: a B200 run is not comparable to the H200 grid without a cross-arch study (PI rule), so the BW run dir is a
 compatibility test only. At submission 2 of 16 B200s were free (pax184); the 4-GPU request waits for other users' jobs.
+
+**Blackwell smoke RESULT 2026-11-06 21:15 (job 6966956, 2x B200 on pax184).** The container does NOT run on B200. Device
+reports capability (10, 0); torch 2.5.0+cu124 ships kernels for sm_50..sm_90 only (no sm_100 SASS, no forward-compatible
+PTX), and every CUDA extension fails identically with "no kernel image is available for execution on the device": torch
+matmul, torch SDPA, flash_attn 2.8.0.post2, spconv 2.3.8 SubMConv3d, pointops knn_query. The 2-GPU training start died at
+the first NCCL barrier with the same error. Using the blackwell partition needs a NEW container: torch built for CUDA
+12.8+ (cu128 wheels carry sm_100), matching spconv (cu128 wheels exist and include sm_100), flash-attn built for sm_100
+(FA2 cu128 wheel or FA3), and pointops / pointgroup_ops rebuilt inside it with TORCH_CUDA_ARCH_LIST including 10.0 -- see
+the container-build notes (rootless sandbox route; never build under /tmp on a login node). Even then a B200 run is not
+comparable to the H200 grid without a cross-arch study. The 4-GPU test job 6966886 would fail the same way at start;
+cancelling it is the PI's call. Smoke script: probe_orchestration/smoke_blackwell.sbatch (per-extension kernel probes).
