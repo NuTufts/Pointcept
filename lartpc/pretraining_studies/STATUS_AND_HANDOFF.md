@@ -527,6 +527,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   TEACHER-TEMP RAMP 2026-11-06 (PI): tt04 ladder done -- gain early only (+0.016 probe at 96k, final 0.4785 vs 0.4823, rank falls
   in the anneal). tt02 / tt03 CANCELLED; P5E.Sc12.lr32ttramp (6956320; linear teacher 0.04 -> 0.07 over the whole run) launched
   with tt04s057 (6949514) at the head of pacer CHAINS. Read on probe / LDA / rank vs the 0.07 cell and tt04; tt14 still held.
+  BLACKWELL TEST 2026-11-06 (PI): the cu124 container FAILS on the B200 partition (no sm_100 kernels in torch / spconv / flash-attn /
+  pointops; smoke_blackwell.sbatch, job 6966956). Test jobs cancelled; PI builds a cu128 container in a SEPARATE session. Until
+  then nothing goes to blackwell; a working container must pass the smoke script first, and B200 cells need a cross-arch study.
   DOS HAND-OFF 2026-11-05 (PI): the DOS objective (visible + softmap + Zipf) moves to a SEPARATE session that optimises it on
   S/C12 cells (LR, batch size, mask ratio, cosmic drop / nu anchoring / ghosts / transforms, alpha / K) and tests transfer to
   M width and C/4 before any large run: DOS_OPTIMIZATION_HANDOFF_2026-11-05.md. Established there: batch size is decoupled
