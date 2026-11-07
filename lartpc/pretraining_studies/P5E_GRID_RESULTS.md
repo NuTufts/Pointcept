@@ -1161,6 +1161,26 @@ on the s057 and baseline checkpoints); (b) Sinkhorn losing grip -- sinkhorn_knop
 after 3 iterations at each temperature). Low-side instability is not expected: a near-hard Sinkhorn-balanced teacher is
 SwAV. tt10's collapse was the HIGH side.
 
+### tt04s057 LDA / RANK 2026-11-07 (feature_stats 6984295): the rank prediction holds; ttramp FINAL +0.004 only
+| images | probe s057 | LDA s057 / 0.07 / tt04 | rank s057 / 0.07 / tt04 |
+|---|---|---|---|
+| 24k | 0.2985 | 0.268 / 0.268 / 0.267 | 43.1 / 56.6 / 57.9 |
+| 48k | 0.3289 | 0.275 / 0.279 / 0.292 | 35.8 / 44.1 / 50.1 |
+| 96k | 0.3570 | 0.311 / 0.316 / 0.329 | 41.7 / 51.3 / 59.7 |
+| 192k | 0.3990 | 0.349 / 0.347 / 0.362 | 53.0 / 60.3 / 65.5 |
+| 384k | 0.4471 | 0.392 / 0.382 / 0.396 | 66.2 / 70.3 / 73.1 |
+| 768k | 0.4921 | 0.445 / 0.417 / 0.421 | 88.2 / 86.8 / 80.7 |
+| 1247k (final) | 0.5065 | 0.461 / 0.433 / 0.430 | 90.7 / 88.5 / 76.7 |
+
+Reading. (1) The prediction from the ratio story holds: s057's effective rank GROWS through the anneal (88.2 -> 90.7)
+and ends above the baseline's 88.5, where tt04's fell to 76.7. LDA tracks the probe (+0.028 final vs +0.024 probe).
+(2) The matched sharp pair starts with a LOWER rank than either other cell (43 vs 57 at 24k, 36 vs 44 at 48k): tighter
+early clusters, no early probe gain, then the rank overtakes the baseline between 384k and 768k exactly where the probe
+gain appears. A sharper matched objective first condenses, then subdivides. (3) ttramp (teacher 0.04 -> 0.07 over the
+whole run, student 0.1) final probe 0.4863 vs 0.4823 baseline (+0.004; 384k 0.4450, 768k 0.4741): it kept tt04's early
+lead (+0.013 at 96k-192k, rank 57-64 = tt04's) and most of it faded as the teacher relaxed -- the end-temperature is not
+the lever, the student temperature is (s057 +0.024 at constant 0.04). ttramp late feature_stats: array 6987775.
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;
