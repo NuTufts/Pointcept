@@ -533,6 +533,8 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   LAUNCHED 2026-11-07 (PI): tt03s021 / tt02s014 (fixed 0.7 ratio) + tt04s057m08 / m09 (final mask ratio 0.8 / 0.9 at 0.04/0.057),
   jobs 6985867/68/69/71, S at C/12 on ONE GPU (batch 48) on gpu OR blackwell via submit_pretrain_1gpu.sbatch (cu128, p1g_ prefix);
   pacer now sees both partitions (QOS_CAP=12). Checkpoint target-sharpness diagnostic still only proposed.
+  2026-11-07 16:30: tt03s021 / tt02s014 COLLAPSED to ln 4096 at lr32 (student curvature ~1/temp^2 -> stable LR shrinks); cancelled
+  with their probes, dirs renamed _collapsed_*; 8 LR stability tests (50 min each, jobs 6988048-55) running; m08/m09 running.
   BLACKWELL TEST 2026-11-06 (PI): the cu124 container FAILS on the B200 partition (no sm_100 kernels in torch / spconv / flash-attn /
   pointops; smoke_blackwell.sbatch, job 6966956). Test jobs cancelled; PI builds a cu128 container in a SEPARATE session. Until
   then nothing goes to blackwell; a working container must pass the smoke script first, and B200 cells need a cross-arch study.

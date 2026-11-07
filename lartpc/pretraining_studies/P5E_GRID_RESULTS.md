@@ -1181,6 +1181,33 @@ whole run, student 0.1) final probe 0.4863 vs 0.4823 baseline (+0.004; 384k 0.44
 lead (+0.013 at 96k-192k, rank 57-64 = tt04's) and most of it faded as the teacher relaxed -- the end-temperature is not
 the lever, the student temperature is (s057 +0.024 at constant 0.04). ttramp late feature_stats: array 6987775.
 
+### tt03s021 / tt02s014 COLLAPSED at lr32 (2026-11-07, PI): cancelled; LR stability tests launched
+Both fixed-ratio steps (0.03/0.021, 0.02/0.014) started at loss 12.0 / 15.8 (student logits cos/0.021, cos/0.014 at
+random init are already peaked -> confidently wrong; at 0.057 the start is 8.7), fell to 8.28 by step 100 (the student
+flattening its cosine spread, not learning), dipped to 8.23-8.27 at 100-200 steps, then ROSE to 8.32 = ln 4096 on all
+three terms by step 500-1000 and stayed: the collapsed fixed point (uniform q and p, zero gradient), i.e. tt10's end state
+reached from the sharp side. Not a bound: the loss = H(q) + KL can only fall below ln K when the teacher sharpens.
+Reading (corrects two earlier statements): AdamW normalises the gradient MAGNITUDE but not the curvature of the
+cross-entropy in feature space, which scales as 1/student_temp^2 -> the stable step shrinks ~7x from 0.057 to 0.021 and
+~16x to 0.014. lr32 overshoots and the only flat region is the collapsed one. So the LR optimum is NOT independent of
+the temperature pair at the low end, and low-side instability does occur. Jobs 6985867/68 cancelled (PI); their six early
+probes cancelled; run + probe dirs renamed with a `_collapsed_` prefix so the pacer's launcher skips them (no probe map).
+m08 / m09 (0.04/0.057, the proven-stable pair) started 2026-11-07 ~16:20 on pax010 (gpu partition, 1 GPU each).
+
+LR STABILITY TESTS (PI 2026-11-07): the same configs at lower base_lr (layer-decay groups follow base_lr), 1 GPU, killed
+by a 50-min job limit (~1800 steps at ~1.5 s/iter; collapse shows by step 500, s057 was at 7.4 by step 1000). Curvature
+prediction: ~lr4 for 0.03/0.021 and ~lr2 for 0.02/0.014. Configs pretrain-sonata-p5e-sc12-lrtest-<tag>-lr<N>-mc-lm-416k.py
+(untracked), runs under sonata/p5e/_lrtest_<tag>_lr<N> (underscore prefix: no probes).
+
+| pair | lr16 | lr8 | lr4 | lr2 | lr1 |
+|---|---|---|---|---|---|
+| tt03s021 (0.03/0.021) | 6988048 | 6988049 | 6988050 | 6988051 | -- |
+| tt02s014 (0.02/0.014) | -- | 6988052 | 6988053 | 6988054 | 6988055 |
+
+Readout: loss at 500 / 1000 / 1500 steps per cell; "working" = below ln 4096 and still falling at 1500 (s057 reference
+at lr32: 8.08 at 400, 7.43 at 1000). The lowest-loss non-collapsed rate per pair becomes the full-cell rate (PI call).
+Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;
