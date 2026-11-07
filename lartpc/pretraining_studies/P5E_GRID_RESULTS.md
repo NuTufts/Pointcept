@@ -1190,3 +1190,10 @@ every minute): S at batch 48 on one B200 uses a quarter of the card, so M / L at
 Loss trajectory matches the H200 cell at the same iterations (iter 100 / 500 / 1000 / 1500: 8.32 / 7.75 / 7.22 / 6.73
 vs 8.29 / 7.82 / 7.22 / 6.76). Chain head 6978897 RELEASED 2026-11-07 09:40; links 6978898 / 6978899 follow by afterany.
 Readout: train-log final (last-ninth mean) / held-out / probe vs P5E.Sc1.lr8.
+
+**Cap finding 2026-11-07.** The chain head pended with QOSMaxGRESPerUser: the 12-GPU limit is QOS `normal` MaxTRESPU
+gres/gpu=12 per user and is shared across the gpu and blackwell partitions (ttramp 4 + tt04s057 4 + 4 probes = 12 at the
+time). The blackwell partition therefore adds NO slots beyond the cap; what it adds is (a) uncontended B200s and (b) one
+cap slot per S cell instead of four, because the whole batch fits on one 192 GB card. pacer.conf QOS_CAP=11 reserves one
+slot (the pacer only counts -p gpu); the blackwell link starts when the next probe finishes. Restore 12 when no blackwell
+cell is queued.
