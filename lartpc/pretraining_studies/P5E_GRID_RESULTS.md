@@ -1161,3 +1161,21 @@ the first NCCL barrier with the same error. Using the blackwell partition needs 
 the container-build notes (rootless sandbox route; never build under /tmp on a login node). Even then a B200 run is not
 comparable to the H200 grid without a cross-arch study. The 4-GPU test job 6966886 would fail the same way at start;
 cancelling it is the PI's call. Smoke script: probe_orchestration/smoke_blackwell.sbatch (per-extension kernel probes).
+
+### Blackwell 1-GPU repeat of S at C: SUBMITTED 2026-11-07 (PI)
+Motivation: reducing / understanding the saturation needs more full-C runs, and the gpu partition is saturated. The PI's
+cu128 container is done: `pointcept_env/container_build/pointcept_cu128_torch2.7.1.sif` (torch 2.7.1+cu128, spconv 2.3.8,
+flash_attn 2.8.0.post2, torch_scatter / cluster / sparse, pointops, pointgroup_ops -- every CUDA extension carries sm_100
+per its arch_table.txt; cuml missing, irrelevant for training). Question: can the WHOLE batch (48) go on ONE B200 (192 GB)
+for S? Pointcept's batch_size is the total batch and Sonata's Sinkhorn all_gathers the assignment across ranks, so
+1 x 48 is the same optimisation problem as 4 x 12 (data order and per-rank BN-free numerics aside); the LR is not
+GPU-count dependent. Cell `P5E.Sc1.lr8BW1` = the P5E.Sc1.lr8 config with its own save_path (config
+pretrain-sonata-p5e-sc1-lr8-bw1-mc-lm-416k.py; everything else identical), run by
+probe_orchestration/submit_pretrain_blackwell.sbatch (1 GPU, 47.5 h links under the 2-day limit, cu128 container, GPU
+memory sampler -> logs/p05bw.<job>.mem). Chain 6978897 -> 6978898 -> 6978899 (head held). Expected cost: the H200 cell ran
+0.72 s/iter on 4 GPUs (1 h 44 min / epoch, 62.6 h for 36 epochs); one B200 at 4x the per-GPU batch is estimated ~1.3 s/iter
+-> ~110 h -> 3 links. Smoke first (job 6978900: per-extension kernel probes + a 1-GPU start of the real config into
+sonata/p5e/_smoke_blackwell_sc1bw1, memory sampled every minute); the chain head is released only if the smoke passes and
+the memory fits. Readout when done: train-log / held-out loss and probe vs P5E.Sc1.lr8 (4.106 train-log; held-out and
+probe 0.606 in the Sc1 block). Not a fit cell until it matches; a systematic offset = the cross-arch study the H200-only
+rule asked for.

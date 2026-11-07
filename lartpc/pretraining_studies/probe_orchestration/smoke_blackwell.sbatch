@@ -1,5 +1,5 @@
 #!/bin/bash
-# Blackwell (B200) container smoke test (PI 2026-11-06): does pointcept_cuml.sif
+# Blackwell (B200) container smoke test (PI 2026-11-06; CONFIG/RUN_DIR/NGPU/CONTAINER env overrides 2026-11-07): does pointcept_cuml.sif
 # (torch 2.5.0+cu124, spconv 2.3.8, flash_attn 2.8.0.post2, local pointops) run on
 # sm_100?  Step 1: device + kernel probes for each CUDA extension.  Step 2: a
 # 2-GPU training start of the ttramp config into a throw-away run dir; the time
@@ -16,8 +16,9 @@
 set -u
 REPO=${LOCAL_REPO:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept}
 CONTAINER=${CONTAINER:-/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif}
-CONFIG=configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32-ttramp-bw-mc-lm-416k.py
-RUN_DIR=sonata/p5e/_smoke_blackwell_ttramp
+CONFIG=${CONFIG:-configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32-ttramp-bw-mc-lm-416k.py}
+RUN_DIR=${RUN_DIR:-sonata/p5e/_smoke_blackwell_ttramp}
+NGPU=${NGPU:-2}
 module load modtree/deprecated 2>/dev/null; module load apptainer/1.2.4-suid
 echo "=== $(date) host $(hostname)"; nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 echo "=== step 1: kernel probes"
@@ -48,10 +49,11 @@ def po():
     return pointops.knn_query(16, xyz, off, xyz, off)[0].shape
 t('pointops knn_query', po)
 PY"
-echo "=== step 2: 2-GPU training start into ${RUN_DIR} (ends at the time limit)"
+echo "=== step 2: ${NGPU}-GPU training start into ${RUN_DIR} (ends at the time limit)"
+( while true; do echo "$(date +%FT%T) $(nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader)"; sleep 60; done ) > logs/smoke_blackwell.${SLURM_JOB_ID}.mem 2>&1 &
 apptainer exec --nv --bind /cluster:/cluster "$CONTAINER" bash -c "
 cd ${REPO} && export PYTHONPATH=${REPO}:\${PYTHONPATH:-} && export WANDB_MODE=disabled
-exec python3 tools/train.py --config-file ${CONFIG} --num-gpus 2 --options \
+exec python3 tools/train.py --config-file ${CONFIG} --num-gpus ${NGPU} --options \
     save_path=${RUN_DIR} enable_wandb=False \
     data.train.data_list_file=${REPO}/lartpc/filelists/h5list_v3_mc_only_train_tufts.txt \
     data.val.data_list_file=${REPO}/lartpc/filelists/h5list_v3_mc_only_val_tufts.txt
