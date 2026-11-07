@@ -1122,6 +1122,45 @@ what spends the gain in the anneal. Candidate recipe after that (PI call, not co
 sharp early and relaxing to 0.07 over the WHOLE run (not the first 6%), to keep the acceleration without the end-state
 collapse. Not a fit cell; the loss axis of the tt cells is not comparable to the grid.
 
+### tt04s057 FULL LADDER 2026-11-07 (teacher 0.04 / student 0.057 = the baseline's 0.7 ratio): LATE GAIN, +0.024 final
+Run 6949514 finished cleanly (25,980 steps, no NaN; train-log last-ninth loss 3.947, not comparable across temperatures).
+Trained probe (final mIoU) at matched images; LDA / rank pending (feature_stats array 6984295). Paired probe SE ~0.0013.
+
+| images | 0.07/0.10 (baseline) | 0.04/0.10 (tt04) | 0.04/0.057 (tt04s057) | d s057 - baseline |
+|---|---|---|---|---|
+| 24k | 0.2986 | 0.2993 | 0.2985 | 0.000 |
+| 48k | 0.3308 | 0.3379 | 0.3289 | -0.002 |
+| 96k | 0.3625 | 0.3781 | 0.3570 | -0.006 |
+| 192k | 0.4012 | 0.4124 | 0.3990 | -0.002 |
+| 384k | 0.4398 | 0.4437 | 0.4471 | +0.007 |
+| 768k | 0.4702 | 0.4660 | 0.4921 | +0.022 |
+| 1247k (final) | 0.4823 | 0.4785 | 0.5065 | +0.024 |
+
+Reading. (1) The time course FLIPPED relative to tt04: tt04 led early (+0.016 at 96k) and lost it in the anneal; s057 is
+at or slightly below the baseline through 192k and then pulls away, +0.022 by 768k and +0.024 at the end -- the largest
+single-knob probe gain at C/12 outside the DOS family (0.5065 beats uniform S at C/4, 0.482... see the DOS block for the
+comparison cells). The ONLY change between tt04 and s057 is the student temperature, so the student temperature alone
+converted an early-gain / late-loss cell into a late-gain cell. (2) Two separate knobs. RATIO (teacher/student) sets the
+collapse pressure: logits are cosines in [-1, 1] (frozen-norm head), so at ratio 0.4 the student can never reproduce the
+teacher's sharpness, the irreducible KL's gradient pushes cosine gaps to the bound, features condense onto prototypes --
+tt04's early speed and its anneal rank loss (80.7 -> 76.7) are the same force seen twice. At ratio 0.7 the pressure is the
+baseline's, nothing is lost late. ABSOLUTE SCALE sets target hardness at a given feature geometry (a top-1/top-2 cosine
+gap of 0.1 is a 2.5 nat target at 0.04, 1.4 nats at 0.07): a harder clustering objective, which pays in the anneal when
+clusters are refined, not early -- matching s057's late-only gain. AdamW normalises the 1/tau gradient scale, so lowering
+both temperatures is not a hidden LR change. (3) Prediction to check when feature_stats land: s057's final effective rank
+should sit near the baseline's 88, not tt04's 76.7; LDA should track the probe (+0.02 final). (4) Prototype used_count
+(wandb) does NOT track the probe: tt04 uses the most prototypes (~3200 vs ~2800 s057, ~2500 ttramp, ~2400 baseline) and
+has the worst end probe. (5) Caveat for the cheap-ladder shortcut: an early-snapshot (192k) readout would have ranked
+s057 BELOW the baseline; temperature changes need the final snapshot (LDA saves the probe, not the run).
+
+Next step down at fixed ratio (PI call, not configured): 0.03/0.021 and 0.02/0.014 at C/12. Two failure modes bound it,
+both measurable on EXISTING checkpoints without training: (a) nothing left to sharpen -- if at 0.04 most teacher targets
+are already near one-hot, lower buys nothing (per-point target entropy / argmax changes over a 0.07/0.04/0.03/0.02 sweep
+on the s057 and baseline checkpoints); (b) Sinkhorn losing grip -- sinkhorn_knopp uses teacher_temp as its epsilon with
+3 iterations, and smaller epsilon needs more iterations to equalise the prototype marginals (report the marginal spread
+after 3 iterations at each temperature). Low-side instability is not expected: a near-hard Sinkhorn-balanced teacher is
+SwAV. tt10's collapse was the HIGH side.
+
 ### Whole-run teacher-temperature ramp: LAUNCHED 2026-11-06 (PI) -- tt02 / tt03 cancelled
 tt04 ladder final: probe 0.4785 vs 0.4823 (0.07 cell), LDA 0.430 vs 0.433, rank 76.7 vs 88.5 -- the early gain is lost by
 the end (block above). PI decision: cancel tt02 and tt03 (jobs 6949512 / 6949513; constant lower teacher at student 0.1
