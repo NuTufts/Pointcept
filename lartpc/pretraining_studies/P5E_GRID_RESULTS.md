@@ -1179,3 +1179,14 @@ sonata/p5e/_smoke_blackwell_sc1bw1, memory sampled every minute); the chain head
 the memory fits. Readout when done: train-log / held-out loss and probe vs P5E.Sc1.lr8 (4.106 train-log; held-out and
 probe 0.606 in the Sc1 block). Not a fit cell until it matches; a systematic offset = the cross-arch study the H200-only
 rule asked for.
+
+**Blackwell smoke RESULT 2026-11-07 (job 6978900, 1x B200, cu128 container): PASS.** Device capability (10, 0), torch
+2.7.1+cu128 arch list includes sm_100; all five kernel probes OK (torch matmul, SDPA, flash_attn, spconv SubMConv3d,
+pointops knn_query). The real P5E.Sc1.lr8BW1 config ran 2118 iterations in 49.5 min on ONE GPU with the whole batch of 48:
+1.40 s/iter steady (H200 cell: 0.74 s/iter on 4 GPUs -> 1.9x slower per step, i.e. one B200 does ~2.1 H200s' worth of
+work per second on this model), remaining-time estimate 120.5 h for 36 epochs -> the 3 x 47.5 h chain fits with ~20 h
+margin (a 4th link can be appended with afterany if resume overhead eats it). Peak GPU memory 50 GB of 192 GB (sampled
+every minute): S at batch 48 on one B200 uses a quarter of the card, so M / L at full batch on one GPU are plausible too.
+Loss trajectory matches the H200 cell at the same iterations (iter 100 / 500 / 1000 / 1500: 8.32 / 7.75 / 7.22 / 6.73
+vs 8.29 / 7.82 / 7.22 / 6.76). Chain head 6978897 RELEASED 2026-11-07 09:40; links 6978898 / 6978899 follow by afterany.
+Readout: train-log final (last-ninth mean) / held-out / probe vs P5E.Sc1.lr8.
