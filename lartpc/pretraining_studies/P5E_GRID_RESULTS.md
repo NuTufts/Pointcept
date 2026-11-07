@@ -1138,3 +1138,15 @@ TEACHER_TEMP_WARMUP_RATIO placeholder (default "0.06", byte-identical regenerati
 pretrain-sonata-p5e-sc12-lr32-ttramp-mc-lm-416k.py differs from the baseline only in header / save_path /
 teacher_temp_warmup_ratio. ttramp and tt04s057 head pacer CHAINS (tt04 probes done, so no slot conflict); the watcher that
 would have appended tt02 / tt03 was stopped before it fired. Not fit cells.
+
+### Blackwell (B200) partition test: SUBMITTED 2026-11-06 (PI) -- container compatibility, not a fit cell
+The gpu partition is saturated. PI: submit one temperature cell to the `blackwell` partition (pax184 / pax185, 8x B200 192 GB
+each, 2-day limit, QoS normal; user is in the blackwell group) WITHOUT touching the held H200 jobs, to learn whether the
+container runs there. Job 6966886 `bw_P5E.Sc12.lr32ttramp`: same config as ttramp with its own save_path
+(`P5E.Sc12.lr32ttrampBW-...`, config pretrain-sonata-p5e-sc12-lr32-ttramp-bw-mc-lm-416k.py), 4 GPUs, --partition=blackwell
+--constraint=b200 overriding the sbatch's h200 lines. Invisible to the pacer (its squeue is -p gpu). Container
+(pointcept_cuml.sif): torch 2.5.0+cu124, spconv 2.3.8, flash_attn 2.8.0.post2, cumm 0.7.11, pointops / pointgroup_ops built
+locally. CUDA 12.4 predates Blackwell (sm_100 needs CUDA 12.8+), so the expectation is a kernel-image failure in torch /
+spconv / flash-attn at the first CUDA call unless the wheels ship forward-compatible PTX; the job answers this directly.
+If it runs: a B200 run is not comparable to the H200 grid without a cross-arch study (PI rule), so the BW run dir is a
+compatibility test only. At submission 2 of 16 B200s were free (pax184); the 4-GPU request waits for other users' jobs.
