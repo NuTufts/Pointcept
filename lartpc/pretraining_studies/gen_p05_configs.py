@@ -247,7 +247,7 @@ model = dict(
     mask_size_base=15.0 / coord_scale,
     mask_size_warmup_ratio=0.06,
     mask_ratio_start=0.2,
-    mask_ratio_base=0.7,
+    mask_ratio_base=@MASK_RATIO_BASE@,
     mask_ratio_warmup_ratio=0.06,
     mask_jitter=0.125 / coord_scale,
     teacher_temp_start=@TEACHER_TEMP_START@,
@@ -1259,6 +1259,7 @@ def build_ssl(run_id, filename, header, overrides):
         TEACHER_TEMP_BASE=overrides.get("TEACHER_TEMP_BASE", "0.07"),
         STUDENT_TEMP=overrides.get("STUDENT_TEMP", "0.1"),
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
+        MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1798,6 +1799,23 @@ for tier in ("c36", "c12", "c1"):
                    "0.04 -> 0.07 over the whole run (teacher_temp_warmup_ratio=1.0) instead of the first 6%:\n"
                    "keeps the early sharp-teacher gain, ends at the baseline sharpness. Everything else = P5E.Sc12.lr32.",
                    BASE_LR=3.2e-3, TEACHER_TEMP_WARMUP_RATIO="1.0", **WIDTH_S)
+        # Fixed-ratio temperature steps + mask-ratio scan (PI 2026-11-07, after the tt04s057 ladder):
+        # tt04s057 (teacher 0.04 / student 0.057 = the baseline's 0.7 ratio) gave the best C/12 probe so far
+        # (0.5065 vs 0.4823, a LATE gain; tt04 at student 0.1 lost its early gain in the anneal).  Reading:
+        # the teacher/student RATIO sets the collapse pressure (bounded cosine logits), the absolute scale
+        # sets target hardness.  Step the scale down at the fixed 0.7 ratio (tt03s021, tt02s014), and at
+        # the best temperature pair scan the final mask ratio 0.7 -> 0.8 / 0.9 (m08, m09; mask_ratio_start
+        # 0.2 and the 6% warm-up unchanged).  These S cells run on ONE GPU with the same total batch (48) on
+        # the gpu (H200) or blackwell (B200) partition, whichever frees first (submit_pretrain_1gpu.sbatch).
+        for _tt, _st, _mr, _tag in ((0.03, 0.021, "0.7", "tt03s021"), (0.02, 0.014, "0.7", "tt02s014"),
+                                    (0.04, 0.057, "0.8", "tt04s057m08"), (0.04, 0.057, "0.9", "tt04s057m09")):
+            _tier_cell(f"P5E.Sc12.lr32{_tag}", f"mc_lm_416k_c12_lr32_{_tag}",
+                       f"pretrain-sonata-p5e-sc12-lr32-{_tag}-mc-lm-416k.py",
+                       f"P5E S-width at the C/12 optimum (lr=3.2e-3) with a CONSTANT teacher temperature {_tt}\n"
+                       f"(start = base, no warm-up), student temperature {_st} (ratio 0.7) and final mask ratio\n"
+                       f"{_mr}: fixed-ratio temperature step / mask-ratio scan. Everything else = P5E.Sc12.lr32.",
+                       BASE_LR=3.2e-3, TEACHER_TEMP_START=f"{_tt:.2f}", TEACHER_TEMP_BASE=f"{_tt:.2f}",
+                       STUDENT_TEMP=f"{_st}", MASK_RATIO_BASE=_mr, **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x

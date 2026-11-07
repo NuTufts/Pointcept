@@ -50,8 +50,9 @@ run() { if [ "$DRY_RUN" = "1" ]; then echo "[dry] $*"; else "$@"; fi; }
 # stalled for 8 h (0 GPU jobs running by morning).
 SQ="timeout 120 squeue"; SA="timeout 60 sacct"
 
-# jobid name state reason ngpus  (gpu partition only)
-Q=$($SQ -u "$USER" -h -p gpu -o "%i %j %t %r %b" | sed -E 's/gres\/gpu(:[a-z0-9_]+)?:?([0-9]+)$/\2/; s/ N\/A$/ 0/') \
+# jobid name state reason ngpus  (gpu + blackwell partitions: both draw on the same QOS gres/gpu=12 cap,
+# found 2026-11-07; blackwell jobs (bw05_/p1g_ prefixes) count as other_gpus by their real gres)
+Q=$($SQ -u "$USER" -h -p gpu,blackwell -o "%i %j %t %r %b" | sed -E 's/gres\/gpu(:[a-z0-9_]+)?:?([0-9]+)$/\2/; s/ N\/A$/ 0/') \
     || { echo "$(date -Is) squeue failed/timed out; skipping pass"; exit 1; }
 # GPUs held by this user's OTHER jobs (e.g. kp2inf arrays) count against the
 # same QOS cap (found 2026-10-09: 7 external GPUs starved the P1A.3 chain).

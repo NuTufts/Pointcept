@@ -530,7 +530,9 @@ and need regenerating in the L7 geometry (gen_p05_configs.py tier loop uses
   tt04s057 DONE 2026-11-07: final probe 0.5065 vs 0.4823 baseline / 0.4785 tt04 (+0.024, LATE gain: at/below baseline
   through 192k, +0.022 at 768k) -> the student cap spent tt04's gain; ratio = collapse pressure, scale = target hardness.
   ttramp (6956320) DONE, early ladder tracks tt04 (0.2987/0.3344/0.3759/0.4147); 384k+ probes running. feature_stats 6984295.
-  Next step down at fixed 0.7 ratio (0.03/0.021, 0.02/0.014) = PI call; checkpoint target-sharpness diagnostic proposed.
+  LAUNCHED 2026-11-07 (PI): tt03s021 / tt02s014 (fixed 0.7 ratio) + tt04s057m08 / m09 (final mask ratio 0.8 / 0.9 at 0.04/0.057),
+  jobs 6985867/68/69/71, S at C/12 on ONE GPU (batch 48) on gpu OR blackwell via submit_pretrain_1gpu.sbatch (cu128, p1g_ prefix);
+  pacer now sees both partitions (QOS_CAP=12). Checkpoint target-sharpness diagnostic still only proposed.
   BLACKWELL TEST 2026-11-06 (PI): the cu124 container FAILS on the B200 partition (no sm_100 kernels in torch / spconv / flash-attn /
   pointops; smoke_blackwell.sbatch, job 6966956). Test jobs cancelled; PI builds a cu128 container in a SEPARATE session. Until
   then nothing goes to blackwell; a working container must pass the smoke script first, and B200 cells need a cross-arch study.
