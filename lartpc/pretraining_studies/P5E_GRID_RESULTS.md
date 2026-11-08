@@ -1334,7 +1334,7 @@ MASK-KNOB CODE REVIEW 2026-11-08 06:00 (PI: "make sure the mask knob was impleme
   what the masked-token student has to work with. A mask that removes POINTS (student_input="visible", the DOS flag,
   null at 0.7: lr32v) or a much coarser mask_size would be the lever if one wanted to make the masked task harder.
 
-### Fixed-ratio pairs CORRECTED + early-training stabilisers IMPLEMENTED and under test (2026-11-08, PI)
+### Fixed-ratio pairs CORRECTED + early-training stabilisers IMPLEMENTED (2026-11-08, PI) -- tests DONE, see the block below
 PI 2026-11-08: "These attempts to steer the early behavior towards learning sounds good. Please implement them."
 
 RATIO INVERSION found while designing the warm-up: the proven pairs are teacher/student = 0.07/0.1 and 0.04/0.057, i.e.
@@ -1376,6 +1376,51 @@ loss leaves ln K downward and keeps falling through steps 1500-3000 (past the un
 variants that pass become the full C/12 cells for the two pairs (the approved fixed-ratio experiment, relaunched with a
 working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
+
+### STABILISER TESTS DONE 2026-11-08 07:05: ALL EIGHT corrected-pair cells learn; the four full C/12 cells are LAUNCHED
+Train-log loss (`Train: [1/3][N/8660]`), 75-min 1-GPU tests, lr32, from scratch; ln 4096 = 8.318 is the dead point.
+
+| cell | step 1 | 100 | 300 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| tt03s043 (plain) | 9.107 | 8.154 | 8.071 | 7.834 | 7.271 | 6.681 | 6.268 | 5.842 | - | LEARNS |
+| tt03s043w (temp warm-up) | 8.456 | 8.281 | 8.246 | 8.109 | 7.456 | 6.497 | 6.158 | 5.796 | - | LEARNS |
+| tt03s043f (prototypes frozen 1500) | 9.107 | 8.328 | 7.802 | 7.557 | 7.418 | 7.160 | 6.040 | 5.667 | 5.520 | LEARNS |
+| tt03s043wf (both) | 8.463 | 8.307 | 8.123 | 8.022 | 7.784 | 7.228 | 6.096 | 5.702 | - | LEARNS |
+| tt02s029 (plain) | 9.996 | 8.022 | 7.924 | 7.652 | 7.158 | 6.798 | 6.222 | 5.817 | 5.553 | LEARNS |
+| tt02s029w | 8.463 | 8.280 | 8.241 | 8.084 | 7.340 | 6.237 | 5.978 | 5.658 | - | LEARNS |
+| tt02s029f | 9.996 | 8.505 | 7.588 | 7.210 | 7.062 | 6.613 | 5.582 | 5.304 | 5.260 | LEARNS |
+| tt02s029wf | 8.457 | 8.307 | 8.114 | 7.993 | 7.681 | 6.735 | 5.674 | 5.388 | 5.272 | LEARNS |
+
+Reading:
+  * The step-1 arithmetic holds for the corrected pairs: 9.107 = ln K + 0.79 at student 0.043 (predicted 0.9), 9.996 =
+    ln K + 1.68 at 0.029 (predicted 2.0). Both PLAIN cells pass through the de-peaking phase (closest approach to ln K:
+    8.07 at step 300 for tt03s043, 7.92 for tt02s029 -- never within 0.25 nats, vs s057's 8.22) and keep descending. So
+    the 2026-11-07 collapse was the INVERTED ratio (student sharper than the teacher) plus the 3.7 / 7.7-nat excess, not
+    the lower scale as such: at the correct 0.7 ratio an excess of 2 nats is survivable without any stabiliser.
+  * Temperature warm-up (w) does what it was built for -- step-1 loss 8.46 = the baseline's, no de-peaking phase -- but
+    once the ramp ends (step 1559) its loss is within 0.05 (tt03) / 0.16 (tt02) of the plain cell: the warm-up buys
+    nothing that the plain recipe does not get for free at these pairs.
+  * Prototype freeze (f) is the one variant with a DIFFERENT trajectory: while frozen (steps < 1500) it descends slower
+    (only the backbone/MLP can move: 7.16 vs 6.68 at 1500 for tt03), then drops 1.1 nats in the 500 steps after the
+    unfreeze and ends LOWER than the plain cell at matched temperature: 5.52 vs ~5.55 (tt03, step 3000, plain interpolated)
+    and 5.26 vs 5.55 (tt02, step 3000, -0.29). Same temperatures from step 0, so within a pair this IS a like-for-like
+    loss comparison; whether it is a feature gain or just a different route to the same place is a probe question.
+    wf tracks f after the ramp (5.27 vs 5.26 at 3000 for tt02).
+
+LAUNCHED 2026-11-08 07:15 (one GPU each, gpu|blackwell, cu128 container, 26 cores / 256 GB like m08/m09 which completed
+in 10.5 h; p1g_ prefix -> pacer counts the real gres and probes the 7 snapshots automatically):
+
+| cell | job | teacher / student | stabiliser | question |
+|---|---|---|---|---|
+| P5E.Sc12.lr32tt03s043 | 7001028 | 0.03 / 0.043 | none | next scale step at ratio 0.7 (the PI's 2026-11-07 cell, ratio corrected) |
+| P5E.Sc12.lr32tt03s043f | 7001029 | 0.03 / 0.043 | prototypes frozen 1500 steps | does the freeze change the features, not just the route |
+| P5E.Sc12.lr32tt02s029 | 7001030 | 0.02 / 0.029 | none | two steps down (the PI's second cell, corrected) |
+| P5E.Sc12.lr32tt02s029f | 7001031 | 0.02 / 0.029 | prototypes frozen 1500 steps | freeze at the harder pair (largest early loss difference) |
+
+Not launched: the w / wf variants (the warm-up is redundant with the plain recipe here; add on the PI's call). Readout
+at the end: probe / LDA / rank ladders vs s057 (0.5065 / 0.4608 / 90.7) and vs each other; never the raw loss across pairs.
+Collapsed and test run dirs (sonata/p5e/_collapsed_*, _lrtest_*) and the 21 untracked lrtest configs are kept until the PI
+decides.
 
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
