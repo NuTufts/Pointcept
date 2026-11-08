@@ -1240,6 +1240,19 @@ needs a student_temp scheduler in sonata_v1m1_base.py -- default path unchanged)
 (500-2000 steps in) and switch to the sharp pair -- no code change, a 1-h test proves the mechanism; (c) keep the
 student at >= 0.057 and lower only the teacher (abandons the fixed-ratio design). s057's gain was late-only, so an early
 warm-up at the proven pair should cost nothing.
+
+WARM-START TESTS launched 2026-11-08 02:50 (option (b), 1 GPU, 75 min, 6 cores / 64 GB, lrtest_ prefix, no probes):
+the full-cell configs (base_lr 3.2e-3) initialised with `weight=` (no resume; schedulers from step 0) from tt04s057
+snapshots. Configs pretrain-sonata-p5e-sc12-lrtest-<tag>-ws<iter>-mc-lm-416k.py (untracked), runs sonata/p5e/_lrtest_<tag>_ws<iter>.
+
+| test | job | init | question |
+|---|---|---|---|
+| tt03s021_ws2000 | 6997349 | s057 iter 2000 (96k images, head norm 42, loss 7.3) | does a structured head avoid the fixed point at 0.03/0.021? |
+| tt03s021_ws500 | 6997350 | s057 iter 500 (24k images, head still ~init, loss 8.10) | how little structure is enough (sets the warm-up length) |
+| tt02s014_ws2000 | 6997351 | s057 iter 2000 | same at 0.02/0.014 |
+
+Readout: step-1 loss (should be far below the random-init 12 / 16), then whether the loss falls below ln K and keeps
+falling to step ~2500. A pass makes a student-temperature warm-up the clean from-scratch recipe (PI call on the code).
 Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
 
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
