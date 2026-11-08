@@ -1201,8 +1201,14 @@ prediction: ~lr4 for 0.03/0.021 and ~lr2 for 0.02/0.014. Configs pretrain-sonata
 
 | pair | lr16 | lr8 | lr4 | lr2 | lr1 |
 |---|---|---|---|---|---|
-| tt03s021 (0.03/0.021) | 6988048 | 6988049 | 6988050 | 6988051 | -- |
-| tt02s014 (0.02/0.014) | -- | 6988052 | 6988053 | 6988054 | 6988055 |
+| tt03s021 (0.03/0.021) | 6988048 COLLAPSED (8.32 by step 500, 8.319 at 2241) | 6993461 | 6993462 | 6993463 | 6993464 |
+| tt02s014 (0.02/0.014) | -- | 6993465 | 6993466 | 6993467 | 6993468 |
+
+2026-11-07 22:30: lr16 for 0.03/0.021 collapsed exactly like lr32 (one step down is not enough). The other seven
+tests sat 6 h pending "Priority" although GPUs were free: the binding resource was CPUs (pax184: 1 B200 free, 6 of 112
+cores free; pax010: 2 H200 free, 0 of 96 cores free) against the sbatch's 26 cores / 256 GB. Cancelled and
+resubmitted (6993461-68) with 6 cores / 64 GB / num_worker=4 / 75 min so they backfill; lr8 started at once on a B200.
+m08 / m09 early check (1000 steps): 7.49 / 7.48 vs s057 7.43 -- normal, no NaN.
 
 Readout: loss at 500 / 1000 / 1500 steps per cell; "working" = below ln 4096 and still falling at 1500 (s057 reference
 at lr32: 8.08 at 400, 7.43 at 1000). The lowest-loss non-collapsed rate per pair becomes the full-cell rate (PI call).
