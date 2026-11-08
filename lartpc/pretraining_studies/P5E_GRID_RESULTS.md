@@ -1199,10 +1199,16 @@ by a 50-min job limit (~1800 steps at ~1.5 s/iter; collapse shows by step 500, s
 prediction: ~lr4 for 0.03/0.021 and ~lr2 for 0.02/0.014. Configs pretrain-sonata-p5e-sc12-lrtest-<tag>-lr<N>-mc-lm-416k.py
 (untracked), runs under sonata/p5e/_lrtest_<tag>_lr<N> (underscore prefix: no probes).
 
-| pair | lr16 | lr8 | lr4 | lr2 | lr1 |
+| pair (step-1 loss) | lr16 | lr8 | lr4 | lr2 | lr1 |
 |---|---|---|---|---|---|
-| tt03s021 (0.03/0.021) | 6988048 COLLAPSED (8.32 by step 500, 8.319 at 2241) | 6993461 | 6993462 | 6993463 | 6993464 |
-| tt02s014 (0.02/0.014) | -- | 6993465 | 6993466 | 6993467 | 6993468 |
+| tt03s021 (0.03/0.021; 12.06) | 6988048 COLLAPSED: 8.57 / 8.29 / 8.313 / 8.318 at 100/300/500/1000 | 6993461 COLLAPSED: 9.29 / 8.30 / 8.310 / 8.318 | 6993462 COLLAPSED: 10.10 / 8.29 / 8.309 / 8.317 | 6993463 COLLAPSED: 10.91 / 8.32 / 8.307 / 8.317 | 6993464 COLLAPSED: 11.32 / 8.69 / 8.304 / 8.317 |
+| tt02s014 (0.02/0.014; 15.98) | -- | 6993465 COLLAPSED: 10.23 / 8.28 / 8.304 / 8.319 | 6993466 COLLAPSED: 11.95 / 8.27 / 8.300 / 8.317 | 6993467 COLLAPSED: 13.73 / 8.33 / 8.298 / 8.317 | 6993468 COLLAPSED: 14.51 / 9.15 / 8.291 / 8.317 |
+
+All ten tests end at 8.3177-8.3195 = ln 4096 (8.3178) and stay there to step 2000-3000 (every run reached ~3000 steps in
+75 min). None is an LR instability: the descent to ln K is smooth and monotone, and the time to reach it scales with
+1/LR (lr16: by step 100-300; lr1: by step 500), i.e. gradient descent at ANY rate finds the uniform-student solution
+first and then has no gradient left (p = q = uniform). lr1 is 32x below the proven lr32 and 1/100 of that during the
+warm-up at step 300, so the LR axis is exhausted: there is no working learning rate for these pairs from a random init.
 
 2026-11-07 22:30: lr16 for 0.03/0.021 collapsed exactly like lr32 (one step down is not enough). The other seven
 tests sat 6 h pending "Priority" although GPUs were free: the binding resource was CPUs (pax184: 1 B200 free, 6 of 112
@@ -1212,6 +1218,28 @@ m08 / m09 early check (1000 steps): 7.49 / 7.48 vs s057 7.43 -- normal, no NaN.
 
 Readout: loss at 500 / 1000 / 1500 steps per cell; "working" = below ln 4096 and still falling at 1500 (s057 reference
 at lr32: 8.08 at 400, 7.43 at 1000). The lowest-loss non-collapsed rate per pair becomes the full-cell rate (PI call).
+
+2026-11-08 02:30 -- WHY (step-1 arithmetic + checkpoint inspection). At a random init the head's 512-d normalised feature has
+cosine std sigma ~ 0.058 against the 4096 unit prototypes (1/sqrt(512) = 0.044 for isotropic vectors), so the student's
+logit std is sigma / student_temp and the step-1 loss is ln K + Var(logit)/2 = ln K + sigma^2 / (2 temp^2): measured
+8.486 (temp 0.1), 8.869 (0.057), 12.06 (0.021), 15.98 (0.014) -- ONE sigma = 0.058 reproduces all four. The excess over
+ln K is the "de-peaking" descent available to the student by making its posterior uniform, which needs no information
+about the data; the structured signal from the teacher is worth at most ~0.2 nats early on. At 0.1 the de-peaking is
+0.17 nats and learning wins; at 0.057 it is 0.55 and the run brushed the fixed point (8.29 / 8.22 / 8.10 at steps
+100 / 300 / 500, i.e. within 0.1 of ln K before the loss turned down -- s057 was marginal); at 0.021 / 0.014 it is 3.7 /
+7.7 nats, de-peaking dominates and the run lands on the dead point. Checkpoints of the collapsed tests (proto_geom.py,
+CPU): the prototype vectors of all four heads are at their INIT values (off-diagonal cosine std 0.0626, effective rank
+253, |v| 0.576 -- identical to s057 at step 500 and unchanged between steps 500 and 2000) and the head MLP's last-layer
+norm is also at init and shrinking (14.59 -> 14.50, weight decay only), whereas s057's grew 15 -> 42 by step 2000. So
+the student did not collapse its prototypes; the uniform posterior must come from the head's feature side (a numerically
+zero MLP output -> normalize() returns ~0 -> all logits 0), i.e. a dead head MLP. GPU forward diagnostic
+(head_collapse_diag.py, job 6997309) pins this down (hidden-activation fraction, MLP output norm, backbone feature norm).
+Remedy class: the collapse is an INIT problem, not a rate problem. Options for the PI: (a) student-temperature warm-up
+(start the student at 0.1 or 0.057 and anneal to the target over the first 5-10% of steps, teacher at 0.7x throughout;
+needs a student_temp scheduler in sonata_v1m1_base.py -- default path unchanged); (b) warm start from an s057 snapshot
+(500-2000 steps in) and switch to the sharp pair -- no code change, a 1-h test proves the mechanism; (c) keep the
+student at >= 0.057 and lower only the teacher (abandons the fixed-ratio design). s057's gain was late-only, so an early
+warm-up at the proven pair should cost nothing.
 Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
 
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
