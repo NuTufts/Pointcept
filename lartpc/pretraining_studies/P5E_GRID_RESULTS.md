@@ -1290,6 +1290,27 @@ Readout: step-1 loss (should be far below the random-init 12 / 16), then whether
 falling to step ~2500. A pass makes a student-temperature warm-up the clean from-scratch recipe (PI call on the code).
 Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
 
+### Mask-ratio scan at 0.04/0.057 DONE 2026-11-08: final mask ratio 0.8 / 0.9 is a null knob (m08 +0.001, m09 -0.005)
+Both 1-GPU cells (pax010 H200, cu128 container) finished cleanly (25,980 steps, no NaN; train-log last-ninth 4.066 / 4.085
+vs s057 3.947 -- harder masks raise the loss, not comparable as fit). Probe ladder (final_mIoU) / LDA / rank vs s057 (0.7):
+
+| images | s057 (0.7) | m08 (0.8) | m09 (0.9) | LDA s057 / m08 / m09 | rank s057 / m08 / m09 |
+|---|---|---|---|---|---|
+| 24k | 0.2985 | 0.2974 | 0.2994 | 0.268 / 0.267 / 0.266 | 43.1 / 41.9 / 40.7 |
+| 48k | 0.3289 | 0.3260 | 0.3301 | 0.275 / 0.272 / 0.273 | 35.8 / 32.2 / 31.6 |
+| 96k | 0.3570 | 0.3571 | 0.3614 | 0.311 / 0.310 / 0.311 | 41.7 / 37.3 / 37.6 |
+| 192k | 0.3990 | 0.4021 | 0.4036 | 0.349 / 0.347 / 0.348 | 53.0 / 47.4 / 47.9 |
+| 384k | 0.4471 | 0.4503 | 0.4476 | 0.392 / 0.395 / 0.395 | 66.2 / 62.2 / 62.1 |
+| 768k | 0.4921 | 0.4949 | 0.4897 | 0.445 / 0.444 / 0.442 | 88.2 / 84.8 / 85.9 |
+| 1247k | 0.5065 | 0.5079 | 0.5017 | 0.461 / 0.459 / 0.456 | 90.7 / 87.8 / 89.6 |
+
+Final: m08 +0.0014, m09 -0.0048 (marginal probe SE ~0.0045; paired ~0.0013) -- 0.8 is indistinguishable from 0.7, 0.9 is
+slightly worse; LDA agrees (-0.002 / -0.005). The whole ladder tracks s057 within +-0.005 at every snapshot, rank a few
+units lower throughout. Reading: with mask_ratio_start 0.2 and the 6% warm-up unchanged, the final masked fraction between
+0.7 and 0.9 does not change what the features learn at C/12; the temperature pair is the lever, the mask ratio is not.
+Also the first grid-comparable 1-GPU / cu128 cells: their ladders reproduce the 4-GPU s057 cell within probe noise, a
+second cross-stack check (after the B200 epoch-1 loss match). Not fit cells.
+
 ### Fixed-ratio pairs CORRECTED + early-training stabilisers IMPLEMENTED and under test (2026-11-08, PI)
 PI 2026-11-08: "These attempts to steer the early behavior towards learning sounds good. Please implement them."
 
