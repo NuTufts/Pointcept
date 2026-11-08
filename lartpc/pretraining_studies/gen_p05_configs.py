@@ -253,7 +253,7 @@ model = dict(
     teacher_temp_start=@TEACHER_TEMP_START@,
     teacher_temp_base=@TEACHER_TEMP_BASE@,
     teacher_temp_warmup_ratio=@TEACHER_TEMP_WARMUP_RATIO@,
-    student_temp=@STUDENT_TEMP@,
+    student_temp=@STUDENT_TEMP@,@EXTRA_MODEL_KWARGS@
     mask_loss_weight=2 / 8,
     roll_mask_loss_weight=2 / 8,
     unmask_loss_weight=4 / 8,
@@ -1258,6 +1258,7 @@ def build_ssl(run_id, filename, header, overrides):
         TEACHER_TEMP_START=overrides.get("TEACHER_TEMP_START", "0.04"),
         TEACHER_TEMP_BASE=overrides.get("TEACHER_TEMP_BASE", "0.07"),
         STUDENT_TEMP=overrides.get("STUDENT_TEMP", "0.1"),
+        EXTRA_MODEL_KWARGS=overrides.get("EXTRA_MODEL_KWARGS", ""),   # appended after student_temp (default: nothing)
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
@@ -1816,6 +1817,31 @@ for tier in ("c36", "c12", "c1"):
                        f"{_mr}: fixed-ratio temperature step / mask-ratio scan. Everything else = P5E.Sc12.lr32.",
                        BASE_LR=3.2e-3, TEACHER_TEMP_START=f"{_tt:.2f}", TEACHER_TEMP_BASE=f"{_tt:.2f}",
                        STUDENT_TEMP=f"{_st}", MASK_RATIO_BASE=_mr, **WIDTH_S)
+        # 2026-11-08: tt03s021 / tt02s014 above INVERTED the ratio (student 0.021 sharper than teacher 0.03;
+        # the proven pairs 0.07/0.1 and 0.04/0.057 have teacher/student = 0.7) and both collapsed to ln 4096
+        # at every learning rate. The fixed-ratio steps are 0.03/0.043 and 0.02/0.029. Their random-init
+        # excess ln K + (0.058/student_temp)^2/2 is 0.9 / 2.0 nats (s057 survived 0.55 marginally), so each
+        # pair is generated plain and with the early-training stabilisers (PI 2026-11-08):
+        #   w  = temperature warm-up: teacher 0.07 -> tt and student 0.1 -> st linearly over the first 6%
+        #        (ratio 0.7 throughout; student_temp_start, warm-up ratio = teacher's)
+        #   f  = prototypes frozen for the first 1500 steps (freeze_prototypes_iters; SwAV)
+        #   wf = both
+        for _tt, _st, _ptag in ((0.03, 0.043, "tt03s043"), (0.02, 0.029, "tt02s029")):
+            for _var in ("", "w", "f", "wf"):
+                _tag = _ptag + _var
+                _extra = ("\n    student_temp_start=0.1," if "w" in _var else "") + \
+                         ("\n    freeze_prototypes_iters=1500," if "f" in _var else "")
+                _tts = "0.07" if "w" in _var else f"{_tt:.2f}"
+                _desc = {"": "no stabiliser", "w": "temperature warm-up (teacher 0.07 -> target, student 0.1 -> target, first 6%)",
+                         "f": "prototypes frozen for the first 1500 steps",
+                         "wf": "temperature warm-up AND prototypes frozen for the first 1500 steps"}[_var]
+                _tier_cell(f"P5E.Sc12.lr32{_tag}", f"mc_lm_416k_c12_lr32_{_tag}",
+                           f"pretrain-sonata-p5e-sc12-lr32-{_tag}-mc-lm-416k.py",
+                           f"P5E S-width at the C/12 optimum (lr=3.2e-3), teacher temperature {_tt} / student {_st}\n"
+                           f"(teacher/student ratio 0.7, the proven ratio of 0.07/0.1 and 0.04/0.057), {_desc}.\n"
+                           f"Fixed-ratio temperature step with early-training stabilisers. Everything else = P5E.Sc12.lr32.",
+                           BASE_LR=3.2e-3, TEACHER_TEMP_START=_tts, TEACHER_TEMP_BASE=f"{_tt:.2f}",
+                           STUDENT_TEMP=f"{_st}", EXTRA_MODEL_KWARGS=_extra, **WIDTH_S)
     # L tier cells use the in-family L7 geometry (head_dim 8; PI 2026-10-23); the
     # L<tier>sp cells keep the L2a geometry (head_dim 16), where the attention rule matters.
     for W, width in TIER_MUP_WIDTHS[tier]:   # M, L (+ XL at C): muP, transferred rate +-2x

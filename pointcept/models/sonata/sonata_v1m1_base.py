@@ -114,6 +114,9 @@ class Sonata(PointModel):
         teacher_temp_base=0.07,
         teacher_temp_warmup_ratio=0.05,
         student_temp=0.1,
+        student_temp_start=None,
+        student_temp_warmup_ratio=None,
+        freeze_prototypes_iters=0,
         mask_loss_weight=2 / 8,
         roll_mask_loss_weight=2 / 8,
         unmask_loss_weight=4 / 8,
@@ -198,6 +201,23 @@ class Sonata(PointModel):
         self.teacher_temp_warmup_ratio = teacher_temp_warmup_ratio
         self.teacher_temp_scheduler = None
         self.student_temp = student_temp
+        # Early-training stabilisers for sharp temperature pairs (2026-11-08, PI). Defaults = original code path.
+        #   student_temp_start: if set, the student temperature warms up linearly from this value to
+        #     student_temp over student_temp_warmup_ratio (default: teacher_temp_warmup_ratio) of the run, so a
+        #     sharp student does not start 'confidently wrong' (step-1 loss = ln K + (0.058 / temp)^2 / 2 at a
+        #     random init) and de-peak into the uniform fixed point. With both temperatures ramped linearly
+        #     over the same window the teacher/student ratio is constant.
+        #   freeze_prototypes_iters: zero the gradient of the student heads' prototype direction vectors for
+        #     the first N steps (SwAV freeze_prototypes_niters): the random prototype matrix keeps its full
+        #     spectrum, so the student cannot park a common feature in a null direction and must learn.
+        self.student_temp_base = student_temp
+        self.student_temp_start = student_temp_start
+        self.student_temp_warmup_ratio = student_temp_warmup_ratio
+        self.student_temp_scheduler = None
+        self.freeze_prototypes_iters = freeze_prototypes_iters
+        self._prototypes_frozen = False
+        if student_temp_start is not None:
+            self.student_temp = student_temp_start
 
         # momentum and scheduler
         self.momentum = momentum_base
@@ -319,6 +339,33 @@ class Sonata(PointModel):
         )
         self.teacher_temp_scheduler.iter = curr_step
 
+        # student temperature scheduler (only when a warm-up start is configured)
+        if self.student_temp_start is not None:
+            ratio = self.student_temp_warmup_ratio
+            if ratio is None:
+                ratio = self.teacher_temp_warmup_ratio
+            self.student_temp_scheduler = CosineScheduler(
+                start_value=self.student_temp_start,
+                base_value=self.student_temp_base,
+                final_value=self.student_temp_base,
+                warmup_iters=int(total_steps * ratio),
+                total_iters=total_steps,
+            )
+            self.student_temp_scheduler.iter = curr_step
+
+        # prototype freeze: gradient hooks on the student heads' prototype direction vectors
+        if self.freeze_prototypes_iters > 0:
+            self._prototypes_frozen = curr_step < self.freeze_prototypes_iters
+            for head in (getattr(self.student, "mask_head", None), getattr(self.student, "unmask_head", None)):
+                if head is None:
+                    continue
+                proto = head.prototype
+                if hasattr(proto, "parametrizations"):
+                    v = proto.parametrizations.weight.original1
+                else:
+                    v = proto.weight_v
+                v.register_hook(self._prototype_grad_hook)
+
         # momentum scheduler
         self.momentum_scheduler = CosineScheduler(
             base_value=self.momentum_base,
@@ -332,6 +379,11 @@ class Sonata(PointModel):
         self.mask_size = self.mask_size_scheduler.step()
         self.mask_ratio = self.mask_ratio_scheduler.step()
         self.teacher_temp = self.teacher_temp_scheduler.step()
+        if self.student_temp_scheduler is not None:
+            self.student_temp = self.student_temp_scheduler.step()
+        if self.freeze_prototypes_iters > 0:
+            # scheduler.iter is the index of the NEXT step after step(); the current step is iter - 1
+            self._prototypes_frozen = (self.teacher_temp_scheduler.iter - 1) < self.freeze_prototypes_iters
         self.momentum = self.momentum_scheduler.step()
 
         if self.trainer.writer is not None:
@@ -355,6 +407,25 @@ class Sonata(PointModel):
                 self.momentum,
                 self.momentum_scheduler.iter,
             )
+            if self.student_temp_scheduler is not None:
+                self.trainer.writer.add_scalar(
+                    "params/student_temp",
+                    self.student_temp,
+                    self.student_temp_scheduler.iter,
+                )
+            if self.freeze_prototypes_iters > 0:
+                self.trainer.writer.add_scalar(
+                    "params/prototypes_frozen",
+                    float(self._prototypes_frozen),
+                    self.teacher_temp_scheduler.iter,
+                )
+
+    def _prototype_grad_hook(self, grad):
+        # zero the prototype-direction gradient while frozen (AdamW: zero grad + zero moments = no update;
+        # weight decay only rescales the direction vector, which weight_norm ignores)
+        if self._prototypes_frozen:
+            return torch.zeros_like(grad)
+        return grad
 
     def after_step(self):
         # EMA update teacher
