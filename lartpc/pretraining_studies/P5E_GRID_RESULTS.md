@@ -1276,6 +1276,16 @@ heading back to ln K. So a structured init removes the step-1 excess but the sha
 null-direction dead point once the LR is high -> the lr8 / lr2 warm-start tests separate the init effect from a true
 rate limit at this temperature (which the from-scratch tests could not, since de-peaking dominated at every LR).
 
+WARM-START RESULT 2026-11-08 05:15: ALL FIVE collapse. Loss at steps 1 / 500 / 1000 / 1500 / 2000 / 2500:
+  tt03s021_ws2000 lr32: 6.59 / 6.50 / 7.82 / 8.25 / 8.31 / 8.316      tt03s021_ws2000 lr8: 6.59 / 6.01 / 7.42 / 8.17 / 8.30 / 8.315
+  tt03s021_ws2000 lr2:  6.59 / 5.92 / 6.69 / 7.85 / 8.25 / 8.308      tt03s021_ws500  lr32: 8.31 / 8.23 / 8.31 / 8.317 / 8.318 / 8.318
+  tt02s014_ws2000 lr32: 6.72 / 6.06 / 7.55 / 8.21 / 8.30 / 8.315
+A structured init removes the step-1 excess (6.6 instead of 12-16) and the loss first falls, but once the OneCycle warm-up
+raises the rate every run is driven to the ln-K fixed point; lowering the rate 16x only delays it (lr2 turns at ~step 700).
+So the INVERTED pair (student sharper than teacher) is unstable in itself, not just at init -- consistent with the DINO
+requirement teacher_temp < student_temp. These five runs close the question for 0.03/0.021 and 0.02/0.014: not a usable
+configuration. The corrected pairs 0.03/0.043 and 0.02/0.029 are tested in the stabiliser block above.
+
 Readout: step-1 loss (should be far below the random-init 12 / 16), then whether the loss falls below ln K and keeps
 falling to step ~2500. A pass makes a student-temperature warm-up the clean from-scratch recipe (PI call on the code).
 Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
