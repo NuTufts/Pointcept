@@ -1377,6 +1377,22 @@ variants that pass become the full C/12 cells for the two pairs (the approved fi
 working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
 
+### Corrected-pair cells TRAINED 2026-11-08 18:20 (all four on H200, 10.5-10.7 h each); final probes in flight
+Train-log loss, 1 GPU, cu128 container (pax008 / pax009 / pax008 / pax010):
+
+| cell | job | step 1 | 1500 | 3000 | last-ninth mean | whole-run 'Train result' |
+|---|---|---|---|---|---|---|
+| tt03s043 (0.03/0.043) | 7001028 | 9.072 | 6.753 | 5.485 | 3.949 | 4.001 |
+| tt03s043f (+ prototypes frozen 1500) | 7001029 | 9.073 | 7.238 | 5.321 | 3.912 | 3.966 |
+| tt02s029 (0.02/0.029) | 7001030 | 9.995 | 6.520 | 5.336 | 3.846 | 3.901 |
+| tt02s029f (+ prototypes frozen 1500) | 7001031 | 9.996 | 6.674 | 5.054 | 3.791 | 3.852 |
+
+Within a pair the temperatures are identical from step 0, so the freeze-vs-plain loss gap IS like-for-like: the frozen
+cells end 0.037 (tt03) / 0.054 (tt02) nats lower over the last ninth -- the early 0.03 / 0.29 gap at step 3000 shrinks
+but persists. Across pairs (and vs s057's 3.947) the raw loss is NOT comparable (different temperatures). The trajectories
+of the full cells reproduce the 75-min tests to 0.02 at every step. Probes: the pacer probed snapshots during training;
+the 1247k probes (and tt03s043f's 768k) are running at 18:40; ladders + feature_stats follow in the next block.
+
 ### STABILISER TESTS DONE 2026-11-08 07:05: ALL EIGHT corrected-pair cells learn; the four full C/12 cells are LAUNCHED
 Train-log loss (`Train: [1/3][N/8660]`), 75-min 1-GPU tests, lr32, from scratch; ln 4096 = 8.318 is the dead point.
 
