@@ -1266,6 +1266,15 @@ snapshots. Configs pretrain-sonata-p5e-sc12-lrtest-<tag>-ws<iter>-mc-lm-416k.py 
 | tt03s021_ws2000 | 6997349 | s057 iter 2000 (96k images, head norm 42, loss 7.3) | does a structured head avoid the fixed point at 0.03/0.021? |
 | tt03s021_ws500 | 6997350 | s057 iter 500 (24k images, head still ~init, loss 8.10) | how little structure is enough (sets the warm-up length) |
 | tt02s014_ws2000 | 6997351 | s057 iter 2000 | same at 0.02/0.014 |
+| tt03s021_ws2000_lr8 | 6997556 | s057 iter 2000, base_lr 8e-4 | queued 03:20 after the lr32 warm start began drifting up |
+| tt03s021_ws2000_lr2 | 6997557 | s057 iter 2000, base_lr 2e-4 | is the sharp pair rate-limited once the init problem is removed? |
+
+Early read 2026-11-08 03:15 (lr32 warm starts, ~15 min in): ws2000 started at 6.59 (far below the random-init 12),
+fell to 5.99 at step 200, then ROSE 6.15 / 6.22 / 6.46 at 300 / 400 / 487 as the OneCycle warm-up raised the rate;
+ws500 started at 8.31, dipped to 7.82 at step 50, then rose 7.90 / 8.01 / 8.14 / 8.22 at 100 / 200 / 300 / 448 --
+heading back to ln K. So a structured init removes the step-1 excess but the sharp pair may still be driven into the
+null-direction dead point once the LR is high -> the lr8 / lr2 warm-start tests separate the init effect from a true
+rate limit at this temperature (which the from-scratch tests could not, since de-peaking dominated at every LR).
 
 Readout: step-1 loss (should be far below the random-init 12 / 16), then whether the loss falls below ln K and keeps
 falling to step ~2500. A pass makes a student-temperature warm-up the clean from-scratch recipe (PI call on the code).
