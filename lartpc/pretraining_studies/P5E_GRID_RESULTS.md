@@ -1234,6 +1234,22 @@ norm is also at init and shrinking (14.59 -> 14.50, weight decay only), whereas 
 the student did not collapse its prototypes; the uniform posterior must come from the head's feature side (a numerically
 zero MLP output -> normalize() returns ~0 -> all logits 0), i.e. a dead head MLP. GPU forward diagnostic
 (head_collapse_diag.py, job 6997309) pins this down (hidden-activation fraction, MLP output norm, backbone feature norm).
+2026-11-08 02:40 -- GPU forward on the collapsed snapshots (head_collapse_diag.py, 6997309) REFUTES the dead-MLP reading:
+the head MLP output is large (norm 130-1000, growing), hidden units 30-40% active. What collapsed is (1) the BACKBONE:
+every point's feature entering the head is the same vector (std across points 0.19-0.27 vs 2.9-3.1 in healthy runs;
+already 0.96 at step 500), and (2) the PROTOTYPE MATRIX acquired exactly ONE near-null direction
+(prototype_null_direction.py: smallest singular value 0.46 at step 500 and 2000, vs 3.03-3.09 for the other 255 and
+3.0 for a random unit-row 4096 x 256 matrix), into which the common feature direction is parked: |cos| <= 0.013 against
+all 4096 prototypes -> logit std 0.09 at temp 0.021 -> loss = ln K + 0.004. Per-prototype statistics do not show it (each
+prototype rotates only slightly; off-diagonal cosine std and |v| stay at init values), which is why the first inspection
+read the prototypes as "untouched". Student and teacher are identical at this point, so q is uniform and the gradient is
+exactly zero: a self-consistent dead point reached by ordinary descent -- every prototype is pushed away from the
+(nearly common) feature direction while the backbone output condenses; both motions reduce the de-peaking excess.
+s057 at step 500 had started the same hole (smallest singular value 1.57, the others 2.7-3.0) and climbed out; by
+step 2000 its spectrum is structured (max 18, min 1.5). Student-temperature stability condition confirmed as the
+de-peaking excess sigma^2 / (2 temp^2) vs the data signal; the geometry adds a third possible remedy: freezing the
+prototypes for the first N steps (SwAV's freeze_prototypes_niters) removes the null direction (min singular value
+stays 3.0, so a common feature cannot get below ln K + 2.5 nats at temp 0.021) and forces the student to learn instead.
 Remedy class: the collapse is an INIT problem, not a rate problem. Options for the PI: (a) student-temperature warm-up
 (start the student at 0.1 or 0.057 and anneal to the target over the first 5-10% of steps, teacher at 0.7x throughout;
 needs a student_temp scheduler in sonata_v1m1_base.py -- default path unchanged); (b) warm start from an s057 snapshot
