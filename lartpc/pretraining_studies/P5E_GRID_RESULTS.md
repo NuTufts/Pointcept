@@ -1311,6 +1311,29 @@ units lower throughout. Reading: with mask_ratio_start 0.2 and the 6% warm-up un
 Also the first grid-comparable 1-GPU / cu128 cells: their ladders reproduce the 4-GPU s057 cell within probe noise, a
 second cross-stack check (after the B200 epoch-1 loss match). Not fit cells.
 
+MASK-KNOB CODE REVIEW 2026-11-08 06:00 (PI: "make sure the mask knob was implemented correctly"): it is.
+  1. Config -> model: the run configs carry mask_ratio_base 0.8 / 0.9 (mask_ratio_start 0.2, warm-up 0.06, mask_size
+     unchanged); Sonata stores it as self.mask_ratio_base and the CosineScheduler ramps self.mask_ratio from 0.2 to the
+     base over 1559 steps, then holds it. The runs' own tensorboard traces (params/mask_ratio) read 0.2000 at step 1,
+     0.3927 / 0.4248 at 501, 0.8000 / 0.9000 from step 1559 to the last step 25980 (s057: 0.7000).
+  2. generate_mask (sonata_v1m1_base.py:503): points are binned into cubic patches of edge mask_size (0.0836 in scaled
+     units; 24 patches per view, median 133 points, max 1442), int(patch_num x mask_ratio) patches are drawn uniformly,
+     all their points are masked. Measured on a real batch (mask_fraction_check.py, 48 views, 214k points): masked POINT
+     fraction 0.696 / 0.796 / 0.898 +- 0.01 at ratios 0.7 / 0.8 / 0.9 -- the knob does what it says.
+  3. What masking removes (PT-v3m2 embedding, point_transformer_v3m2_sonata.py:634): the masked points' embedded
+     FEATURE vector (coord + strength, 6 channels) is replaced by one learned mask token; the points themselves stay in
+     the student's cloud with their coordinates jittered by 0.7 mm (mask_jitter = 0.5 grid cells, 1/120 of a patch), so
+     serialisation, attention neighbourhoods, pooling and the positional encoding all still see the full geometry.
+     Masking hides the per-point charge (and the coordinate-as-feature channel), not the track shape.
+  4. The mask and roll-mask losses are taken over ALL matched points of the masked view (masked and visible alike);
+     visible points are the easy ones, so a higher ratio removes easy points and raises those two terms -- the small
+     rise the PI noticed (last-ninth 4.066 / 4.085 vs 3.947) is the expected signature of a working knob, not a feature
+     change.
+  Reading of the null: for LArTPC clouds the class information the probe uses is largely geometric (track/shower shape,
+  density), which the student sees regardless of the mask; the charge in the 30% -> 10% visible patches is a small part of
+  what the masked-token student has to work with. A mask that removes POINTS (student_input="visible", the DOS flag,
+  null at 0.7: lr32v) or a much coarser mask_size would be the lever if one wanted to make the masked task harder.
+
 ### Fixed-ratio pairs CORRECTED + early-training stabilisers IMPLEMENTED and under test (2026-11-08, PI)
 PI 2026-11-08: "These attempts to steer the early behavior towards learning sounds good. Please implement them."
 
