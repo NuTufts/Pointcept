@@ -1280,6 +1280,49 @@ Readout: step-1 loss (should be far below the random-init 12 / 16), then whether
 falling to step ~2500. A pass makes a student-temperature warm-up the clean from-scratch recipe (PI call on the code).
 Side note: one H200 runs these cells at 1.4-1.6 s/iter, the same as one B200 -> ~11 h per C/12 S cell on either partition.
 
+### Fixed-ratio pairs CORRECTED + early-training stabilisers IMPLEMENTED and under test (2026-11-08, PI)
+PI 2026-11-08: "These attempts to steer the early behavior towards learning sounds good. Please implement them."
+
+RATIO INVERSION found while designing the warm-up: the proven pairs are teacher/student = 0.07/0.1 and 0.04/0.057, i.e.
+teacher = 0.7 x student (teacher SHARPER). The two cells launched 2026-11-07 as "fixed 0.7 ratio", 0.03/0.021 and
+0.02/0.014, multiplied the TEACHER by 0.7 to get the student, so the student (0.021, 0.014) was sharper than the teacher
+(0.03, 0.02) -- the inverted ratio (1.43), the configuration DINO/Sonata forbid (tt10 collapsed when the teacher got
+softer than the student). I generated and launched them literally and did not catch it; the random-init excess (3.7 /
+7.7 nats) made the collapse certain either way. The fixed-ratio steps the PI intended are 0.03/0.043 and 0.02/0.029
+(random-init excess 0.9 / 2.0 nats vs s057's marginal 0.55), so stabilisers are still warranted at least for the second.
+
+IMPLEMENTATION (sonata_v1m1_base.py, commit c381116; default code path unchanged, verified by building the s057 config
+and stepping the schedulers: student_temp 0.057 constant, no hooks):
+  * `student_temp_start` (+ optional `student_temp_warmup_ratio`, default = the teacher's): the student temperature
+    warms up LINEARLY (CosineScheduler warm-up) from the start value to `student_temp`; with the teacher ramped linearly
+    over the same window from 0.07 the teacher/student ratio is 0.7 at every step (checked: 0.700 +- 0.002).
+  * `freeze_prototypes_iters`: a gradient hook on the student heads' prototype direction vectors returns zeros while
+    the current step < N (AdamW: zero grad + zero moments = no update; weight decay rescales the direction vector only,
+    which weight_norm ignores; DDP-safe because the parameter still produces a gradient). Teacher follows by EMA.
+    Rationale from the collapse geometry: a random 4096 x 256 unit-row matrix has smallest singular value 3.0, so with
+    frozen prototypes a common feature cannot get within 2.5 nats of ln K at temp 0.021 and learning is the only descent.
+  * generator: `@EXTRA_MODEL_KWARGS@` appended to the student_temp line (default empty -> every existing config
+    byte-identical; checked, 0 modified tracked configs).
+
+TESTS (75 min, 1 GPU, 6 cores / 64 GB, from scratch, lr32, lrtest_ prefix -> no probes):
+
+| cell | job | teacher / student | stabiliser |
+|---|---|---|---|
+| tt03s043 | 6998681 | 0.03 / 0.043 | none |
+| tt03s043w | 6998682 | 0.07->0.03 / 0.10->0.043 over the first 6% | temperature warm-up |
+| tt03s043f | 6998683 | 0.03 / 0.043 | prototypes frozen 1500 steps |
+| tt03s043wf | 6998684 | warm-up pair | both |
+| tt02s029 | 6998685 | 0.02 / 0.029 | none |
+| tt02s029w | 6998686 | 0.07->0.02 / 0.10->0.029 | temperature warm-up |
+| tt02s029f | 6998687 | 0.02 / 0.029 | prototypes frozen 1500 steps |
+| tt02s029wf | 6998688 | warm-up pair | both |
+
+Readout: step-1 loss (plain cells should start at ~8.3 + 0.9 / 2.0; w cells at ~8.49 like the baseline), then whether the
+loss leaves ln K downward and keeps falling through steps 1500-3000 (past the unfreeze / end of the ramp). Plan: the
+variants that pass become the full C/12 cells for the two pairs (the approved fixed-ratio experiment, relaunched with a
+working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
+rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;
