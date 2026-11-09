@@ -1877,6 +1877,29 @@ for _size, _ep_u in (("104k", 36), ("26k", 144)):
          TRAIN_LIST=_lst, EPOCH=_ep_u, SNAPSHOT_ITERS=C4_SNAPSHOT_ITERS, BASE_LR=1.6e-3, **WIDTH_S)
     P5E_TIER_CELLS.append((_cell, _run_id, _fname))
 
+# Saturation test (PI 2026-11-09): S at C/4 and at C with the best C/12 temperature pair
+# (teacher 0.04 / student 0.057, constant, the baseline's 0.7 ratio: +0.024 probe at C/12;
+# the scale is flat below 0.04, so this pair is the candidate). Everything else = the
+# uniform-temperature S cells at each tier's rate optimum: S9 (C/4, lr 1.6e-3, 9 epochs)
+# and P5E.Sc1.lr8 (C, lr 0.8e-3, 36 epochs). One GPU each on gpu|blackwell
+# (submit_pretrain_1gpu.sbatch, ~31 h / ~125 h at 1.42 s/iter). Question: does the
+# temperature gain persist at C (ratio sets the end state -> removes most of the probe-axis
+# saturation) or shrink (temperature = time constant on specialisation)? Compare on
+# probe / LDA / rank at matched images and at the end; the pretext loss is NOT comparable
+# to the 0.07/0.1 cells.
+for _cell, _tier, _ep, _snaps, _lr, _lrtag in (
+        ("P5E.Sc4.lr16tt04s057", "c4", 9, C4_SNAPSHOT_ITERS, 1.6e-3, "lr16"),
+        ("P5E.Sc1.lr8tt04s057", "c1", 36, TIER_SNAPSHOT_ITERS["c1"], 0.8e-3, "lr8")):
+    _run_id = f"{_cell}-mc_lm_416k_{_tier}_{_lrtag}_tt04s057-s0"
+    _fname = f"pretrain-sonata-p5e-s{_tier}-{_lrtag}-tt04s057-mc-lm-416k.py"
+    _p5e(_run_id, _fname,
+         f"P5E S-width at {'C/4' if _tier == 'c4' else 'full C'} ({_ep} epochs of the 416k list, lr={_lr}) with a\n"
+         "CONSTANT teacher temperature 0.04 and student temperature 0.057 (the C/12 best pair,\n"
+         f"ratio 0.7): saturation test of the temperature gain. Everything else = {'P5E.S9' if _tier == 'c4' else 'P5E.Sc1.lr8'}.",
+         EPOCH=_ep, SNAPSHOT_ITERS=_snaps, BASE_LR=_lr,
+         TEACHER_TEMP_START="0.04", TEACHER_TEMP_BASE="0.04", STUDENT_TEMP="0.057", **WIDTH_S)
+    P5E_TIER_CELLS.append((_cell, _run_id, _fname))
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the
