@@ -1378,6 +1378,8 @@ working recipe); the frozen-prototype and warm-up variants are also compared wit
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
 
 ### Temperature-scale steps DONE 2026-11-08 22:40: the scale is FLAT below 0.04/0.057; prototype freeze = small early gain, ~closed by the end
+PI 2026-11-08 23:00: the held tt14 cell (0.14/0.10, job 6901470) is removed -- cancelled, never ran. The scan's soft side is closed by tt10's collapse (teacher softer than the student), the sharp side by the flat scale below 0.04.
+
 Final-snapshot (1247k images) probe (final mIoU, last 'Val result'), LDA mIoU and effective rank; feature_stats array 7019858.
 
 | cell (teacher/student) | probe | LDA | rank | probe vs s057 |
