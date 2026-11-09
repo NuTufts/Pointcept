@@ -1377,6 +1377,22 @@ variants that pass become the full C/12 cells for the two pairs (the approved fi
 working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
 
+### 2026-11-09 10:30 status: Blackwell link-2 handover OK (B200 = H200 epoch by epoch within 0.003); saturation cells running, C chain gets a 4th link
+BLACKWELL REPEAT (P5E.Sc1.lr8BW1, one B200): link 1 (6978897) hit its 47.5-h limit at 09:33 after 13 epochs + 6750 iters of
+epoch 14; link 2 (6978898) resumed at 09:34 mid-epoch (FastForwardSampler skip to iter 6750, per-resume seed) and re-imported
+the live sonata module (post-c381116 default path): loss continuous across the cut (mean of iters 6600-6699 4.2409, 6800-6899
+4.2475, per-iter std ~0.08) -> the stabiliser commit is behaviour-identical in production, as verified offline. Cross-arch
+check so far, whole-epoch 'Train result' B200 vs the H200 cell: epoch 12 4.2406 / 4.2412, epoch 13 4.2367 / 4.2398, epoch 14
+4.2357 / 4.2341 (|diff| <= 0.003 at every epoch so far; epoch 1 matched to 0.0002). Remaining 22 epochs at 1.45 s/iter = 77 h:
+link 2 covers ~13 epochs, link 3 (6978899) the rest with ~17 h margin -> no 4th link needed. Probes of the BW1 snapshots run
+as they appear (4608k running 10:20).
+
+SATURATION CELLS: both started on H200s within an hour of submission (Sc4 7023676 pax010 01:23; Sc1 7023678 pax008 01:56);
+step-1 loss 8.746 / 8.746 (= the C/12 pair cell's 8.735 + 0.01: same init excess), 8.17 at step 300 and falling. Sc4 at 1.47
+s/iter -> ends ~2026-11-10 09:00 (one link). Sc1 ran 1.43-1.58 s/iter for 16k iters, then 2.0-2.3 s/iter from ~08:30 when
+two more 1-GPU jobs started on pax008 (8 GPU jobs on the node; Data time stays 0.02 s, so it is GPU-side contention, not our
+loader). At 2.3 s/iter the remaining 293k iters need 190 h; the 3 x 47.5-h chain would be ~9 h short -> 4th link 7035138
+appended (afterany 7023680; exits at once if the run is complete). A 5th only if the slow rate persists (watcher reports).
 ### SATURATION TEST LAUNCHED 2026-11-09 (PI): S at C/4 and at C with teacher/student 0.04/0.057, one GPU each, gpu|blackwell
 PI 2026-11-09: "prepare the configs for S at C/4 and C with teacher/student temp of 0.04/0.057. launch them with 1 gpu each on
 the B200 and H200 machines, which ever can find spots first." Question (PI, same day): is the full-C bend a target-entropy
