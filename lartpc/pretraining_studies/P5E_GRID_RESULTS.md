@@ -1377,6 +1377,30 @@ variants that pass become the full C/12 cells for the two pairs (the approved fi
 working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
 
+### SATURATION TEST LAUNCHED 2026-11-09 (PI): S at C/4 and at C with teacher/student 0.04/0.057, one GPU each, gpu|blackwell
+PI 2026-11-09: "prepare the configs for S at C/4 and C with teacher/student temp of 0.04/0.057. launch them with 1 gpu each on
+the B200 and H200 machines, which ever can find spots first." Question (PI, same day): is the full-C bend a target-entropy
+floor, and would a lower teacher temperature reduce it? Loss-axis answer argued above (temperature shifts the loss curve, the
+floor comes nearer); the feature-axis answer is this test: the +0.024 probe gain of the pair at C/12 either persists at C
+(ratio sets the anneal end state -> removes most of the -0.027 probe-axis miss) or shrinks (temperature = time constant).
+
+Configs (generator block "Saturation test", commit fd352a7): identical to the uniform-temperature S cells at each tier's rate
+optimum (S9: lr 1.6e-3, 9 epochs, C/4 snapshot schedule; P5E.Sc1.lr8: lr 0.8e-3, 36 epochs, c1 schedule) except
+teacher_temp_base 0.07 -> 0.04 (start already 0.04 -> constant) and student_temp 0.1 -> 0.057. Diffs checked: header,
+save_path and the two temperature lines only; every existing config byte-identical.
+
+| cell | chain (afterany) | tier / lr / epochs | expected (1.42 s/iter on H200 or B200) | compare with |
+|---|---|---|---|---|
+| P5E.Sc4.lr16tt04s057 | 7023676 -> 7023677 | C/4, 1.6e-3, 9 | 77,940 steps ~ 31 h (link 2 = safety) | S9 probe 0.556 (0.07/0.1) |
+| P5E.Sc1.lr8tt04s057 | 7023678 -> 7023679 -> 7023680 | C, 0.8e-3, 36 | 311,760 steps ~ 125 h (3 x 47.5 h) | Sc1.lr8 probe 0.606, law 0.633; BW1 (B200) |
+
+submit_pretrain_1gpu.sbatch (p1g_ prefix, 26 cores / 256 GB, cu128 container, batch 48 on one GPU); the pacer counts them by
+real gres and probes the snapshots as they appear. GPU budget at launch: BW1 link 1 (1) + these two (2) + probes under the
+12 cap. Readout: probe / LDA / rank ladders at matched images vs S9 and Sc1.lr8 (both have full ladders) and vs the C/12
+pair cell; H(q)/KL decomposition only at a common eval temperature; the raw loss is not comparable to the 0.07/0.1 cells.
+If the gain persists at C: the temperature pair becomes part of the recipe for any further fit points (PI call; the
+existing law stays at 0.07/0.1). If it shrinks: temperature = time constant, the law's saturation stands.
+
 ### Temperature-scale steps DONE 2026-11-08 22:40: the scale is FLAT below 0.04/0.057; prototype freeze = small early gain, ~closed by the end
 PI 2026-11-08 23:00: the held tt14 cell (0.14/0.10, job 6901470) is removed -- cancelled, never ran. The scan's soft side is closed by tt10's collapse (teacher softer than the student), the sharp side by the flat scale below 0.04.
 
