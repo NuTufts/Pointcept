@@ -1377,6 +1377,46 @@ variants that pass become the full C/12 cells for the two pairs (the approved fi
 working recipe); the frozen-prototype and warm-up variants are also compared with each other at the end on probe / LDA /
 rank. Cells with the stabilisers are not loss-comparable to the plain ones early on (different temperatures in the ramp).
 
+### Temperature-scale steps DONE 2026-11-08 22:40: the scale is FLAT below 0.04/0.057; prototype freeze = small early gain, ~closed by the end
+Final-snapshot (1247k images) probe (final mIoU, last 'Val result'), LDA mIoU and effective rank; feature_stats array 7019858.
+
+| cell (teacher/student) | probe | LDA | rank | probe vs s057 |
+|---|---|---|---|---|
+| Sc12.lr32 (0.07/0.10, baseline) | 0.4823 | 0.4326 | 88.5 | -0.024 |
+| tt04s057 (0.04/0.057) | 0.5065 | 0.4608 | 90.7 | 0 |
+| tt03s043 (0.03/0.043) | 0.5003 | 0.4515 | 87.0 | -0.006 |
+| tt03s043f (0.03/0.043, prototypes frozen 1500 steps) | 0.5069 | 0.4602 | 87.7 | +0.000 |
+| tt02s029 (0.02/0.029) | 0.5032 | 0.4569 | 88.6 | -0.003 |
+| tt02s029f (0.02/0.029, prototypes frozen 1500 steps) | 0.5042 | 0.4600 | 87.4 | -0.002 |
+
+Ladders (probe at 24k / 48k / 96k / 192k / 384k / 768k / 1247k):
+  s057       0.2985 / 0.3289 / 0.3570 / 0.3990 / 0.4471 / 0.4921 / 0.5065
+  tt03s043   0.2982 / 0.3244 / 0.3583 / 0.3957 / 0.4409 / 0.4860 / 0.5003
+  tt03s043f  0.3020 / 0.3329 / 0.3677 / 0.4079 / 0.4463 / 0.4929 / 0.5069
+  tt02s029   0.2950 / 0.3221 / 0.3578 / 0.4004 / 0.4443 / 0.4907 / 0.5032
+  tt02s029f  0.3038 / 0.3369 / 0.3704 / 0.4094 / 0.4521 / 0.4913 / 0.5042
+  (LDA ladders agree with the probe ladders within 0.006 at every snapshot; ranks 42-46 -> 87-89 like s057's 43 -> 90.7)
+
+Reading:
+  1. SCALE: at the fixed 0.7 ratio the probe is 0.5065 / 0.5003 / 0.5032 at scale 0.04 / 0.03 / 0.02 -- all within the +-0.005
+     cell-to-cell spread the m08/m09 twins showed. The whole temperature gain at C/12 (+0.024 over 0.07/0.1) is taken in the
+     step 0.07 -> 0.04; below that the targets get harder (train loss 3.95 -> 3.85 -> 3.79 at a common schedule, not
+     comparable as fit) but the features do not improve, and the end rank is slightly lower (87-89 vs 90.7). The
+     Sinkhorn/hardness floor the PI asked about is reached at ~0.04: no knob left on the scale axis at S, C/12.
+  2. PROTOTYPE FREEZE (like-for-like within a pair): +0.004..+0.012 probe through 384k images (LDA +0.005..+0.017), shrinking to
+     +0.007 / +0.001 at the end (LDA +0.009 / +0.003); rank +0.7 / -1.2. The same "early gain that the anneal spends"
+     pattern as the sharp-teacher tt04 cell, smaller. Reading: a frozen random codebook forces the backbone to spread
+     early (higher rank at 96k-192k: 41 / 47 vs 36 / 39), which helps while the features are rank-limited and stops
+     mattering once specialisation takes over. Not a recipe gain at the end; a cheap stabiliser if a sharper pair ever
+     needs one. The +0.007 at tt03 is at the noise level (seed noise not measured; paired event bootstrap would need
+     probe_per_event_eval runs -- not spent).
+  3. The 2026-11-07 "two steps down: where does hardness stop paying" question is answered: at 0.04. tt04s057 stays the
+     best C/12 recipe (0.5065; tt03s043f ties it with an extra knob). Candidates for the saturation test (S at C/4 and C
+     with the best pair) remain 0.04/0.057, PI call.
+
+Housekeeping: probe dirs hold heads only (65 MB per cell); run dirs sonata/p5e/P5E.Sc12.lr32{tt03s043,tt03s043f,tt02s029,tt02s029f}-*
+hold 4 checkpoints each (787 MB); _collapsed_* and _lrtest_* dirs and the 21 untracked lrtest configs await the PI's decision.
+
 ### Corrected-pair cells TRAINED 2026-11-08 18:20 (all four on H200, 10.5-10.7 h each); final probes in flight
 Train-log loss, 1 GPU, cu128 container (pax008 / pax009 / pax008 / pax010):
 
