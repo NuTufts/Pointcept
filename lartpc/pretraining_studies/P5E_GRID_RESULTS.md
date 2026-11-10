@@ -1559,6 +1559,32 @@ Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image k
 roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
 ~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
 
+### Target entropy and KL vs images seen (2026-11-10, partial figure) + WSD schedule test LAUNCHED
+
+Figure `exp/probes/analysis/hq_kl_vs_images_2026-11-10.png` (+ .csv; held-out val, 5000 events, all terms n_points-weighted,
+read at teacher temperature 0.07): H(q) of the teacher's prototype assignments and the student KL for every tier cell
+(XS/S/M/L at C/36, C/12, C/4; S and L at C) and the 0.04/0.057 cells, against images seen.
+
+- H(q) is close to a function of images seen alone: at a given image count the four widths sit within ~0.2 nats
+  (L lowest, XS highest, a constant vertical offset), and tiers overlap where their image counts coincide
+  (C/36 end 4.79 @416k vs the C/12 run @384k 4.75).
+- Annealed vs not: S at C/4 (annealed end, 3.07M) 3.866 vs S at C at 3.07M (88% rate, momentum near base) 3.846;
+  the C/4 anneal (1.5M -> 3.07M) drops H(q) by 0.20, the C run's unannealed phase over the same images by 0.21.
+  The anneal buys only KL (0.80 vs 0.86) and 0.035 of loss.
+- S at C, drop in H(q) per doubling of images: 1.5->3M -0.21 (rate 88% at the end of the window), 3->6M -0.15 (65%),
+  4.6->9.2M -0.11 (35%), 9.2->15M +0.02 (0). The flattening starts while the rate is still high; the last 40% of the
+  run gives nothing on H(q), -0.09 on KL, -0.057 on loss; the probe plateaued at the same 9.2M.
+- KL rises through every run (width-insensitive after ~100k images), peaks ~0.98 at 10M in the C run and falls in the anneal.
+
+PI question 2026-11-10: data, objective, or training config (run-proportional schedules: LR cosine, EMA momentum
+0.994 -> 1, WD 0.04 -> 0.2, 6% warm-ups = 900k images at C)? Launched on the PI's call: **P5E.Sc2.lr8wsd**, S at C/2
+(18 epochs, 7.48M images, lr8) with a warm-up / stable / decay schedule (Hagele et al. 2024): 3,840-step warm-up,
+constant LR / momentum / WD to step 123,880 (5.95M images), 32,000-step cooldown (LR 1-sqrt, momentum -> 1, WD -> 0.2).
+One H200, links 7095586 -> 7095587, ~62 h. Verdict on H(q)/KL and probe/LDA/rank at matched images vs P5E.Sc1.lr8
+(H(q) 3.764 @4.6M, 3.697 @6.1M, 3.672 @7.7M; probe 0.606): lower entropy / higher probe at the same image count = the
+schedule is part of the saturation; the same curve = the floor is data x objective. A WSD trajectory also gives every
+tier from one run with short cooldown branches (the cheap way to a denser grid).
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;

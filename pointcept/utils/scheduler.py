@@ -470,6 +470,54 @@ class FlatWithDecayLR(lr_scheduler._LRScheduler):
 
 
 @SCHEDULERS.register_module()
+class WSDLR(lr_scheduler.LambdaLR):
+    """Warm-up / Stable / Decay learning rate (Hagele et al. 2024, "Scaling laws and
+    compute-optimal training beyond fixed training durations"). Phases are FIXED lengths in
+    optimizer steps, not fractions of total_steps: linear warm-up from max_lr/div_factor over
+    warmup_iters, constant max_lr until total_steps - cooldown_iters, then a cooldown to
+    max_lr/(div_factor*final_div_factor) over cooldown_iters. cooldown shape: "linear",
+    "cos" (half cosine) or "sqrt" (1 - sqrt(p), the best shape in Hagele et al.).
+    max_lr is each param group's own lr (layer-wise decay groups keep their ratio).
+    Added 2026-11-10 (PI: schedule test of the images-seen saturation at S, C/2).
+    """
+
+    def __init__(
+        self,
+        optimizer,
+        total_steps,
+        warmup_iters,
+        cooldown_iters,
+        div_factor=100.0,
+        final_div_factor=1000.0,
+        cooldown="sqrt",
+        last_epoch=-1,
+    ):
+        assert cooldown in ("linear", "cos", "sqrt"), cooldown
+        assert warmup_iters + cooldown_iters <= total_steps, (warmup_iters, cooldown_iters, total_steps)
+        start = 1.0 / div_factor
+        final = 1.0 / (div_factor * final_div_factor)
+        stable_end = total_steps - cooldown_iters
+        self.phases = dict(total_steps=total_steps, warmup_iters=warmup_iters,
+                           cooldown_iters=cooldown_iters, stable_end=stable_end, cooldown=cooldown)
+
+        def wsd(s):
+            if s < warmup_iters:
+                return start + (1.0 - start) * s / max(warmup_iters, 1)
+            if s < stable_end:
+                return 1.0
+            p = min((s - stable_end) / max(cooldown_iters, 1), 1.0)
+            if cooldown == "linear":
+                g = 1.0 - p
+            elif cooldown == "cos":
+                g = 0.5 * (1.0 + np.cos(np.pi * p))
+            else:
+                g = 1.0 - np.sqrt(p)
+            return final + (1.0 - final) * g
+
+        super().__init__(optimizer=optimizer, lr_lambda=wsd, last_epoch=last_epoch)
+
+
+@SCHEDULERS.register_module()
 class OneCycleLR(lr_scheduler.OneCycleLR):
     r"""
     torch.optim.lr_scheduler.OneCycleLR, Block total_steps

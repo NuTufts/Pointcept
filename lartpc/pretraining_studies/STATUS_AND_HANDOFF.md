@@ -807,3 +807,19 @@ checkpoints with its own re-measured ceiling -- see
 - 2026-11-09 19:05: 1-GPU memory probes (memtest_1gpu.sbatch, jobs 7059979-81): L at batch 48 peaks 107 GB (H200) / 116 GB (B200), M 73 GB, S 51-56 GB -> M/S fit one GPU of either kind, L fits one H200 with ~25% headroom (B200 or 2 GPUs safer), XL needs >=2 GPUs (4 to be safe). 1-GPU L 2.45 s/iter. Throwaway dirs sonata/p5e/_memtest_{L_b200,L_h200,M_b200} (5.5 GB) await deletion with the other _ dirs. PI is weighing a denser low-compute grid (seeds + tiers) on 1-2 GPU cells; nothing launched.
 - 2026-11-10 10:10: SATURATION TEST C/4 cell DONE (P5E.Sc4.lr16tt04s057, 32 h on one H200, all 9 probes done): final probe 0.5710 vs S9 0.5562 (+0.015; +0.024 at C/12 -> gain shrinks with compute), late-gain time course again, gain in proton/michel/gamma/pion, led -0.016. feature_stats array 7081753 (9 snapshots). Full-C cell at epoch 9/36, 1.45 s/iter, 3 links suffice (4th spare), ends ~2026-11-14. LDA/rank ladder DONE: final LDA 0.521 vs 0.509, rank 100.5 vs 90.8; same crossover at 384k.
 - 2026-11-10 13:45: session host job 6946143 hit its 4-day limit; new session job 7088985 (pax077). SLURM jobs unaffected (BW1 link 2 at epoch 22/36, link 3 PD; Sc1.lr8tt04s057 link 1 at epoch 10/36, links 2-4 PD; H(q)/KL decomposition array 7085709 at 50/124, 6.1 min/task -> done ~15:30). Watchers restarted. BW1 vs H200 per-epoch train loss is NOT a constant offset: -0.02 at epochs 6-8, 0.000 at 12-14, +0.016..0.022 at 17-21 -> the cross-arch verdict rests on the END-OF-RUN held-out loss + probe, not on epoch means. Plot script lartpc/pretraining_studies/plot_hq_kl_vs_images.py (H(q), KL vs images seen, all tier cells + 0.04/0.057 cells read at 0.07) ready; figure after the array.
+- 2026-11-10 17:20 PI: WSD SCHEDULE TEST LAUNCHED -- P5E.Sc2.lr8wsd (S at C/2 = 18 epochs = 7.48M images, lr8, one H200,
+  links 7095586 -> 7095587, ~62 h at 1.43 s/iter): warm-up / stable / decay schedule (Hagele et al. 2024) with FIXED-LENGTH
+  phases in steps: 3,840-step warm-up (LR, teacher temp, mask size/ratio), constant LR 0.8e-3 / momentum 0.994 / WD 0.04 to
+  step 123,880 (5.95M images), 32,000-step cooldown (LR 1-sqrt -> lr/1e5, momentum cosine -> 1, WD cosine -> 0.2). Snapshots at
+  the standard anchors + 123,880 (cooldown start) + 155,880 (end). Question: is the images-seen saturation of H(q) a property of
+  the run-proportional schedules? The cosine tiers already show H(q) at a given image count is schedule-phase independent
+  (S C/4 annealed end 3.866 vs S at C unannealed at 3.07M 3.846; the C/4 anneal and the C run's high-rate phase both drop
+  H(q) by 0.2 over 1.5M -> 3M) and the per-doubling drop shrinks while the rate is >65% (-0.21, -0.15, -0.11, +0.02), so the
+  slowdown precedes the anneal. Verdict: compare H(q)/KL (pretext_loss_by_class.py, same as the hq_kl ladder) and probe/LDA/rank
+  at matched images vs P5E.Sc1.lr8 (H(q) 3.764 @4.6M, 3.697 @6.1M, 3.672 @7.7M, 3.674 end; probe 0.606): lower entropy /
+  higher probe at the same image count = schedule is part of the saturation; same curve = floor is data x objective.
+  Code: WSDLR in pointcept/utils/scheduler.py (new registered class), Sonata kwargs schedule_warmup_iters /
+  momentum_cooldown_iters (default None = byte-identical), WeightDecaySchedular cooldown_iters (default None); generator tokens
+  SCHEDULER_BLOCK / WD_HOOK_EXTRA (all existing configs regenerate byte-identically). Probes come from the pacer (prefix P5E.S).
+  Entropy/KL figure (partial, 87/124 tasks) sent to the PI: H(q) is ~a function of images seen alone (widths = vertical offset,
+  tiers overlap); the flattening is visible on S at C; KL rises then falls in the anneal.

@@ -1176,6 +1176,7 @@ class WeightDecaySchedular(HookBase):
         final_value=0.2,
         extend_scheduler=False,
         original_total_steps=None,
+        cooldown_iters=None,
     ):
         """
         Weight decay scheduler with cosine annealing.
@@ -1194,6 +1195,9 @@ class WeightDecaySchedular(HookBase):
         self.final_value = final_value
         self.extend_scheduler = extend_scheduler
         self.original_total_steps = original_total_steps
+        # 2026-11-10 WSD support: when set, WD stays at base_value until
+        # total_steps - cooldown_iters and follows the cosine to final_value only in the cooldown.
+        self.cooldown_iters = cooldown_iters
         self.scheduler = None
 
     def before_train(self):
@@ -1238,10 +1242,16 @@ class WeightDecaySchedular(HookBase):
             )
         else:
             # Standard behavior: cosine from base to final over total steps
+            # (with cooldown_iters: constant base, then cosine over the last cooldown_iters)
+            wsd_kw = {}
+            if self.cooldown_iters is not None:
+                wsd_kw = dict(start_value=self.base_value,
+                              warmup_iters=new_total_steps - int(self.cooldown_iters))
             self.scheduler = CosineScheduler(
                 base_value=self.base_value,
                 final_value=self.final_value,
                 total_iters=new_total_steps,
+                **wsd_kw,
             )
             self.scheduler.iter = curr_step
             current_wd = self.scheduler.get(curr_step)

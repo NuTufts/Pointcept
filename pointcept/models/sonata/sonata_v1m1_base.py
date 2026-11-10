@@ -116,6 +116,8 @@ class Sonata(PointModel):
         student_temp=0.1,
         student_temp_start=None,
         student_temp_warmup_ratio=None,
+        schedule_warmup_iters=None,
+        momentum_cooldown_iters=None,
         freeze_prototypes_iters=0,
         mask_loss_weight=2 / 8,
         roll_mask_loss_weight=2 / 8,
@@ -213,6 +215,13 @@ class Sonata(PointModel):
         self.student_temp_base = student_temp
         self.student_temp_start = student_temp_start
         self.student_temp_warmup_ratio = student_temp_warmup_ratio
+        # WSD schedule support (2026-11-10, default None = unchanged behaviour):
+        #   schedule_warmup_iters: absolute warm-up length in steps for mask_size / mask_ratio /
+        #     teacher_temp / student_temp (overrides the *_warmup_ratio fractions of the run);
+        #   momentum_cooldown_iters: teacher momentum stays at momentum_base until
+        #     total_steps - momentum_cooldown_iters, then cosine to momentum_final.
+        self.schedule_warmup_iters = schedule_warmup_iters
+        self.momentum_cooldown_iters = momentum_cooldown_iters
         self.student_temp_scheduler = None
         self.freeze_prototypes_iters = freeze_prototypes_iters
         self._prototypes_frozen = False
@@ -297,6 +306,11 @@ class Sonata(PointModel):
         for p in self.teacher.parameters():
             p.requires_grad = False
 
+    def _warmup_iters(self, total_steps, ratio):
+        if self.schedule_warmup_iters is not None:
+            return int(self.schedule_warmup_iters)
+        return int(total_steps * ratio)
+
     def before_train(self):
         # make ModelHook after CheckPointLoader
         total_steps = self.trainer.cfg.scheduler.total_steps
@@ -314,7 +328,7 @@ class Sonata(PointModel):
             start_value=self.mask_size_start,
             base_value=self.mask_size_base,
             final_value=self.mask_size_base,
-            warmup_iters=int(total_steps * self.mask_size_warmup_ratio),
+            warmup_iters=self._warmup_iters(total_steps, self.mask_size_warmup_ratio),
             total_iters=total_steps,
         )
         self.mask_size_scheduler.iter = curr_step
@@ -324,7 +338,7 @@ class Sonata(PointModel):
             start_value=self.mask_ratio_start,
             base_value=self.mask_ratio_base,
             final_value=self.mask_ratio_base,
-            warmup_iters=int(total_steps * self.mask_ratio_warmup_ratio),
+            warmup_iters=self._warmup_iters(total_steps, self.mask_ratio_warmup_ratio),
             total_iters=total_steps,
         )
         self.mask_ratio_scheduler.iter = curr_step
@@ -334,7 +348,7 @@ class Sonata(PointModel):
             start_value=self.teacher_temp_start,
             base_value=self.teacher_temp_base,
             final_value=self.teacher_temp_base,
-            warmup_iters=int(total_steps * self.teacher_temp_warmup_ratio),
+            warmup_iters=self._warmup_iters(total_steps, self.teacher_temp_warmup_ratio),
             total_iters=total_steps,
         )
         self.teacher_temp_scheduler.iter = curr_step
@@ -348,7 +362,7 @@ class Sonata(PointModel):
                 start_value=self.student_temp_start,
                 base_value=self.student_temp_base,
                 final_value=self.student_temp_base,
-                warmup_iters=int(total_steps * ratio),
+                warmup_iters=self._warmup_iters(total_steps, ratio),
                 total_iters=total_steps,
             )
             self.student_temp_scheduler.iter = curr_step
@@ -367,11 +381,21 @@ class Sonata(PointModel):
                 v.register_hook(self._prototype_grad_hook)
 
         # momentum scheduler
-        self.momentum_scheduler = CosineScheduler(
-            base_value=self.momentum_base,
-            final_value=self.momentum_final,
-            total_iters=total_steps,
-        )
+        if self.momentum_cooldown_iters is None:
+            self.momentum_scheduler = CosineScheduler(
+                base_value=self.momentum_base,
+                final_value=self.momentum_final,
+                total_iters=total_steps,
+            )
+        else:
+            # constant momentum_base (a linspace base->base) for total - cooldown steps, then cosine to final
+            self.momentum_scheduler = CosineScheduler(
+                base_value=self.momentum_base,
+                final_value=self.momentum_final,
+                total_iters=total_steps,
+                start_value=self.momentum_base,
+                warmup_iters=total_steps - int(self.momentum_cooldown_iters),
+            )
         self.momentum_scheduler.iter = curr_step
 
     def before_step(self):

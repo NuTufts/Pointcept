@@ -277,15 +277,7 @@ param_dicts = [
 del enc_depths
 
 optimizer = dict(type="AdamW", lr=base_lr, weight_decay=base_wd)
-scheduler = dict(
-    type="OneCycleLR",
-    max_lr=[base_lr] + [g["lr"] for g in param_dicts],
-    pct_start=lr_pct_start,
-    anneal_strategy="cos",
-    div_factor=100.0,
-    final_div_factor=lr_final_div_factor,
-)
-
+@SCHEDULER_BLOCK@
 # dataset settings
 dataset_type = "LArTPCDataset"
 data_root = "data/lartpc"
@@ -432,7 +424,7 @@ hooks = [
     dict(type="CheckpointLoader", extend_scheduler=False),
     dict(type="ModelHook"),
     dict(type="WeightDecaySchedular", base_value=base_wd, final_value=final_wd,
-         extend_scheduler=False, original_total_steps=None),
+         extend_scheduler=False, original_total_steps=None@WD_HOOK_EXTRA@),
     dict(type="IterationTimer", warmup_iter=2),
     dict(type="InformationWriter"),
     dict(type="CheckpointSaver", save_freq=1),
@@ -1261,6 +1253,10 @@ def build_ssl(run_id, filename, header, overrides):
         EXTRA_MODEL_KWARGS=overrides.get("EXTRA_MODEL_KWARGS", ""),   # appended after student_temp (default: nothing)
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
+        # LR schedule block (2026-11-10): default = the OneCycle cosine (byte-identical); the WSD
+        # cell (P5E.Sc2.lr8wsd) overrides it with WSDLR and adds a WD cooldown.
+        SCHEDULER_BLOCK=overrides.get("SCHEDULER_BLOCK", SCHEDULER_ONECYCLE),
+        WD_HOOK_EXTRA=overrides.get("WD_HOOK_EXTRA", ""),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1473,6 +1469,16 @@ EXTBNB_LM_BASE = dict(
     WANDB_PROJECT="pointcept_scaling",
     VAL_LIST=EXTBNB_VAL,
 )
+
+SCHEDULER_ONECYCLE = """scheduler = dict(
+    type="OneCycleLR",
+    max_lr=[base_lr] + [g["lr"] for g in param_dicts],
+    pct_start=lr_pct_start,
+    anneal_strategy="cos",
+    div_factor=100.0,
+    final_div_factor=lr_final_div_factor,
+)
+"""
 
 C4_SNAPSHOT_ITERS = [img // BATCH_SIZE for img in
                      ([24_000 * 2 ** i for i in range(6)]
@@ -1899,6 +1905,50 @@ for _cell, _tier, _ep, _snaps, _lr, _lrtag in (
          EPOCH=_ep, SNAPSHOT_ITERS=_snaps, BASE_LR=_lr,
          TEACHER_TEMP_START="0.04", TEACHER_TEMP_BASE="0.04", STUDENT_TEMP="0.057", **WIDTH_S)
     P5E_TIER_CELLS.append((_cell, _run_id, _fname))
+
+# Warm-up / Stable / Decay schedule test (PI 2026-11-10, Hagele et al. 2024 arXiv:2405.18392):
+# is the images-seen saturation of the target entropy H(q) a property of the data/objective or
+# of the run-proportional schedules (LR cosine, EMA momentum 0.994 -> 1, WD 0.04 -> 0.2, warm-ups
+# all scale with total steps)? S at C/2 (18 epochs = 7,483,680 images, the C rate lr8 = 0.8e-3)
+# with FIXED-LENGTH phases in steps: warm-up 3,840 steps (184k images = the C/4 warm-up) for the
+# LR, teacher temperature, mask size and mask ratio; CONSTANT LR / momentum 0.994 / WD 0.04
+# until step 123,880 (5,946,240 images); cooldown over the last 32,000 steps (1.536M images,
+# 20.5% of the run): LR 1 - sqrt(p) to lr/1e5, momentum cosine to 1, WD cosine to 0.2.
+# Snapshots at the standard anchors plus the cooldown start (123,880) and the end (155,880).
+# Compare H(q)/KL (pretext_loss_by_class.py) and probe/LDA/rank at matched images against the
+# cosine C run P5E.Sc1.lr8 (H(q) 3.764 at 4.6M, 3.697 at 6.1M, 3.672 at 7.7M, 3.674 at the end):
+# a lower entropy / higher probe at the same image count = the schedule is part of the
+# saturation; the same curve = the floor is data x objective. One H200 (submit_pretrain_1gpu).
+WSD_C2_TOTAL_STEPS = 18 * ITERS_PER_EPOCH_416K          # 155,880
+WSD_WARMUP_ITERS = 3840                                  # 184,320 images
+WSD_COOLDOWN_ITERS = 32000                               # 1,536,000 images
+WSD_C2_SNAPSHOT_ITERS = sorted(set(
+    [img // BATCH_SIZE for img in [24_000 * 2 ** i for i in range(6)]]      # 24k .. 768k
+    + [32000, 64000, 96000]                                                 # 1.536M, 3.072M, 4.608M
+    + [WSD_C2_TOTAL_STEPS - WSD_COOLDOWN_ITERS, 128000, WSD_C2_TOTAL_STEPS]))  # 5.946M (cooldown start), 6.144M, end
+SCHEDULER_WSD_C2 = f"""scheduler = dict(
+    type="WSDLR",            # warm-up / stable / decay, fixed-length phases in steps (Hagele et al. 2024)
+    warmup_iters={WSD_WARMUP_ITERS},
+    cooldown_iters={WSD_COOLDOWN_ITERS},
+    cooldown="sqrt",         # lr = max_lr * (1 - sqrt(p)) over the cooldown
+    div_factor=100.0,
+    final_div_factor=lr_final_div_factor,
+)
+"""
+_p5e("P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0",
+     "pretrain-sonata-p5e-sc2-lr8-wsd-mc-lm-416k.py",
+     "P5E S-width at C/2 (18 epochs of the 416k list, lr=0.0008 = the C rate) with a WARM-UP /\n"
+     "STABLE / DECAY schedule (Hagele et al. 2024): fixed 3,840-step warm-up, constant LR / EMA\n"
+     "momentum 0.994 / WD 0.04 until step 123,880, 32,000-step cooldown (LR 1-sqrt, momentum -> 1,\n"
+     "WD -> 0.2). Schedule test of the images-seen saturation. Everything else = P5E.Sc1.lr8.",
+     EPOCH=18, SNAPSHOT_ITERS=WSD_C2_SNAPSHOT_ITERS, BASE_LR=0.8e-3,
+     SCHEDULER_BLOCK=SCHEDULER_WSD_C2,
+     WD_HOOK_EXTRA=f", cooldown_iters={WSD_COOLDOWN_ITERS}",
+     EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={WSD_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                         f"\n    momentum_cooldown_iters={WSD_COOLDOWN_ITERS},  # momentum 0.994 until the cooldown, then cosine -> 1"),
+     **WIDTH_S)
+P5E_TIER_CELLS.append(("P5E.Sc2.lr8wsd", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0",
+                       "pretrain-sonata-p5e-sc2-lr8-wsd-mc-lm-416k.py"))
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
