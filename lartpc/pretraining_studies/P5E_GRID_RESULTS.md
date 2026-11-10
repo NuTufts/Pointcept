@@ -1536,6 +1536,25 @@ XL at 48 on one GPU (~200 GB extrapolated) does not fit, XL at 2 GPUs (~110 GB e
 Wall-time per 1-GPU cell at these rates (iters C/36 8,660 / C/12 25,980 / C/4 77,940): S 3.4 / 10 / 30 h, M 3.9 / 12 / 35 h,
 L 5.9 / 18 / 53 h (C/4 L needs 2 links); XS unmeasured (~S). L at C on one GPU = 212 h (5 links).
 
+### SATURATION TEST, C/4 cell DONE 2026-11-10 09:32 (P5E.Sc4.lr16tt04s057: S at C/4, lr16, teacher/student 0.04/0.057, 1 H200, 32 h)
+Train-log: epoch 7/8/9 means 3.7697 / 3.7057 / 3.6664, last-ninth mean 3.6585 (NOT comparable to S9's 0.07/0.1 loss; temperature cells
+compare on probe / LDA / rank only). All 9 probes complete (pacer); feature_stats array 7081753 queued.
+Probe ladder (final mIoU of the completed probe) vs S9 (same config at 0.07/0.1):
+| images | 24k | 48k | 96k | 192k | 384k | 768k | 1.54M | 2.30M | 3.07M |
+|---|---|---|---|---|---|---|---|---|---|
+| tt04s057 | 0.2681 | 0.2998 | 0.3209 | 0.3704 | 0.4329 | 0.4994 | 0.5474 | 0.5601 | **0.5710** |
+| S9 | 0.2710 | 0.3034 | 0.3319 | 0.3767 | 0.4295 | 0.4794 | 0.5200 | 0.5450 | **0.5562** |
+| diff | -0.003 | -0.004 | -0.011 | -0.006 | +0.003 | +0.020 | +0.027 | +0.015 | **+0.015** |
+Same time course as at C/12 (at/below baseline through 192k, gain from 768k): the sharper fixed-ratio pair is a LATE gain again.
+Final gain +0.015 at C/4 vs +0.024 at C/12 (0.5065 vs 0.4823): the gain SHRINKS with compute (paired SE ~0.0013, so both are real).
+The S cell at 0.04/0.057 lands at 0.571 = the M cell at C/4 (M4 0.568) and above the probe law's S point.
+Per-class final IoU (tt04s057 / S9 / diff): electron 0.693/0.676/+0.017, muon 0.902/0.899/+0.003, pion 0.304/0.286/+0.018,
+proton 0.733/0.701/+0.032, gamma 0.484/0.463/+0.021, michel 0.371/0.332/+0.039, delta 0.558/0.554/+0.004, led 0.523/0.539/-0.016.
+Gain = proton / michel / gamma / pion / electron (the classes that gain most from C/12 -> C/4 compute), led loses 0.016 as at C/12.
+Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image knee) the recipe behaves like extra compute worth
+roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
+~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;
