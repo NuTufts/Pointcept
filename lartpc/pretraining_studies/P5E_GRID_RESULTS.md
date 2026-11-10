@@ -1520,6 +1520,22 @@ at the end: probe / LDA / rank ladders vs s057 (0.5065 / 0.4608 / 90.7) and vs e
 Collapsed and test run dirs (sonata/p5e/_collapsed_*, _lrtest_*) and the 21 untracked lrtest configs are kept until the PI
 decides.
 
+### 1-GPU memory probes for M / L at the full batch (PI question 2026-11-09 19:00; memtest_1gpu.sbatch, 25 min each, cu128 container)
+Real configs, batch 48 on ONE GPU, nvidia-smi 10-s samples over ~700 (L) / ~1090 (M) iterations, throwaway dirs sonata/p5e/_memtest_* (5.5 GB, to delete with the other _ dirs):
+| cell | GPU | peak | p95 | s/iter (1 GPU, batch 48) |
+|---|---|---|---|---|
+| L (Lc1.lr8 config) | B200 183 GB (7059979) | 116 GB | 90 GB | 2.43 |
+| L (Lc1.lr8 config) | H200 144 GB (7059981) | 107 GB | 91 GB | 2.49 |
+| M (Mc12.lr32 config) | B200 (7059980) | 73 GB | 58 GB | 1.63 |
+| S (1-GPU lrtest cells, 85-min samples) | H200/B200 | 51-56 GB | | 1.40 (B200) |
+| XL at 12/GPU (4xH200 smoke 2026-10-27) | H200 | 55 GB | | 2.21 (4 GPU) |
+Reading: M and S fit one GPU of either kind with >2x headroom; L fits one H200 with ~25% headroom over a 700-iteration
+peak (a rarer large event could exceed it: prefer B200 for 1-GPU L, or 2 GPUs = ~60 GB each, which is safe anywhere);
+XL at 48 on one GPU (~200 GB extrapolated) does not fit, XL at 2 GPUs (~110 GB each) is marginal on H200.
+1-GPU L runs at 2.45 s/iter vs 1.09 s/iter on 4 GPUs: 2.2x the wall time for 1/4 the GPUs (1.8x more GPU-efficient).
+Wall-time per 1-GPU cell at these rates (iters C/36 8,660 / C/12 25,980 / C/4 77,940): S 3.4 / 10 / 30 h, M 3.9 / 12 / 35 h,
+L 5.9 / 18 / 53 h (C/4 L needs 2 links); XS unmeasured (~S). L at C on one GPU = 212 h (5 links).
+
 ### Fixed-ratio temperature steps + mask-ratio scan: LAUNCHED 2026-11-07 (PI) -- S at C/12 on ONE GPU, either partition
 PI 2026-11-07, after the tt04s057 ladder (0.5065, best C/12 probe so far): (a) step the temperature scale down at the
 fixed 0.7 ratio, (b) at the best pair (0.04/0.057) scan the FINAL mask ratio (mask_ratio_base 0.7 -> 0.8 / 0.9;

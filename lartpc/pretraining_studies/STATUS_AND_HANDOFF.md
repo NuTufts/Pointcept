@@ -804,3 +804,4 @@ checkpoints with its own re-measured ceiling -- see
     so for tier cells average the per-iteration "Train:" lines over the
     last 1/9 of the iterations (or use pretext_val_loss.py on the final
     checkpoint). Found 2026-10-25 on the Sc36 sweep.
+- 2026-11-09 19:05: 1-GPU memory probes (memtest_1gpu.sbatch, jobs 7059979-81): L at batch 48 peaks 107 GB (H200) / 116 GB (B200), M 73 GB, S 51-56 GB -> M/S fit one GPU of either kind, L fits one H200 with ~25% headroom (B200 or 2 GPUs safer), XL needs >=2 GPUs (4 to be safe). 1-GPU L 2.45 s/iter. Throwaway dirs sonata/p5e/_memtest_{L_b200,L_h200,M_b200} (5.5 GB) await deletion with the other _ dirs. PI is weighing a denser low-compute grid (seeds + tiers) on 1-2 GPU cells; nothing launched.
