@@ -1538,7 +1538,11 @@ L 5.9 / 18 / 53 h (C/4 L needs 2 links); XS unmeasured (~S). L at C on one GPU =
 
 ### SATURATION TEST, C/4 cell DONE 2026-11-10 09:32 (P5E.Sc4.lr16tt04s057: S at C/4, lr16, teacher/student 0.04/0.057, 1 H200, 32 h)
 Train-log: epoch 7/8/9 means 3.7697 / 3.7057 / 3.6664, last-ninth mean 3.6585 (NOT comparable to S9's 0.07/0.1 loss; temperature cells
-compare on probe / LDA / rank only). All 9 probes complete (pacer); feature_stats array 7081753 queued.
+compare on probe / LDA / rank only). All 9 probes complete (pacer); feature_stats array 7081753 DONE 09:59.
+LDA mIoU / effective rank (tt04s057 vs S9): 24k 0.243/42 vs 0.247/50; 48k 0.262/21 vs 0.269/28; 96k 0.270/26 vs 0.285/35;
+192k 0.327/38 vs 0.335/51; 384k 0.376/55 vs 0.376/64; 768k 0.453/78 vs 0.427/80; 1.54M 0.498/102 vs 0.473/98;
+2.30M 0.510/104 vs 0.498/97; 3.07M 0.521/100.5 vs 0.509/90.8 (dLDA +0.013 final, +0.026 at 768k-1.5M). LDA tracks the probe
+ladder (same crossover at 384k, same shrinking late lead); rank starts LOWER (condenses first) and ends HIGHER (+10) as at C/12.
 Probe ladder (final mIoU of the completed probe) vs S9 (same config at 0.07/0.1):
 | images | 24k | 48k | 96k | 192k | 384k | 768k | 1.54M | 2.30M | 3.07M |
 |---|---|---|---|---|---|---|---|---|---|
