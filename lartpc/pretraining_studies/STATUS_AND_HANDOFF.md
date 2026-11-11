@@ -827,3 +827,11 @@ checkpoints with its own re-measured ceiling -- see
   cmds_hq_kl_tt04_native.txt, array 7110282 DONE, default-named JSONs). Native H(q) ~1.15 nats below the uniform cells at
   matched images (C/4 end 2.72 vs 3.87; C run 2.58 @4.6M), per-doubling drop larger in absolute terms; the C cell decides
   whether it flattens at the same image count. Figure + CSV sent to the PI and committed. WSD cell 7095586 still PD (Priority).
+- 2026-11-11 10:00: BW1 link 2 (6978898) TIMEOUT at 47.5 h; link 3 (6978899) resumed cleanly mid-epoch (epoch 27 iter 4500,
+  pax184), epoch 28 at 10:00, Remain 28 h -> BW1 ends ~2026-11-12 14:30 (inside link 3). Per-epoch train-loss offset vs the
+  H200 twin, epochs 20-27: +0.016 +0.016 +0.012 +0.010 +0.016 +0.014 +0.017 +0.010 (consistently above after the sign changes
+  at epochs 6-14) -> end-of-run held-out loss + probe decide. Saturation C cell (tt04s057): link 1 (7023678) TIMEOUT 01:30,
+  link 2 (7023679) resumed cleanly (epoch 13 iter 3800), epoch 16/36 at 10:00, Remain 68 h -> ends ~2026-11-14 06:00 (link 3
+  needed, link 4 spare); snapshots 4.6M and 6.1M present (decompositions at 0.07 and 0.04 for 6.1M onward still to run;
+  batch them when the cell ends). WSD cell (7095586) epoch 2/18 on pax011, 1.44 s/iter, stable-phase rate 0.0008 confirmed,
+  no errors; link 2 (7095587) PD on it.
