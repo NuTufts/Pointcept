@@ -34,6 +34,11 @@ CELLS = [
     ("S at C/12, 0.04/0.057", "P5E.Sc12.lr32tt04s057-mc_lm_416k_c12_lr32_tt04s057-s0", "S", "C/12", "tt07"),
     ("S at C/4, 0.04/0.057", "P5E.Sc4.lr16tt04s057-mc_lm_416k_c4_lr16_tt04s057-s0", "S", "C/4", "tt07"),
     ("S at C, 0.04/0.057 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt07"),
+    # the same cells at their TRAINING teacher temperature 0.04 (PI 2026-11-10: the entropy is not comparable
+    # across training temperatures, so show the native read too; default output name = native temperature)
+    ("S at C/12, 0.04/0.057 @0.04", "P5E.Sc12.lr32tt04s057-mc_lm_416k_c12_lr32_tt04s057-s0", "S", "C/12", "tt04"),
+    ("S at C/4, 0.04/0.057 @0.04", "P5E.Sc4.lr16tt04s057-mc_lm_416k_c4_lr16_tt04s057-s0", "S", "C/4", "tt04"),
+    ("S at C, 0.04/0.057 @0.04 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt04"),
 ]
 WIDTH_COLOR = {"XS": "#2a78d6", "S": "#eb6834", "M": "#1baf7a", "L": "#eda100"}   # validated categorical slots 1-4
 TIER_MARKER = {"C/36": "o", "C/12": "s", "C/4": "^", "C": "D"}
@@ -81,23 +86,27 @@ def main():
             c = WIDTH_COLOR[w]
             if kind == "std":
                 ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.8, ls="-", mfc=c, mec=SURFACE, mew=0.8, zorder=3)
-            else:
+            elif kind == "tt07":
                 ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.4, ls="--", mfc=SURFACE, mec=c, mew=1.2, zorder=2)
+            else:  # tt04: native training temperature, dash-dot, hollow markers
+                ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), mfc=SURFACE, mec=c, mew=1.2, zorder=2)
         ax.set_xscale("log"); ax.set_xlabel("images seen (crops)"); ax.set_ylabel(ylabel)
         ax.set_title(title, loc="left", fontsize=11, color=TEXT)
         ax.grid(True, which="major", color=GRID, lw=0.8); ax.grid(False, which="minor")
         for s in ("top", "right"): ax.spines[s].set_visible(False)
         # direct labels at the end of the full-C cells (relief for the contrast warning on aqua / yellow)
         for label, w, tier, kind, rows in data:
-            if tier == "C" and kind == "std" and rows:
-                ax.annotate(label, (rows[-1][0], rows[-1][idx]), xytext=(6, 0), textcoords="offset points",
+            if tier == "C" and kind in ("std", "tt04") and rows:
+                short = label if kind == "std" else "S at C, 0.04/0.057 @0.04"
+                ax.annotate(short, (rows[-1][0], rows[-1][idx]), xytext=(6, 0), textcoords="offset points",
                             va="center", fontsize=8.5, color=TEXT2)
     axH.axhline(8.318, color=GRID, lw=1, ls=":"); axH.annotate("ln 4096 (uniform)", (3e4, 8.318), xytext=(0, 3),
                                                                 textcoords="offset points", fontsize=8, color=TEXT2)
     h_w = [Line2D([], [], color=WIDTH_COLOR[w], lw=2.5, label=f"width {w}") for w in ("XS", "S", "M", "L")]
     h_t = [Line2D([], [], color=TEXT2, marker=TIER_MARKER[t], ls="", ms=6, label=f"tier {t}") for t in ("C/36", "C/12", "C/4", "C")]
-    h_k = [Line2D([], [], color=TEXT2, lw=1.4, ls="--", marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.07")]
-    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=9, labelcolor=TEXT2,
+    h_k = [Line2D([], [], color=TEXT2, lw=1.4, ls="--", marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.07"),
+           Line2D([], [], color=TEXT2, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.04 (training temp)")]
+    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=10, labelcolor=TEXT2,
                bbox_to_anchor=(0.5, 0.0), handletextpad=0.5, columnspacing=1.2)
     fig.suptitle(f"Held-out pretext loss decomposition vs images seen, loss = H(q) + KL  (val, 5000 events; {date})",
                  x=0.01, ha="left", fontsize=11.5, color=TEXT)

@@ -823,3 +823,7 @@ checkpoints with its own re-measured ceiling -- see
   SCHEDULER_BLOCK / WD_HOOK_EXTRA (all existing configs regenerate byte-identically). Probes come from the pacer (prefix P5E.S).
   Entropy/KL figure (partial, 87/124 tasks) sent to the PI: H(q) is ~a function of images seen alone (widths = vertical offset,
   tiers overlap); the flattening is visible on S at C; KL rises then falls in the anneal.
+- 2026-11-10 22:30: H(q)/KL figure now also has the 0.04/0.057 cells read at their training temperature 0.04 (PI request;
+  cmds_hq_kl_tt04_native.txt, array 7110282 DONE, default-named JSONs). Native H(q) ~1.15 nats below the uniform cells at
+  matched images (C/4 end 2.72 vs 3.87; C run 2.58 @4.6M), per-doubling drop larger in absolute terms; the C cell decides
+  whether it flattens at the same image count. Figure + CSV sent to the PI and committed. WSD cell 7095586 still PD (Priority).

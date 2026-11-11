@@ -1582,6 +1582,13 @@ read at teacher temperature 0.07): H(q) of the teacher's prototype assignments a
   at 768k / 1.5M / 2.3M / 3.07M): the sharper teacher trains features whose prototype margins are SMALLER at a common read
   temperature, yet probe better -- the entropy level is a property of the objective's temperature, not of feature quality.
   Their KL at 0.07 is higher (1.09 vs 0.80 at C/4).
+- NATIVE read at 0.04 (PI 2026-11-10, array 7110282, 25 snapshots): the 0.04/0.057 cells' own H(q) is far BELOW the uniform
+  cells at matched images -- C/12 end 3.35 vs 4.32; C/4: 3.60 / 3.05 / 2.82 / 2.72 at 768k / 1.5M / 2.3M / 3.07M vs
+  4.37 / 4.06 / 3.94 / 3.87; C run 2.78 @3.07M, 2.58 @4.6M vs 3.85 / 3.76. Per-doubling drop at C/4: -0.55, -0.34 (native)
+  vs -0.30, -0.20 (uniform) -> the sharper objective sits ~1.15 nats lower and is still falling at the same relative pace;
+  whether it flattens at the same image count is the C cell's job (snapshots to 15M by ~2026-11-14). KL at 0.04 is higher
+  (1.22 at the C/4 end, 1.36 at 4.6M in the C run vs 0.80 / 0.93 uniform). The entropy LEVEL is set by the temperature;
+  across training temperatures only the shape vs images is comparable.
 
 PI question 2026-11-10: data, objective, or training config (run-proportional schedules: LR cosine, EMA momentum
 0.994 -> 1, WD 0.04 -> 0.2, 6% warm-ups = 900k images at C)? Launched on the PI's call: **P5E.Sc2.lr8wsd**, S at C/2
