@@ -1575,6 +1575,13 @@ read at teacher temperature 0.07): H(q) of the teacher's prototype assignments a
   4.6->9.2M -0.11 (35%), 9.2->15M +0.02 (0). The flattening starts while the rate is still high; the last 40% of the
   run gives nothing on H(q), -0.09 on KL, -0.057 on loss; the probe plateaued at the same 9.2M.
 - KL rises through every run (width-insensitive after ~100k images), peaks ~0.98 at 10M in the C run and falls in the anneal.
+- COMPLETE figure (array 7085709, 124/124, 19:28): L at C flattens the same way (3.578 @3.07M, 3.481 @4.6M, 3.420 @6.1M,
+  3.383 @7.7M, 3.353 @9.2M, 3.330 end; per-doubling -0.23, -0.16, -0.13, -0.02), 0.34 below S at every image count -> width
+  sets the level, images seen the shape. The 0.04/0.057 cells READ AT 0.07 sit ~1 nat ABOVE the uniform cells at matched
+  images (C/12 end 5.03 vs 4.32; C/4 end 4.83 vs 3.87; C @3.07M 4.85 vs 3.85) and flatten too (C/4: 5.14 / 4.94 / 4.87 / 4.83
+  at 768k / 1.5M / 2.3M / 3.07M): the sharper teacher trains features whose prototype margins are SMALLER at a common read
+  temperature, yet probe better -- the entropy level is a property of the objective's temperature, not of feature quality.
+  Their KL at 0.07 is higher (1.09 vs 0.80 at C/4).
 
 PI question 2026-11-10: data, objective, or training config (run-proportional schedules: LR cosine, EMA momentum
 0.994 -> 1, WD 0.04 -> 0.2, 6% warm-ups = 900k images at C)? Launched on the PI's call: **P5E.Sc2.lr8wsd**, S at C/2
