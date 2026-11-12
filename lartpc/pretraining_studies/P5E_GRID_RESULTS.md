@@ -1559,6 +1559,33 @@ Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image k
 roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
 ~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
 
+### Blackwell cross-arch verdict: B200 = H200 within noise (P5E.Sc1.lr8BW1 COMPLETED 2026-11-12 14:06)
+
+The 1-GPU B200 repeat of S at C (cu128 container, batch 48 on one GPU, chain 6978897-99, 3 links with two mid-epoch
+resumes) against the 4x H200 fit cell P5E.Sc1.lr8 (same seed, same config, cu124 container, 12 per GPU):
+
+| axis | B200 (BW1) | H200 (Sc1.lr8) | diff | scale of a real effect |
+|---|---|---|---|---|
+| held-out pretext loss, 5000 events, eval (`pretext_val_loss.py`) | 4.5118 | 4.5232 | -0.011 | LR x2 = 0.026; C/4->C tier step 0.118 |
+| train-log, last-4-epoch iteration mean | 4.1053 | 4.1057 | -0.0004 | single epochs differ by <= 0.018 either way |
+| H(q) / KL / loss at the end (0.07, n-weighted) | 3.656 / 0.911 / 4.567 | 3.674 / 0.896 / 4.570 | -0.018 / +0.015 / -0.003 | H200 snapshot wiggle 10.75M->13.8M: 3.643 / 3.674 / 3.675 |
+| H(q) / KL / loss at 9.2M images | 3.679 / 0.979 / 4.658 | 3.657 / 0.969 / 4.626 | +0.022 / +0.010 / +0.032 | same |
+| probe final_mIoU, 15 snapshots 24k..13.8M | mean diff +0.0008, range -0.0029..+0.0043 | | | paired-bootstrap SE 0.0013 |
+| probe at 13.8M | 0.6074 | 0.6062 | +0.0012 | final 14.96M: H200 0.6061, B200 probe 7150794 PD |
+
+Per-snapshot probe differences B200 - H200 (24k, 48k, 96k, 192k, 384k, 768k, 1.5M, 3.1M, 4.6M, 6.1M, 7.7M, 9.2M, 10.75M,
+12.3M, 13.8M): +0.0009 +0.0006 +0.0003 +0.0032 +0.0011 +0.0026 +0.0043 +0.0026 -0.0029 -0.0025 -0.0025 +0.0010 +0.0003
++0.0013 +0.0012 -- no sign drift, nothing beyond 3.3 SE at any single point and the mean is 0.6 SE from zero.
+
+Verdict: no architecture (or container, or 1-GPU-vs-4-GPU gradient accumulation / BN-free batch split) effect is resolvable
+above the noise of a single run. Rule update: 1-GPU B200 cells trained with `submit_pretrain_1gpu.sbatch` are
+fit-comparable with the H200 grid (the pacer already places 1-GPU S cells on whichever of gpu/blackwell frees first). What
+this pair cannot separate: the -0.011 held-out / +-0.02 H(q) residuals from seed-level noise (same seed, nondeterministic
+kernels). The C/36 and C/12 seed repeats (7150257-62) give the measured SD to put next to these numbers; if the held-out SD
+comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is the working assumption now. Loss
+numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
+the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
+
 ### Error bars + constant-rate slope: seed repeats and a WSD cooldown branch LAUNCHED (PI 2026-11-12)
 
 PI reading of the Chinchilla-vs-saturating comparison below: the alternative to a saturation is a lack of points and

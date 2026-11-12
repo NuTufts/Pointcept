@@ -853,3 +853,18 @@ checkpoints with its own re-measured ceiling -- see
   power law (Chinchilla beta 0.4-0.6) predicts -0.07..-0.10 per doubling, the saturating form < 0.02. ~14 h once it
   starts. Also queued: analysis array 7150166 (12 tasks: tt04s057 C-cell 7.68M/9.2M at both reads + all 8 WSD snapshots at
   0.07) -> then regenerate plot_hq_kl_vs_images.py (WSD cell added as kind "wsd", dotted pentagons).
+- 2026-11-12 16:00 BW1 CROSS-ARCH VERDICT (P5E.Sc1.lr8BW1, S at C on ONE B200 in the cu128 container, 36 epochs, job chain
+  6978897-99, COMPLETED 2026-11-12 14:06) vs the 4x H200 cell P5E.Sc1.lr8 (same seed 0, same config): B200 = H200 WITHIN
+  NOISE on every axis. Held-out pretext_val_loss.py (5000 events, eval mode): 4.5118 vs 4.5232 (-0.011; an LR factor of 2
+  moves this axis by 0.026). Train-log last-4-epoch mean 4.1053 vs 4.1057 (-0.0004; single epochs differ by up to 0.018 in
+  either sign, epochs 28-36). End-snapshot decomposition (pretext_loss_by_class.py, 0.07, n_points-weighted over the three
+  terms): H(q) 3.656 / KL 0.911 / loss 4.567 vs 3.674 / 0.896 / 4.570; at 9.2M images 3.679 / 0.979 / 4.658 vs 3.657 /
+  0.969 / 4.626 -> |dH| <= 0.02, the same size as the H200 trajectory's own snapshot-to-snapshot wiggle (3.643 -> 3.674 ->
+  3.675 across 10.75M-13.8M). Probe ladder (15 snapshots 24k..13.8M, final_mIoU, head_last): B200 - H200 = +0.0009 +0.0006
+  +0.0003 +0.0032 +0.0011 +0.0026 +0.0043 +0.0026 -0.0029 -0.0025 -0.0025 +0.0010 +0.0003 +0.0013 +0.0012 (mean +0.0008,
+  paired-bootstrap SE 0.0013; 13.8M: 0.6074 vs 0.6062); the final 14.96M probe (7150794) is still PD, H200 final 0.6061.
+  Analysis array 7150864 (3 tasks, no tracebacks). CONSEQUENCE: 1-GPU B200 cells ARE fit-comparable with the H200 grid at
+  S/batch 48 (the PI's cross-arch study is done for this config; the 1-GPU vs 4-GPU difference is covered by the same
+  pair). Caveat: one pair, same seed -> the residual differences (nondeterministic kernels + arch) are at or below the
+  assumed seed noise; the seed repeats (7150257-62) will put a measured SD next to them. Blocks: memory
+  pretraining-stays-on-h200.md updated; P5E_GRID_RESULTS.md block "Blackwell cross-arch verdict".
