@@ -1606,6 +1606,8 @@ error bars. Launched on the PI's call (1-GPU H200 each):
 
 ### Chinchilla form with a loss floor vs the saturating D_eff(R*) form (PI question 2026-11-11)
 
+Figures: `exp/probes/analysis/chinchilla_vs_saturation_2026-11-11.png` (linear loss axis) and `..._2026-11-12_loglog.png` (log-log, PI 2026-11-12; the script now writes the log-log version).
+
 Question: instead of the saturating D_eff(R*) term, fit L = E + A/N^alpha + B/D^beta with the floor E carrying the
 bend. Script `chinchilla_vs_saturation.py` (12 loss cells, both axes). Result: compatible only loosely, and the floor is
 not what makes it work.
