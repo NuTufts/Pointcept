@@ -37,7 +37,8 @@ def sat_fit(n,d,y):
         if best is None or r.cost<best.cost: best=r
     return best.x,best.fun,f
 
-for axis in ("heldout","trainlog"):
+def main():
+  for axis in ("heldout","trainlog"):
     keys,n,d,y=F.arrays(axis,list(F.AXES[axis]))
     names=[F.cell(axis,k) for k in keys]
     print(f"\n===== {axis}: {len(keys)} cells =====")
@@ -74,3 +75,6 @@ for axis in ("heldout","trainlog"):
             bs=np.linspace(0.005,3,6000); v=np.array([g(b) for b in bs]); j=np.argmin(np.abs(v))
             s+=f" | ratio {dr[i+1]/dr[i]:.2f} -> beta {bs[j]:.2f}"
         print(s)
+
+if __name__ == "__main__":
+    main()
