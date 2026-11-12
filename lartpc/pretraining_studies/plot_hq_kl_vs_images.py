@@ -101,7 +101,7 @@ def main():
         for s in ("top", "right"): ax.spines[s].set_visible(False)
         # direct labels at the end of the full-C cells (relief for the contrast warning on aqua / yellow)
         for label, w, tier, kind, rows in data:
-            if (tier == "C" and kind in ("std", "tt04") or kind == "wsd") and rows:
+            if (tier == "C" and kind in ("std", "tt04") or (kind == "wsd" and idx == 1)) and rows:
                 short = label if kind in ("std", "wsd") else "S at C, 0.04/0.057 @0.04"
                 ax.annotate(short, (rows[-1][0], rows[-1][idx]), xytext=(6, 0), textcoords="offset points",
                             va="center", fontsize=8.5, color=TEXT2)
@@ -112,11 +112,11 @@ def main():
     h_k = [Line2D([], [], color=TEXT2, lw=1.4, ls="--", marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.07"),
            Line2D([], [], color=TEXT2, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.04 (training temp)"),
            Line2D([], [], color=TEXT2, lw=1.6, ls=(0, (1.5, 1.5)), marker="p", mfc=TEXT2, mec=SURFACE, ms=7, label="S at C/2, WSD schedule (constant LR to 5.95M)")]
-    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=12, labelcolor=TEXT2,
+    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=7, labelcolor=TEXT2,
                bbox_to_anchor=(0.5, 0.0), handletextpad=0.5, columnspacing=1.2)
     fig.suptitle(f"Held-out pretext loss decomposition vs images seen, loss = H(q) + KL  (val, 5000 events; {date})",
                  x=0.01, ha="left", fontsize=11.5, color=TEXT)
-    fig.tight_layout(rect=(0, 0.06, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.09, 1, 0.95))
     fig.savefig(out + ".png", dpi=160, facecolor=SURFACE)
     print("wrote", out + ".png", out + ".csv")
 
