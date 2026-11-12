@@ -1559,6 +1559,35 @@ Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image k
 roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
 ~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
 
+### Chinchilla form with a loss floor vs the saturating D_eff(R*) form (PI question 2026-11-11)
+
+Question: instead of the saturating D_eff(R*) term, fit L = E + A/N^alpha + B/D^beta with the floor E carrying the
+bend. Script `chinchilla_vs_saturation.py` (12 loss cells, both axes). Result: compatible only loosely, and the floor is
+not what makes it work.
+
+| axis | form | E | alpha | beta | R* (ep) | rms | max resid |
+|---|---|---|---|---|---|---|---|
+| held-out | Chinchilla + E | 3.62 | 0.15 | 0.43 | - | 0.035 | 0.058 |
+| held-out | saturating | 0 (bound) | 0.22 | 0.09 | 9.0 | 0.023 | 0.034 |
+| train-log | Chinchilla + E | 3.55 | 0.20 | 0.60 | - | 0.027 | 0.047 |
+| train-log | saturating | 0 (bound) | 0.29 | 0.11 | 6.1 | 0.013 | 0.026 |
+
+- The floor E is unidentified: fixing E anywhere in 0..3.5 changes the Chinchilla rms by < 0.001 (held-out 0.0361 ->
+  0.0354; train-log 0.0287 -> 0.0273); the data pin only beta. E is degenerate with A/N^alpha at these widths.
+- Floor-independent test: for a power law in D the ratio of successive tier drops fixes beta by itself. S held-out drops
+  0.357 / 0.340 / 0.118 (C/36->C/12->C/4->C): ratio 0.95 -> beta 0.04, ratio 0.35 -> beta 1.07. L: beta 0.10 then 1.03.
+  Train-log S: 0.45 then 1.33; L: 0.30 then 0.99. One power law cannot do a knee this sharp, and a floor cancels in the
+  differences. Residual wave for Chinchilla: +0.03 (C/36), -0.04 (C/12), +0.03..+0.06 (C/4), -0.05 (S@C) = too curved
+  early, too straight late. The saturating form shows the same wave at half the amplitude (the knee is sharper than both).
+- Out-of-sample: L@C predicted from the other 11 cells: Chinchilla -0.016 (held-out) / -0.003 (train-log) vs saturating
+  +0.021 / +0.039 -- Chinchilla as good or better here (it only needs the S@C bend plus the width gap). From the 10 lower
+  cells both miss S@C and L@C by 0.25-0.30 identically (no bend is visible below C/4). Dropping S@C only: -0.10 vs -0.07.
+- Where they disagree is beyond C: Chinchilla (beta 0.43) predicts S@4C held-out 4.34 (-0.16 from C), L@4C 4.17, asymptote
+  S 4.21 / L 4.04 / XL 3.96 (train-log S@4C 3.99, -0.07 per doubling at 6-12M images); the saturating form predicts
+  S@4C 4.461 (-0.006), floor reached at ~C. Discriminator: loss vs images at constant LR, i.e. two WSD cooldown branches
+  (e.g. from the 64,000-step = 3.07M snapshot and the built-in 123,880 = 5.95M one): power law -> -0.07..-0.10 per
+  doubling, saturation -> < 0.02. A 4C S cell would settle it directly (PI call).
+
 ### Target entropy and KL vs images seen (2026-11-10, partial figure) + WSD schedule test LAUNCHED
 
 Figure `exp/probes/analysis/hq_kl_vs_images_2026-11-10.png` (+ .csv; held-out val, 5000 events, all terms n_points-weighted,
