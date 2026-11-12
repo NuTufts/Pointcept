@@ -19,7 +19,7 @@ for ax,axis,title in zip(axes,("heldout","trainlog"),("held-out eval-mode loss (
     for t,lab in (("c36","C/36"),("c12","C/12"),("c4","C/4"),("c1","C")):
         ax.axvline(F.D[t],color="0.85",lw=0.8,zorder=0); ax.text(F.D[t],ax.get_ylim()[1] if False else 0.99,lab,transform=ax.get_xaxis_transform(),ha="center",va="top",fontsize=8.5,color="0.45")
     ax.axvline(4*F.D["c1"],color="0.85",lw=0.8,ls=":",zorder=0); ax.text(4*F.D["c1"],0.99,"4C",transform=ax.get_xaxis_transform(),ha="center",va="top",fontsize=8.5,color="0.45")
-    lo,hi=ax.get_ylim(); ax.set_ylim(lo-0.28,hi)
+    lo,hi=ax.get_ylim(); ax.set_ylim(lo-0.55,hi)
     ax.set_xscale("log"); ax.set_xlabel("images seen (end of each cell's annealed run, tier-tuned LR)"); ax.set_ylabel("loss (nats)")
     ax.set_title(title,fontsize=11)
     ax.grid(axis="y",color="0.92",lw=0.8); ax.set_axisbelow(True)
