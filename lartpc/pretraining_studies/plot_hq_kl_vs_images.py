@@ -39,9 +39,12 @@ CELLS = [
     ("S at C/12, 0.04/0.057 @0.04", "P5E.Sc12.lr32tt04s057-mc_lm_416k_c12_lr32_tt04s057-s0", "S", "C/12", "tt04"),
     ("S at C/4, 0.04/0.057 @0.04", "P5E.Sc4.lr16tt04s057-mc_lm_416k_c4_lr16_tt04s057-s0", "S", "C/4", "tt04"),
     ("S at C, 0.04/0.057 @0.04 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt04"),
+    # WSD schedule test (PI 2026-11-10): S at C/2, constant LR 0.8e-3 / momentum 0.994 until 5.95M images, then a
+    # 32k-step cooldown; read at its own temperature 0.07 (default output name)
+    ("S at C/2, WSD (running)", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0", "S", "C/2", "wsd"),
 ]
 WIDTH_COLOR = {"XS": "#2a78d6", "S": "#eb6834", "M": "#1baf7a", "L": "#eda100"}   # validated categorical slots 1-4
-TIER_MARKER = {"C/36": "o", "C/12": "s", "C/4": "^", "C": "D"}
+TIER_MARKER = {"C/36": "o", "C/12": "s", "C/4": "^", "C/2": "p", "C": "D"}
 SURFACE, TEXT, TEXT2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e1"
 TERMS = ("mask_loss", "roll_mask_loss", "unmask_loss")
 
@@ -88,6 +91,8 @@ def main():
                 ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.8, ls="-", mfc=c, mec=SURFACE, mew=0.8, zorder=3)
             elif kind == "tt07":
                 ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.4, ls="--", mfc=SURFACE, mec=c, mew=1.2, zorder=2)
+            elif kind == "wsd":  # constant-LR schedule, dotted, filled pentagons
+                ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=6.5, lw=1.6, ls=(0, (1.5, 1.5)), mfc=c, mec=SURFACE, mew=0.8, zorder=4)
             else:  # tt04: native training temperature, dash-dot, hollow markers
                 ax.plot(x, y, color=c, marker=TIER_MARKER[tier], ms=5.5, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), mfc=SURFACE, mec=c, mew=1.2, zorder=2)
         ax.set_xscale("log"); ax.set_xlabel("images seen (crops)"); ax.set_ylabel(ylabel)
@@ -96,17 +101,18 @@ def main():
         for s in ("top", "right"): ax.spines[s].set_visible(False)
         # direct labels at the end of the full-C cells (relief for the contrast warning on aqua / yellow)
         for label, w, tier, kind, rows in data:
-            if tier == "C" and kind in ("std", "tt04") and rows:
-                short = label if kind == "std" else "S at C, 0.04/0.057 @0.04"
+            if (tier == "C" and kind in ("std", "tt04") or kind == "wsd") and rows:
+                short = label if kind in ("std", "wsd") else "S at C, 0.04/0.057 @0.04"
                 ax.annotate(short, (rows[-1][0], rows[-1][idx]), xytext=(6, 0), textcoords="offset points",
                             va="center", fontsize=8.5, color=TEXT2)
     axH.axhline(8.318, color=GRID, lw=1, ls=":"); axH.annotate("ln 4096 (uniform)", (3e4, 8.318), xytext=(0, 3),
                                                                 textcoords="offset points", fontsize=8, color=TEXT2)
     h_w = [Line2D([], [], color=WIDTH_COLOR[w], lw=2.5, label=f"width {w}") for w in ("XS", "S", "M", "L")]
-    h_t = [Line2D([], [], color=TEXT2, marker=TIER_MARKER[t], ls="", ms=6, label=f"tier {t}") for t in ("C/36", "C/12", "C/4", "C")]
+    h_t = [Line2D([], [], color=TEXT2, marker=TIER_MARKER[t], ls="", ms=6, label=f"tier {t}") for t in ("C/36", "C/12", "C/4", "C/2", "C")]
     h_k = [Line2D([], [], color=TEXT2, lw=1.4, ls="--", marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.07"),
-           Line2D([], [], color=TEXT2, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.04 (training temp)")]
-    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=10, labelcolor=TEXT2,
+           Line2D([], [], color=TEXT2, lw=1.4, ls=(0, (4, 1.5, 1, 1.5)), marker="s", mfc=SURFACE, mec=TEXT2, ms=6, label="0.04/0.057 cells, read at 0.04 (training temp)"),
+           Line2D([], [], color=TEXT2, lw=1.6, ls=(0, (1.5, 1.5)), marker="p", mfc=TEXT2, mec=SURFACE, ms=7, label="S at C/2, WSD schedule (constant LR to 5.95M)")]
+    fig.legend(handles=h_w + h_t + h_k, loc="lower center", frameon=False, fontsize=8.5, ncol=12, labelcolor=TEXT2,
                bbox_to_anchor=(0.5, 0.0), handletextpad=0.5, columnspacing=1.2)
     fig.suptitle(f"Held-out pretext loss decomposition vs images seen, loss = H(q) + KL  (val, 5000 events; {date})",
                  x=0.01, ha="left", fontsize=11.5, color=TEXT)

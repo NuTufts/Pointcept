@@ -154,7 +154,7 @@ SSL_TEMPLATE = BANNER + '''
 _base_ = ["../../_base_/default_runtime.py"]
 
 # ---- Phase 0.5 locked budget (do not vary within P05 comparisons) ----
-seed = 0
+seed = @SEED@
 batch_size = @BATCH_SIZE@
 batch_size_val = 8
 num_worker = 24
@@ -1257,6 +1257,9 @@ def build_ssl(run_id, filename, header, overrides):
         # cell (P5E.Sc2.lr8wsd) overrides it with WSDLR and adds a WD cooldown.
         SCHEDULER_BLOCK=overrides.get("SCHEDULER_BLOCK", SCHEDULER_ONECYCLE),
         WD_HOOK_EXTRA=overrides.get("WD_HOOK_EXTRA", ""),
+        # Seed (2026-11-12, PI: error bars on the fit points): default 0 renders every existing config
+        # byte-identically; the seed-repeat cells (P5E.Sc36.lr32 / Sc12.lr32 -s1..s3) override it.
+        SEED=overrides.get("SEED", 0),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1949,6 +1952,53 @@ _p5e("P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0",
      **WIDTH_S)
 P5E_TIER_CELLS.append(("P5E.Sc2.lr8wsd", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0",
                        "pretrain-sonata-p5e-sc2-lr8-wsd-mc-lm-416k.py"))
+
+# Seed repeats of the S fit points at C/36 and C/12 (PI 2026-11-12): three extra seeds per tier at
+# the tier-tuned rate lr32, one H200 each (C/36 = 8,660 steps ~3.5 h, C/12 = 25,980 steps ~10.5 h).
+# Same config as P5E.S{tier}.lr32 except `seed`; give per-tier error bars on both loss axes and the
+# probe so the compute-surface fits (fit_compute_surface.py, chinchilla_vs_saturation.py) can be
+# weighted honestly. Run ids end -s1..-s3 (the existing cells are -s0).
+for _tier, _ep in (("c36", 1), ("c12", 3)):
+    for _seed in (1, 2, 3):
+        _run_id = f"P5E.S{_tier}.lr32-mc_lm_416k_{_tier}_lr32-s{_seed}"
+        _fname = f"pretrain-sonata-p5e-s{_tier}-lr32-s{_seed}-mc-lm-416k.py"
+        _p5e(_run_id, _fname,
+             f"P5E S-width seed repeat (seed={_seed}) of P5E.S{_tier}.lr32 (lr=0.0032) at compute tier\n"
+             f"C/{36 // _ep} ({_ep} epoch{'s' if _ep > 1 else ''} of the 416k list). Error bars for the fit points\n"
+             f"(PI 2026-11-12). Everything else = P5E.S{_tier}.lr32.",
+             EPOCH=_ep, SNAPSHOT_ITERS=TIER_SNAPSHOT_ITERS[_tier], BASE_LR=3.2e-3, SEED=_seed, **WIDTH_S)
+        P5E_TIER_CELLS.append((f"P5E.S{_tier}.lr32s{_seed}", _run_id, _fname))
+
+# WSD cooldown BRANCH from the C/2 WSD cell (PI 2026-11-12): resume from the main run's
+# model/epoch_7.pth (step 60,620 = 2.91M images, full optimizer state, still in the constant-LR
+# phase) and cool down immediately. Branch length: epoch 11 -> total 95,260 steps, cooldown
+# 34,640 steps (the main run's cooldown is 32,000 at 123,880 = 5.95M images; a 2.04x doubling in
+# images at the cooldown start). Together the two cooled-down end points give the slope of the
+# loss vs images at CONSTANT rate with the schedule shape held fixed: a power law (Chinchilla
+# beta 0.4-0.6) predicts -0.07..-0.10 per doubling, the saturating form < 0.02. Launch:
+#   sbatch --export=ALL,RESUME=0 submit_pretrain_1gpu.sbatch <cfg> <branch run dir> \
+#       resume=True weight=sonata/p5e/P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0/model/epoch_7.pth
+WSD_CD7_EPOCH = 11
+WSD_CD7_TOTAL_STEPS = WSD_CD7_EPOCH * ITERS_PER_EPOCH_416K      # 95,260
+WSD_CD7_BRANCH_STEP = 7 * ITERS_PER_EPOCH_416K                  # 60,620 (end of epoch 7)
+WSD_CD7_COOLDOWN_ITERS = WSD_CD7_TOTAL_STEPS - WSD_CD7_BRANCH_STEP   # 34,640
+SCHEDULER_WSD_CD7 = SCHEDULER_WSD_C2.replace(f"cooldown_iters={WSD_COOLDOWN_ITERS},",
+                                             f"cooldown_iters={WSD_CD7_COOLDOWN_ITERS},")
+assert SCHEDULER_WSD_CD7 != SCHEDULER_WSD_C2
+_p5e("P5E.Sc2.lr8wsd.cd7-mc_lm_416k_c2_lr8_wsd_cd7-s0",
+     "pretrain-sonata-p5e-sc2-lr8-wsd-cd7-mc-lm-416k.py",
+     "P5E S-width WSD cooldown BRANCH: resume P5E.Sc2.lr8wsd from model/epoch_7.pth (step 60,620 =\n"
+     "2.91M images, constant-LR phase) and cool down over 34,640 steps to epoch 11 (95,260 steps,\n"
+     "4.57M images): LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2. With the main run's cooldown at\n"
+     "5.95M images this gives the constant-rate slope per doubling. Everything else = P5E.Sc2.lr8wsd.",
+     EPOCH=WSD_CD7_EPOCH, SNAPSHOT_ITERS=[64000, 80000, WSD_CD7_TOTAL_STEPS], BASE_LR=0.8e-3,
+     SCHEDULER_BLOCK=SCHEDULER_WSD_CD7,
+     WD_HOOK_EXTRA=f", cooldown_iters={WSD_CD7_COOLDOWN_ITERS}",
+     EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={WSD_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                         f"\n    momentum_cooldown_iters={WSD_CD7_COOLDOWN_ITERS},  # momentum 0.994 until the cooldown, then cosine -> 1"),
+     **WIDTH_S)
+P5E_TIER_CELLS.append(("P5E.Sc2.lr8wsd.cd7", "P5E.Sc2.lr8wsd.cd7-mc_lm_416k_c2_lr8_wsd_cd7-s0",
+                       "pretrain-sonata-p5e-sc2-lr8-wsd-cd7-mc-lm-416k.py"))
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,

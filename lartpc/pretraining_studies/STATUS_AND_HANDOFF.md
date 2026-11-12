@@ -835,3 +835,21 @@ checkpoints with its own re-measured ceiling -- see
   needed, link 4 spare); snapshots 4.6M and 6.1M present (decompositions at 0.07 and 0.04 for 6.1M onward still to run;
   batch them when the cell ends). WSD cell (7095586) epoch 2/18 on pax011, 1.44 s/iter, stable-phase rate 0.0008 confirmed,
   no errors; link 2 (7095587) PD on it.
+- 2026-11-12 13:30 PI: CHINCHILLA-WITH-FLOOR vs SATURATING FORM compared on the 12 loss cells (chinchilla_vs_saturation.py,
+  figure exp/probes/analysis/chinchilla_vs_saturation_2026-11-11.png, P5E_GRID_RESULTS.md block): the floor E is unidentified
+  (rms flat for E in 0..3.5), one power law in D cannot make the C/4->C knee (successive-drop test: beta 0.04 then 1.07 on S
+  held-out), the two forms differ only beyond C (S@4C held-out 4.34 vs 4.46). PI 2026-11-12: "lack of points and error bars"
+  is the alternative reading -> LAUNCHED on the PI's call (all 1-GPU H200, submit_pretrain_1gpu.sbatch, RESUME=0):
+  (a) seed repeats of the S fit points: P5E.Sc36.lr32-...-s1/s2/s3 = 7150260/7150261/7150262 (3.5 h each) and
+  P5E.Sc12.lr32-...-s1/s2/s3 = 7150257/7150258/7150259 (10.5 h each); configs via the new SEED template token
+  (gen_p05_configs.py, default 0 = every existing config byte-identical); the pacer probes their snapshots automatically
+  (P5E.S prefix) -> per-tier error bars on train-log / held-out / probe. Combine with fit_compute_surface.py NOISE.
+  (b) WSD cooldown BRANCH P5E.Sc2.lr8wsd.cd7 (7150255, spare link 7150256): resume=True weight=<WSD run>/model/epoch_7.pth
+  (step 60,620 = 2.91M images, full optimizer + scheduler state; the WSDLR lambda takes its phases from the NEW config, so
+  last_epoch 60,620 = the new stable_end -> cooldown starts on the first step; CPU check: lr 7.96e-4 at 60,621, 8e-9 at
+  95,260), 34,640-step cooldown to epoch 11 (95,260 steps = 4.57M images; the main run's cooldown is 32,000 steps from
+  123,880 = 5.95M, a 2.04x doubling at the cooldown start). Snapshots 64,000 / 80,000 / 95,260. VERDICT: cooled-down
+  loss (train-log tail + pretext_val_loss.py held-out) and H(q) of the branch end vs the main run's end (155,880):
+  power law (Chinchilla beta 0.4-0.6) predicts -0.07..-0.10 per doubling, the saturating form < 0.02. ~14 h once it
+  starts. Also queued: analysis array 7150166 (12 tasks: tt04s057 C-cell 7.68M/9.2M at both reads + all 8 WSD snapshots at
+  0.07) -> then regenerate plot_hq_kl_vs_images.py (WSD cell added as kind "wsd", dotted pentagons).

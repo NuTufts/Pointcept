@@ -1559,6 +1559,24 @@ Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image k
 roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
 ~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
 
+### Error bars + constant-rate slope: seed repeats and a WSD cooldown branch LAUNCHED (PI 2026-11-12)
+
+PI reading of the Chinchilla-vs-saturating comparison below: the alternative to a saturation is a lack of points and
+error bars. Launched on the PI's call (1-GPU H200 each):
+
+- Seed repeats of the S fit points at the tier-tuned rate lr32: C/36 x3 (`P5E.Sc36.lr32-...-s1/s2/s3`, 7150260-62) and
+  C/12 x3 (`P5E.Sc12.lr32-...-s1/s2/s3`, 7150257-59). New `SEED` template token in `gen_p05_configs.py` (default 0 renders
+  every existing config byte-identically). Read-out: per-tier SD of train-log tail / held-out loss / probe -> replaces the
+  assumed NOISE 0.01 / 0.004 in `fit_compute_surface.py`; the knee is 0.18 nats, so the question is whether seed noise is
+  0.01 or 0.1.
+- WSD cooldown branch `P5E.Sc2.lr8wsd.cd7` (7150255, spare 7150256): resumed from the C/2 WSD run's `model/epoch_7.pth`
+  (step 60,620 = 2.91M images, full optimizer state, constant-LR phase) with a 34,640-step cooldown to 95,260 steps (4.57M
+  images). The main run cools down from 123,880 (5.95M, 2.04x the branch point) over 32,000 steps. Read-out: the two
+  cooled-down end points give the slope of loss vs images at constant rate with the schedule shape held fixed: a power law
+  with beta 0.4-0.6 predicts -0.07..-0.10 per doubling, the saturating form < 0.02. The scheduler lambda reads its phases
+  from the new config (CPU check: lr 7.96e-4 at step 60,621, 8e-9 at 95,260); momentum and WD cooldowns use the same
+  34,640 steps.
+
 ### Chinchilla form with a loss floor vs the saturating D_eff(R*) form (PI question 2026-11-11)
 
 Question: instead of the saturating D_eff(R*) term, fit L = E + A/N^alpha + B/D^beta with the floor E carrying the
