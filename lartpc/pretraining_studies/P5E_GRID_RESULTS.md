@@ -1587,6 +1587,45 @@ comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is
 numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
 the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
 
+### WSD cooldown branch RESULT (2026-11-13 03:55): cooled-down S at 4.57M sits 0.04-0.07 BELOW the cosine-tier law on held-out, ON it on train-log; H(q) at matched images is schedule-independent again
+
+Branch `P5E.Sc2.lr8wsd.cd7` (7150255, 14.1 h, 1 H200): resumed the C/2 WSD run at step 60,620 (2.91M images, constant LR
+0.8e-3) and cooled LR / momentum / WD over 34,640 steps to 95,260 (4.57M). Analyses: array 7162646 (held-out
+`pretext_val_loss.py`, decompositions at 3.07M / 3.84M / 4.57M). Gotcha: a run launched with resume=True does not dump
+config.py (defaults.py skips it), so the analysis scripts fail until one is written (Config.fromfile(generated config).dump).
+
+| point | images | held-out | train-log tail | H(q) / KL (0.07) |
+|---|---|---|---|---|
+| main WSD run, constant LR, at the branch point | 2.91M | - | 4.347 | 3.889 / 0.883 (3.07M) |
+| main WSD run, constant LR, at 95,260 steps | 4.57M | - | 4.294 | - |
+| main WSD run, constant LR, at the cooldown start (123,880) | 5.95M | - | 4.280 | - |
+| **branch, cooled to 95,260** | **4.57M** | **4.5455** | **4.187** (last 962 iters) | **3.767 / 0.857** |
+| branch snapshots | 3.07M / 3.84M | - | - | 3.880 / 0.866, 3.791 / 0.870 |
+| cosine S at C/4 (S9, annealed) | 3.74M | 4.615 | 4.183 | 3.866 / - (end) |
+| cosine S at C (Sc1.lr8) at matched images, unannealed | 4.61M | - | - | 3.764 / 0.929 |
+| cosine S at C (Sc1.lr8), annealed end | 14.96M | 4.523 (lr4 4.497) | 4.106 | 3.674 / 0.896 |
+| law at 4.57M (S): Chinchilla / saturating | 4.57M | 4.610 / 4.585 | 4.185 / 4.156 | - |
+| law at 7.48M (S): Chinchilla / saturating (= the main run's cooled end) | 7.48M | 4.533 / 4.512 | 4.121 / 4.102 | - |
+
+Reading:
+- Constant-rate slope inside the stable phase (train-log, no anneal involved): -0.083 per doubling from 2.91M to 4.57M,
+  then -0.036 per doubling from 4.57M to 5.95M. The deceleration is there at constant LR / constant momentum / constant WD,
+  i.e. it is not made by the run-proportional cosine schedules.
+- The cooldown is worth -0.107 on train-log at 4.57M (4.294 -> 4.187).
+- Held-out: the cooled branch (4.5455) is 0.04 (saturating) to 0.065 (Chinchilla) BELOW the cosine-tier law at 4.57M, and
+  0.07 below the annealed C/4 cell with 1.22x its images; the law puts S at 4.5455 only at ~5.9M (saturating) / ~7M
+  (Chinchilla). Train-log: the branch (4.187) is ON the law (4.185 / 4.156) and +0.004 vs S9 at 3.74M. So the WSD recipe
+  buys ~1.3-1.5x effective images on held-out and nothing on train-log; its train -> held-out gap is 0.36 vs 0.42 for the
+  cosine S at C cell and 0.43 for S9. (Seed SD held-out 0.016-0.027: the held-out gain is 2-3 SD, one run.)
+- H(q) at matched images is schedule-independent: cooled branch 3.767 at 4.57M = the cosine S-at-C run's 3.764 at 4.61M
+  (at ~45% LR, no anneal); the whole cooldown gain is in the student KL (0.857 vs 0.929), not in target sharpening. Same
+  conclusion as the C/4-vs-C comparison of 2026-11-10: the H(q) trajectory is a function of images seen only.
+- The decisive number is the main run's cooled end at 7.48M (~2026-11-13 15:00, link 7095587): both forms predict a drop of
+  ~0.075 from the branch (held-out 4.53 / 4.51) because they only part ways beyond C; the constant-LR deceleration above
+  (0.036 per doubling late) says the drop may come in smaller. Branch -> end drop < 0.04 = saturation faster than either
+  fit; ~0.075 = the law holds on the WSD recipe too.
+- Figure `exp/probes/analysis/hq_kl_vs_images_2026-11-13.png` (branch = hollow dotted pentagons).
+
 ### Seed repeats RESULT (2026-11-13 01:20): seed noise is 0.01-0.025 nats, the C/4->C knee stands
 
 S at lr32, 1-GPU H200 (s1-s3) vs the 4x H200 fit cell (s0); held-out = `pretext_val_loss.py` (5000 events, eval), train-log

@@ -878,3 +878,12 @@ checkpoints with its own re-measured ceiling -- see
 - 2026-11-13 03:05 C/12 s3 (7150259) DONE 02:36, held-out 4.8913 / train-log tail 4.4813 -> C/12 n=4: held-out mean 4.9176 SD 0.027
   (s0 +1.4 SD, highest of four), train-log 4.4789 SD 0.007. Refit with seed means unchanged in substance (held-out beta 0.27
   early, 0.86 late). Tables in P5E_GRID_RESULTS.md updated. pacer.conf PROBE_FIRST = seed cells (final snapshots first).
+- 2026-11-13 04:10 WSD COOLDOWN BRANCH RESULT (7150255 DONE 03:37, 14.1 h; analyses 7162646): cooled S at 4.57M held-out
+  4.5455 (law 4.585-4.610, S9 at 3.74M 4.615), train-log tail 4.187 (law 4.156-4.185), H(q)/KL 3.767/0.857 (= cosine S-at-C
+  3.764 at 4.61M unannealed). Constant-LR train-loss slope in the main run: -0.083/doubling (2.9M->4.6M) then -0.036/doubling
+  (4.6M->5.95M); cooldown worth -0.107 at 4.57M. Verdict pending the main run's cooled end at 7.48M (7095587, ~15:00):
+  drop from 4.5455 < 0.04 = saturation faster than both fits, ~0.075 = law holds. Block in P5E_GRID_RESULTS.md; figure
+  hq_kl_vs_images_2026-11-13.png. GOTCHA: resume=True runs don't dump config.py (defaults.py) -> write it with
+  Config.fromfile(<generated config>).dump(<run dir>/config.py) in the container before pretext_val_loss.py /
+  pretext_loss_by_class.py (array 7162636 failed on this; 7162646 OK). CORRECTION to a 03:40 verbal note: S at C/4 (S9)
+  train-log is 4.1832 (4.339 is XS at C/4), so the branch is NOT 0.15 below S9 on train-log; it is +0.004.
