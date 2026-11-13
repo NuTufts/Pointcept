@@ -868,3 +868,10 @@ checkpoints with its own re-measured ceiling -- see
   pair). Caveat: one pair, same seed -> the residual differences (nondeterministic kernels + arch) are at or below the
   assumed seed noise; the seed repeats (7150257-62) will put a measured SD next to them. Blocks: memory
   pretraining-stays-on-h200.md updated; P5E_GRID_RESULTS.md block "Blackwell cross-arch verdict".
+- 2026-11-13 01:30 SEED REPEATS RESULT (C/36 s1-s3 7150260-62 DONE 2026-11-12 ~17:00-19:00, C/12 s1-s2 7150257-58 DONE
+  00:28; s3 7150259 running to ~04:00; held-out array 7161654 DONE 01:20, no tracebacks): held-out SD 0.016 (C/36, n=4) /
+  0.025 (C/12, n=3), train-log SD 0.021 / 0.009; fit cells s0 sit -0.9 SD (C/36) and +1.1 SD (C/12) off the seed means.
+  Refit with seed means: Chinchilla beta 0.43->0.46, saturating R* 9.0->8.6 ep (held-out), early drops become a clean
+  power law (beta 0.23) and the C/4->C step still needs beta ~0.9 -> the knee is NOT seed noise (0.18 nats vs 0.02 SD).
+  fit_compute_surface.py NOISE loss 0.01 -> 0.02 (MC error bars only). Table + refit in P5E_GRID_RESULTS.md "Seed repeats
+  RESULT". Probe SD pending (pacer probing seed snapshots). Main WSD run link 2 (7095587) resumed mid-epoch 14 at 00:02.
