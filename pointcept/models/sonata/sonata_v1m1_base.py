@@ -323,6 +323,12 @@ class Sonata(PointModel):
             self.trainer.start_epoch * len(self.trainer.train_loader)
             + getattr(self.trainer, "start_iter", 0)
         )
+        # Gradient accumulation (2026-11-13, steps-vs-images study): the four model schedulers
+        # and the EMA teacher update tick once per OPTIMIZER step (= gradient_accumulation_steps
+        # micro-batches; total_steps above is already in optimizer steps), so start_iter, which
+        # counts micro-batches, is converted here. IterCheckpointSaver only saves at accumulation
+        # boundaries, so the division is exact on resume. Default 1 -> byte-identical.
+        curr_step //= self._grad_accum_steps()
         # mask size scheduler
         self.mask_size_scheduler = CosineScheduler(
             start_value=self.mask_size_start,
@@ -398,7 +404,20 @@ class Sonata(PointModel):
             )
         self.momentum_scheduler.iter = curr_step
 
+    def _grad_accum_steps(self):
+        return int(getattr(self.trainer.cfg, "gradient_accumulation_steps", 1) or 1)
+
+    def _at_accumulation_boundary(self):
+        """True when the trainer is between optimizer steps: in before_step this is the first
+        micro-batch of an accumulation window, in after_step the window has just closed (the
+        trainer resets the counter after optimizer.step(), and after a NaN-skipped batch).
+        With gradient_accumulation_steps=1 the counter is always 0 -> every call passes."""
+        return getattr(self.trainer, "_gradient_accumulation_counter", 0) == 0
+
     def before_step(self):
+        # Schedulers advance once per optimizer step, not per micro-batch (see _grad_accum_steps).
+        if not self._at_accumulation_boundary():
+            return
         # update parameters from schedulers
         self.mask_size = self.mask_size_scheduler.step()
         self.mask_ratio = self.mask_ratio_scheduler.step()
@@ -452,6 +471,10 @@ class Sonata(PointModel):
         return grad
 
     def after_step(self):
+        # EMA update once per optimizer step: between micro-batches the student is unchanged, so
+        # updating here would silently raise the effective momentum to m**gradient_accumulation_steps.
+        if not self._at_accumulation_boundary():
+            return
         # EMA update teacher
         with torch.no_grad():
             m = self.momentum

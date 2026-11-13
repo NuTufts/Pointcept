@@ -160,7 +160,7 @@ batch_size_val = 8
 num_worker = 24
 mix_prob = 0
 clip_grad = 1.0
-empty_cache = True
+@RUNTIME_EXTRA@empty_cache = True
 enable_amp = False
 evaluate = False  # SSL runs are probed offline at Tufts (implementation plan WP3)
 find_unused_parameters = False
@@ -257,7 +257,7 @@ model = dict(
     mask_loss_weight=2 / 8,
     roll_mask_loss_weight=2 / 8,
     unmask_loss_weight=4 / 8,
-    momentum_base=0.994,
+    momentum_base=@MOMENTUM_BASE@,
     momentum_final=1.0,
     match_max_k=8,
     match_max_r=16.0 * grid_size / coord_scale,
@@ -1260,6 +1260,11 @@ def build_ssl(run_id, filename, header, overrides):
         # Seed (2026-11-12, PI: error bars on the fit points): default 0 renders every existing config
         # byte-identically; the seed-repeat cells (P5E.Sc36.lr32 / Sc12.lr32 -s1..s3) override it.
         SEED=overrides.get("SEED", 0),
+        # Gradient accumulation / teacher horizon (2026-11-13 PI, steps-vs-images study): defaults render
+        # every existing config byte-identically. RUNTIME_EXTRA is inserted after clip_grad in the runtime
+        # block (e.g. "gradient_accumulation_steps = 4\n"); MOMENTUM_BASE is the EMA momentum per OPTIMIZER step.
+        RUNTIME_EXTRA=overrides.get("RUNTIME_EXTRA", ""),
+        MOMENTUM_BASE=overrides.get("MOMENTUM_BASE", "0.994"),
         TRAIN_LIST=overrides.get("TRAIN_LIST", MC_TRAIN),
         VAL_LIST=overrides.get("VAL_LIST", MC_VAL),
         # Data-selection flags: P05 defaults reproduce the ghost-dropped-MC
@@ -1907,6 +1912,46 @@ for _cell, _tier, _ep, _snaps, _lr, _lrtag in (
          f"ratio 0.7): saturation test of the temperature gain. Everything else = {'P5E.S9' if _tier == 'c4' else 'P5E.Sc1.lr8'}.",
          EPOCH=_ep, SNAPSHOT_ITERS=_snaps, BASE_LR=_lr,
          TEACHER_TEMP_START="0.04", TEACHER_TEMP_BASE="0.04", STUDENT_TEMP="0.057", **WIDTH_S)
+    P5E_TIER_CELLS.append((_cell, _run_id, _fname))
+
+# Steps-vs-images test by GRADIENT ACCUMULATION (PI 2026-11-13). Every fit cell runs at global
+# batch 48, so "images seen" and "optimizer steps" are the same clock up to x48 and the knee
+# between C/4 and C (per-doubling drop 0.25/0.21 -> 0.03) cannot be attributed to either.
+# A bigger batch would change the objective: the Sinkhorn-Knopp equipartition is solved per step
+# over all matched masked points of the global batch (<= 48 x 20,480 x 0.7 ~ 690k points, <= ~170
+# per prototype), so batch 192 quadruples the points per prototype. Accumulating 4 micro-batches
+# of 48 into one optimizer step keeps the per-step target statistics IDENTICAL to the cells and
+# moves only the optimizer / LR schedule / EMA teacher / WD schedule to a 192-image clock
+# (Sonata model hooks and WeightDecaySchedular tick once per optimizer step since 2026-11-13;
+# snapshots stay at the image anchors because IterCheckpointSaver counts micro-batches).
+#   ga4 cells at C/4 IMAGES (9 epochs = 3.74M images, 19,485 optimizer steps): the LR pilot vs
+#     S9 (lr16, 77,940 steps). sqrt-LR co-scaling from S9 predicts lr32; lr16 / lr64 bracket it.
+#     m976: momentum 0.976 per optimizer step = 0.994**4 -> teacher horizon fixed at ~8k IMAGES
+#     (as in the cells); the default 0.994 fixes it at 167 optimizer STEPS = 32k images.
+#   ga4 cells at C IMAGES (36 epochs = 14.96M images, 77,940 steps = S9's step count at 4x the
+#     images per step): the decisive run. Outcomes: ~4.615 (= S9: loss follows steps),
+#     ~4.50 (= P5E.Sc1.lr8: loss follows images), ~4.33 (early-slope law: extra batch-48 steps hurt).
+#   Weight decay stays 0.04 (exposure int lr*wd = C/4's 5.0, not C's 10.0); a wd 0.08 variant
+#   (same equilibrium norm and exposure as C) is the PI's call.
+# One GPU each (submit_pretrain_1gpu.sbatch; 4 forward/backward passes per optimizer step at the
+# cells' per-step memory ~51 GB; wall time = the batch-48 cell's).
+for _cell, _tier, _ep, _snaps, _lr, _lrtag, _mom, _mtag in (
+        ("P5E.Sc4.lr16ga4",     "c4", 9,  C4_SNAPSHOT_ITERS,          1.6e-3, "lr16", "0.994", ""),
+        ("P5E.Sc4.lr32ga4",     "c4", 9,  C4_SNAPSHOT_ITERS,          3.2e-3, "lr32", "0.994", ""),
+        ("P5E.Sc4.lr64ga4",     "c4", 9,  C4_SNAPSHOT_ITERS,          6.4e-3, "lr64", "0.994", ""),
+        ("P5E.Sc4.lr32ga4m976", "c4", 9,  C4_SNAPSHOT_ITERS,          3.2e-3, "lr32", "0.976", "m976"),
+        ("P5E.Sc1.lr16ga4",     "c1", 36, TIER_SNAPSHOT_ITERS["c1"], 1.6e-3, "lr16", "0.994", ""),
+        ("P5E.Sc1.lr32ga4",     "c1", 36, TIER_SNAPSHOT_ITERS["c1"], 3.2e-3, "lr32", "0.994", "")):
+    _run_id = f"{_cell}-mc_lm_416k_{_tier}_{_lrtag}_ga4{_mtag}-s0"
+    _fname = f"pretrain-sonata-p5e-s{_tier}-{_lrtag}-ga4{_mtag}-mc-lm-416k.py"
+    _horizon = "horizon ~8k images = the cells" if _mom == "0.976" else "horizon 167 steps = 32k images"
+    _p5e(_run_id, _fname,
+         f"P5E S-width at {'C/4' if _tier == 'c4' else 'full C'} IMAGES ({_ep} epochs of the 416k list) with\n"
+         f"gradient_accumulation_steps=4: micro-batch 48 (Sinkhorn target statistics = the cells), one\n"
+         f"optimizer step per 192 images, lr={_lr}, EMA momentum {_mom} per optimizer step ({_horizon}).\n"
+         f"Steps-vs-images test; everything else = {'P5E.S9' if _tier == 'c4' else 'P5E.Sc1.lr8'}.",
+         EPOCH=_ep, SNAPSHOT_ITERS=_snaps, BASE_LR=_lr,
+         RUNTIME_EXTRA="gradient_accumulation_steps = 4\n", MOMENTUM_BASE=_mom, **WIDTH_S)
     P5E_TIER_CELLS.append((_cell, _run_id, _fname))
 
 # Warm-up / Stable / Decay schedule test (PI 2026-11-10, Hagele et al. 2024 arXiv:2405.18392):

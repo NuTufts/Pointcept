@@ -1208,6 +1208,9 @@ class WeightDecaySchedular(HookBase):
             self.trainer.start_epoch * len(self.trainer.train_loader)
             + getattr(self.trainer, "start_iter", 0)
         )
+        # Gradient accumulation (2026-11-13): the WD schedule advances once per OPTIMIZER step
+        # (total_steps is in optimizer steps); start_iter counts micro-batches. Default 1 -> identical.
+        curr_step //= int(getattr(self.trainer.cfg, "gradient_accumulation_steps", 1) or 1)
         new_total_steps = self.trainer.cfg.scheduler.total_steps
 
         if self.extend_scheduler and self.original_total_steps:
@@ -1260,6 +1263,10 @@ class WeightDecaySchedular(HookBase):
             )
 
     def before_step(self):
+        # Advance only on the first micro-batch of an accumulation window (counter == 0); with
+        # gradient_accumulation_steps=1 the counter is always 0 -> unchanged behaviour.
+        if getattr(self.trainer, "_gradient_accumulation_counter", 0) != 0:
+            return
         wd = self.scheduler.step()
         for param_group in self.trainer.optimizer.param_groups:
             param_group["weight_decay"] = wd
