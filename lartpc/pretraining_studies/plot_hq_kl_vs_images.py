@@ -41,7 +41,7 @@ CELLS = [
     ("S at C, 0.04/0.057 @0.04 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt04"),
     # WSD schedule test (PI 2026-11-10): S at C/2, constant LR 0.8e-3 / momentum 0.994 until 5.95M images, then a
     # 32k-step cooldown; read at its own temperature 0.07 (default output name)
-    ("S at C/2, WSD (running)", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0", "S", "C/2", "wsd"),
+    ("S at C/2, WSD (cooled end 7.48M)", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0", "S", "C/2", "wsd"),
     ("WSD branch, cooled to 4.57M", "P5E.Sc2.lr8wsd.cd7-mc_lm_416k_c2_lr8_wsd_cd7-s0", "S", "C/2", "wsdcd"),
 ]
 WIDTH_COLOR = {"XS": "#2a78d6", "S": "#eb6834", "M": "#1baf7a", "L": "#eda100"}   # validated categorical slots 1-4
@@ -60,7 +60,10 @@ def read_cell(run, kind):
         H = sum(bt[t]["entropy_pointwise"] * bt[t]["n_points"] for t in TERMS) / n
         KL = sum(bt[t]["kl_pointwise"] * bt[t]["n_points"] for t in TERMS) / n
         L = sum(bt[t]["loss_pointwise"] * bt[t]["n_points"] for t in TERMS) / n
-        rows.append((int(d["images_seen"]), H, KL, L, d["teacher_temp"]))
+        img = d["images_seen"]
+        if img is None:   # decompositions of model_last.pth (no images_seen in the checkpoint) carry it in the filename (2026-11-13)
+            img = int(re.search(r"_img(\d+)\.json$", f).group(1))
+        rows.append((int(img), H, KL, L, d["teacher_temp"]))
     return sorted(rows)
 
 

@@ -887,3 +887,15 @@ checkpoints with its own re-measured ceiling -- see
   Config.fromfile(<generated config>).dump(<run dir>/config.py) in the container before pretext_val_loss.py /
   pretext_loss_by_class.py (array 7162636 failed on this; 7162646 OK). CORRECTION to a 03:40 verbal note: S at C/4 (S9)
   train-log is 4.1832 (4.339 is XS at C/4), so the branch is NOT 0.15 below S9 on train-log; it is +0.004.
+- 2026-11-13 15:30 WSD MAIN RUN RESULT (7095587 COMPLETED 15:15; analyses 7193174): cooled S at 7.48M held-out 4.5031 (law
+  4.533/4.512; cosine C cell at 14.96M 4.497-4.523 -> equal at HALF the images), train-log tail 4.1288 (on the Chinchilla law),
+  H(q)/KL 3.709/0.861 (cosine at 7.68M 3.672/0.970: H(q) schedule-independent, gain all KL). Branch->end -0.060/doubling vs law
+  -0.075 vs cosine S line -0.049: same late slope as cosine, constant -0.06 offset -> the knee is NOT a cosine-schedule artefact.
+  Probes: WSD lead +0.03..0.07 below 1M images shrinks to +0.002 by 4.6-6.1M; cooled branch 0.5750 vs uncooled main 0.5803 at
+  4.6M (cooldown: loss -0.107, probe -0.005). Final 7.48M probe running (7193135). Block "WSD main run RESULT" in
+  P5E_GRID_RESULTS.md; hq_kl_vs_images_2026-11-13.png regenerated.
+- 2026-11-13 15:10 GRADIENT ACCUMULATION = STEPS-VS-IMAGES TEST (PI): batch 192 would change points per prototype (Sinkhorn is
+  global over the batch), so the test is 4 x 48 accumulation. Sonata hooks + WeightDecaySchedular now tick per optimizer step
+  (commit 4e536ad; before: EMA 4x per step, schedules ending at 1/4 run); unit test test_grad_accum_hooks.py PASS (A=1 identical,
+  A=4). Six ga4 configs drafted (Sc4 lr16/lr32/lr64, Sc4 lr32 m976, Sc1 lr16/lr32), launch = PI. Pending link 7035138 HELD
+  (scontrol hold) during the edit; GPU smoke 7193058 (+resume 7193059) on the Sc4.lr32ga4 config -> release after it passes.

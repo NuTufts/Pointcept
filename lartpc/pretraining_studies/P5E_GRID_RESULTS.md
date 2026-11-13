@@ -1587,6 +1587,53 @@ comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is
 numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
 the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
 
+### WSD main run RESULT (2026-11-13 15:30): cooled S at 7.48M held-out 4.503 = the cosine S-at-C cell at HALF the images; WSD is a constant ~0.06 below cosine with the SAME late slope; probes converge with cosine by 4.6M images; the cooldown lowers the loss, not the probe
+
+P5E.Sc2.lr8wsd (7095586 -> 7095587) COMPLETED 2026-11-13 15:15: 18 epochs = 7,482,240 images, 155,880 steps (warm-up 3,840,
+constant lr 0.8e-3 to step 123,880 = 5.95M images, 32,000-step cooldown: LR 1-sqrt to lr/1e5, momentum cosine to 1, WD to 0.2).
+Analyses: array 7193174 (cmds_wsd_main_2026-11-13.txt, 5 tasks, 8 min, no tracebacks).
+**Held-out** (pretext_val_loss.py, 5k val events, eval mode): **4.5031** (train-list 4.4875, gap -0.016).
+| point | images | held-out | 12-cell law (Chinchilla / saturating) |
+|---|---|---|---|
+| S9 cosine (C/4) | 3.74M | 4.615 | 4.646 / 4.625 |
+| WSD branch cd7 (cooled) | 4.57M | 4.5455 | 4.610 / 4.585 |
+| **WSD main (cooled)** | **7.48M** | **4.5031** | 4.533 / 4.512 |
+| Sc1 cosine (C) lr4 / lr8 / lr8 B200 | 14.96M | 4.497 / 4.523 / 4.512 | 4.449 / 4.467 |
+Branch -> end: -0.042 over 0.71 doublings = **-0.060 / doubling**; the law predicted -0.075 (the pre-registered rule "< 0.04 =
+faster than both fits, ~0.075 = law holds" lands in between: roughly half the law's drop). The cosine S line S9 -> Sc1 is
+-0.049 / doubling over the same decade, and the WSD points sit BELOW the cosine interpolation by -0.056 (4.57M) and -0.063
+(7.48M): same late slope, constant offset. The WSD end at 7.48M equals the cosine C cell (14.96M) within the LR spread of
+that cell. Reading: the flattening past ~4M images (the knee) is reproduced under a constant-LR schedule with a fixed-length
+cooldown, so it is not a cosine-schedule artefact; WSD buys a constant ~0.06 nats on held-out (= the cooldown's KL gain, below).
+**Train-log** (last-ninth mean of epoch 18, 962 iters): **4.1288** (law 4.121 / 4.102; Sc1.lr8 4.1057 at 14.96M; S9 4.1832;
+branch 4.187) -> ON the Chinchilla law. Per-epoch last-ninth means: constant phase ep 7 4.347, 9 4.318, 11 4.294, 13 4.281,
+14 4.279 (-0.083 then -0.036 / doubling); cooldown ep 15-18 4.233, 4.176, 4.150, 4.129 -> the cooldown is worth -0.150 on train-log.
+**H(q) / KL / loss at 0.07** (pretext_loss_by_class.py, val, n-weighted over the three terms):
+| images | WSD main H / KL / loss | cosine S at C (nearest snapshot) |
+|---|---|---|
+| 4.61M | 3.792 / 0.926 / 4.718 | 3.764 / 0.929 / 4.693 (4.61M) |
+| 5.95M (end of stable) | 3.757 / 0.954 / 4.711 | |
+| 6.14M (in cooldown) | 3.784 / 0.915 / 4.699 | 3.696 / 0.946 / 4.643 (6.14M) |
+| 7.48M (cooled end) | **3.709 / 0.861 / 4.570** | 3.672 / 0.970 / 4.642 (7.68M); END 14.96M 3.674 / 0.896 / 4.570 |
+H(q) at matched images is schedule-independent to +0.03 (WSD slightly HIGHER, i.e. less sharpened); the cooldown gain is all
+KL (0.954 -> 0.861), and the cooled decomposition loss 4.570 equals the cosine cell's END value exactly. Same picture as the branch.
+**Probes** (pacer, final_mIoU, 64 epochs; cosine Sc1.lr8 at the same snapshot in brackets):
+| images | 24k | 48k | 96k | 192k | 384k | 768k | 1.54M | 3.07M | 4.61M | 5.95M | 6.14M | 7.48M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| WSD main | 0.2807 | 0.3137 | 0.3294 | 0.3668 | 0.4178 | 0.4732 | 0.5224 | 0.5623 | 0.5803 | 0.5893 | 0.5923 | running (7193135) |
+| cosine S at C | 0.2524 | 0.2765 | 0.2929 | 0.2995 | 0.3559 | 0.4294 | 0.4988 | 0.5536 | 0.5774 | | 0.5908 | 0.5991 (7.68M) |
+| diff | +0.028 | +0.037 | +0.037 | +0.067 | +0.062 | +0.044 | +0.024 | +0.009 | +0.003 | | +0.002 | |
+Branch cd7 (cooled from epoch 7): 3.07M 0.5644, 3.84M 0.5745, 4.57M 0.5750 vs the main run UNCOOLED at 4.61M 0.5803 -> the
+cooldown lowered the loss by 0.107 and the probe by -0.005 (effective rank falls in the anneal, as in the cosine cells).
+The WSD probe lead is large early (constant LR vs the cosine ramp) and converges to the cosine curve by 4.6M images (paired SE
+~0.0013): on the probe axis the two schedules meet at the same image count.
+**Verdict on the 2026-11-10 question** (is the images-seen saturation a schedule effect?): no. H(q) and the probe at matched
+images are schedule-independent past ~4M images; the saturation is a property of data x objective (temperature / prototypes /
+equipartition), not of the run-proportional schedules. WSD's benefits are a constant held-out offset (-0.06, KL only), an early
+probe lead, and cheap dense grids by cooldown branches -> recommended schedule for the sweeps (2026-11-13 assessment).
+Figure exp/probes/analysis/hq_kl_vs_images_2026-11-13.png / .csv regenerated with the cooled end. Fit points: the WSD cells
+are NOT added to the 12-cell fit (different schedule family); they are the schedule control.
+
 ### Per-class Chinchilla vs saturating fits (PI request 2026-11-13; `plot_perclass_chinchilla_vs_saturation.py`)
 
 Figure `exp/probes/analysis/perclass_chinchilla_vs_saturation_2026-11-13.png` (10 log-log panels: total + 9 classes). Axis =
