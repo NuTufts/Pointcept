@@ -1590,14 +1590,14 @@ the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C 
 ### Seed repeats RESULT (2026-11-13 01:20): seed noise is 0.01-0.025 nats, the C/4->C knee stands
 
 S at lr32, 1-GPU H200 (s1-s3) vs the 4x H200 fit cell (s0); held-out = `pretext_val_loss.py` (5000 events, eval), train-log
-= last-ninth iteration mean. C/12 s3 (7150259) still running (adds a 4th point ~04:00).
+= last-ninth iteration mean. C/12 s3 (7150259) DONE 02:36, held-out 7162344.
 
 | tier | axis | s0 (fit cell) | s1 | s2 | s3 | mean | SD | s0 vs mean |
 |---|---|---|---|---|---|---|---|---|
 | C/36 | held-out | 5.3121 | 5.3468 | 5.3144 | 5.3308 | 5.3260 | 0.016 | -0.9 SD |
 | C/36 | train-log | 4.9858 | 5.0270 | 4.9887 | 5.0208 | 5.0056 | 0.021 | -0.9 SD |
-| C/12 | held-out | 4.9548 | 4.9153 | 4.9091 | (running) | 4.9264 | 0.025 | +1.1 SD |
-| C/12 | train-log | 4.4873 | 4.4701 | 4.4769 | (running) | 4.4781 | 0.009 | +1.1 SD |
+| C/12 | held-out | 4.9548 | 4.9153 | 4.9091 | 4.8913 | 4.9176 | 0.027 | +1.4 SD |
+| C/12 | train-log | 4.4873 | 4.4701 | 4.4769 | 4.4813 | 4.4789 | 0.007 | +1.2 SD |
 
 Per-term held-out spread is larger than the total's (C/36 mask 4.82-4.97, unmask 5.51-5.63): the terms anti-correlate
 across seeds, the sum is the stable quantity.
@@ -1607,21 +1607,21 @@ Refit with the S C/36 and C/12 points replaced by their seed means (`scratchpad 
 | axis | S points | Chinchilla E / alpha / beta / rms | saturating alpha / beta / R* / rms | S successive drops C/36->C/12->C/4->C | beta from drop ratios |
 |---|---|---|---|---|---|
 | held-out | s0 | 3.62 / 0.15 / 0.43 / 0.035 | 0.22 / 0.09 / 9.0 ep / 0.023 | 0.357 / 0.340 / 0.118 | 0.04 then 0.96 |
-| held-out | seed means | 3.71 / 0.17 / 0.46 / 0.032 | 0.24 / 0.09 / 8.6 ep / 0.020 | 0.400 / 0.311 / 0.118 | 0.23 then 0.88 |
+| held-out | seed means (n=4, 4) | 3.74 / 0.18 / 0.46 / 0.032 | 0.25 / 0.09 / 8.5 ep / 0.020 | 0.408 / 0.303 / 0.118 | 0.27 then 0.86 |
 | train-log | s0 | 3.55 / 0.20 / 0.60 / 0.027 | 0.29 / 0.11 / 6.1 ep / 0.013 | 0.499 / 0.304 / 0.078 | 0.45 then 1.24 |
-| train-log | seed means | 3.55 / 0.20 / 0.62 / 0.027 | 0.29 / 0.11 / 6.0 ep / 0.015 | 0.527 / 0.295 / 0.078 | 0.53 then 1.22 |
+| train-log | seed means (n=4, 4) | 3.54 / 0.20 / 0.62 / 0.027 | 0.29 / 0.11 / 6.0 ep / 0.015 | 0.527 / 0.296 / 0.078 | 0.53 then 1.22 |
 
 Reading:
-- The measured seed SD (0.009-0.025 nats) is at the assumed NOISE of 0.01-0.02 and 7-20x smaller than the 0.18-nat
+- The measured seed SD (0.007-0.027 nats) is at the assumed NOISE of 0.01-0.02 and 7-20x smaller than the 0.18-nat
   shortfall of the C point below the power-law extrapolation. Seed noise cannot make the knee; the lack-of-error-bars
   reading of the Chinchilla comparison is closed on the loss axes (probe SD pending: the pacer is probing the seed snapshots).
 - The s0 fit cells sit about 1 SD off their seed means in opposite directions (C/36 low, C/12 high), which made the s0
-  C/36->C/12 drop look too small on held-out; with seed means the early slope is a clean power law (beta 0.2-0.5 on both axes)
+  C/36->C/12 drop look too small on held-out; with seed means the early slope is a clean power law (beta 0.27 / 0.53 held-out / train-log)
   and the C/4->C step still demands beta ~0.9-1.2, i.e. the knee is sharper, not softer, after reseeding.
-- Neither fit's parameters move by more than its own uncertainty (Chinchilla beta 0.43->0.46, saturating R* 9.0->8.6 ep);
+- Neither fit's parameters move by more than its own uncertainty (Chinchilla beta 0.43->0.46, saturating R* 9.0->8.5 ep);
   rms improves by 0.003 on held-out. `fit_compute_surface.py` NOISE loss entries set to the measured 0.02 (was 0.01; it only
   scales the Monte Carlo error bars, the point estimates are unchanged). Whether the fit should use seed means for the S
-  C/36 and C/12 points (it uses s0 now) is the PI's call; the deltas are -0.014 / +0.028 held-out and -0.020 / +0.009 train-log.
+  C/36 and C/12 points (it uses s0 now) is the PI's call; the deltas are -0.014 / +0.037 held-out and -0.020 / +0.008 train-log. The s0 C/12 held-out value is the highest of the four seeds by 0.037; the C/36 s0 is the lowest of its four: no sign of a 4-GPU-vs-1-GPU offset (consistent with BW1).
 
 ### Error bars + constant-rate slope: seed repeats and a WSD cooldown branch LAUNCHED (PI 2026-11-12)
 

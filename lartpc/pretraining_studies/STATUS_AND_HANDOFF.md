@@ -875,3 +875,6 @@ checkpoints with its own re-measured ceiling -- see
   power law (beta 0.23) and the C/4->C step still needs beta ~0.9 -> the knee is NOT seed noise (0.18 nats vs 0.02 SD).
   fit_compute_surface.py NOISE loss 0.01 -> 0.02 (MC error bars only). Table + refit in P5E_GRID_RESULTS.md "Seed repeats
   RESULT". Probe SD pending (pacer probing seed snapshots). Main WSD run link 2 (7095587) resumed mid-epoch 14 at 00:02.
+- 2026-11-13 03:05 C/12 s3 (7150259) DONE 02:36, held-out 4.8913 / train-log tail 4.4813 -> C/12 n=4: held-out mean 4.9176 SD 0.027
+  (s0 +1.4 SD, highest of four), train-log 4.4789 SD 0.007. Refit with seed means unchanged in substance (held-out beta 0.27
+  early, 0.86 late). Tables in P5E_GRID_RESULTS.md updated. pacer.conf PROBE_FIRST = seed cells (final snapshots first).

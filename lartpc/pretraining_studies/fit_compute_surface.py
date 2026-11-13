@@ -51,7 +51,7 @@ AXES = {
               ("S","c1"):0.6061,    # Sc1.lr8 final snapshot (lr4 0.5880, lr16 0.5942): probe axis brackets lr8 at C
               ("L","c1"):0.6390},   # Lc1.lr8 final snapshot 14964k (plateau 0.639-0.640 from 10752k), 2026-11-04
 }
-NOISE = {"heldout": 0.02, "trainlog": 0.02, "probe": 0.004}  # per-point noise used for the Monte Carlo; loss 0.02 = measured seed SD 2026-11-13 (S lr32: held-out 0.016 at C/36 n=4, 0.025 at C/12 n=3; train-log 0.021 / 0.009)
+NOISE = {"heldout": 0.02, "trainlog": 0.02, "probe": 0.004}  # per-point noise used for the Monte Carlo; loss 0.02 = measured seed SD 2026-11-13 (S lr32, n=4 each: held-out 0.016 at C/36, 0.027 at C/12; train-log 0.021 / 0.007)
 
 def arrays(axis, keys=None):
     keys = keys or [k for k in AXES[axis] if k[1] in FIT_TIERS]
