@@ -899,3 +899,12 @@ checkpoints with its own re-measured ceiling -- see
   (commit 4e536ad; before: EMA 4x per step, schedules ending at 1/4 run); unit test test_grad_accum_hooks.py PASS (A=1 identical,
   A=4). Six ga4 configs drafted (Sc4 lr16/lr32/lr64, Sc4 lr32 m976, Sc1 lr16/lr32), launch = PI. Pending link 7035138 HELD
   (scontrol hold) during the edit; GPU smoke 7193058 (+resume 7193059) on the Sc4.lr32ga4 config -> release after it passes.
+- 2026-11-13 16:30 GRADIENT ACCUMULATION VERIFIED on GPU (smoke 7193058 fresh 35 min + 7193059 resume 25 min, one B200,
+  config pretrain-sonata-p5e-sc4-lr32-ga4-mc-lm-416k.py, run dir sonata/p5e/_smoke_ga4_Sc4.lr32ga4 = deletable): no tracebacks;
+  TensorBoard params/lr steps every 4 micro-batches (1504/1508/1512...), params/momentum|teacher_temp|wd|mask_ratio n = 367 for
+  1,464 micro-batches (link 1) and resume from micro-batch 1500 continues at optimizer step 376 (WD log "WD at step 375:
+  0.040146", continuous with link 1); snapshots at the image anchors (iter 500/1000/2000 = 24k/48k/96k images); peak memory
+  42-46 GB (= the batch-48 cells' per-step footprint); 1.38 s per micro-batch on B200 -> the C/4 ga4 cells take ~30 h on a
+  B200 (~60 h on an H200), the C-images ga4 cells ~120 h / ~240 h (3 / 5+ chain links). Loss per IMAGE is behind S9 early
+  (iter 2500: 6.85 vs 5.47) while per optimizer STEP it is ahead (500 steps: 7.14 vs S9's 7.55 at 500 steps) -- the
+  steps-vs-images question itself, as expected in the warm-up. Held link 7035138 RELEASED 16:30. Launch of the ga4 cells = PI.
