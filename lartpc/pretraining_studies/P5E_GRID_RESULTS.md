@@ -1587,6 +1587,40 @@ comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is
 numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
 the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
 
+### Per-class Chinchilla vs saturating fits (PI request 2026-11-13; `plot_perclass_chinchilla_vs_saturation.py`)
+
+Figure `exp/probes/analysis/perclass_chinchilla_vs_saturation_2026-11-13.png` (10 log-log panels: total + 9 classes). Axis =
+per-class held-out pointwise loss at 0.07 from the decomposition JSONs at the END of all 12 fit cells (the four C/4 cells
+were decomposed at model_last = 3.74M for this, array 7162700-ish (c4_byclass, 2026-11-13 05:00); S@C = Sc1.lr8, the only decomposed S@C cell, so the "all"
+panel is not identical to the main held-out fit, which uses pretext_val_loss.py and Sc1.lr4). Chinchilla floor bounded at
+E >= 0 (new `Emin` argument of `chin_fit`, default unchanged).
+
+| class | Chinchilla E / alpha / beta / rms | saturating alpha / beta / R* (ep) / rms | S per-doubling drops C/36>C/12, C/12>C/4, C/4>C |
+|---|---|---|---|
+| all | 0.00 / 0.02 / 0.42 / 0.047 | 0.07 / 0.11 / 10.4 / 0.042 | 0.240, 0.211, 0.034 |
+| ghost | 0.00 / 0.03 / 0.45 / 0.048 | 0.06 / 0.13 / 9.6 / 0.043 | 0.251, 0.205, 0.028 |
+| muon | 0.00 / 0.03 / 0.42 / 0.055 | 0.07 / 0.14 / 11.5 / 0.053 | 0.310, 0.255, 0.042 |
+| proton | 1.39 / 0.03 / 0.41 / 0.038 | 0.14 / 0.11 / 10.3 / 0.024 | 0.294, 0.263, 0.073 |
+| pion | 0.00 / 0.02 / 0.64 / 0.035 | 0.04 / 0.17 / 6.0 / 0.031 | 0.278, 0.160, 0.008 |
+| gamma | 3.68 / 0.15 / 1.29 / 0.039 | 0.15 / 1.29 / 31.6 / 0.039 | 0.260, -0.022, 0.026 |
+| delta | 0.00 / 0.02 / 2.82 / 0.054 | 0.02 / 3.00 / 1.1 / 0.054 | 0.337, -0.065, 0.023 |
+| led | 0.00 / 0.02 / 0.56 / 0.047 | 0.04 / 0.09 / 6.4 / 0.045 | 0.076, 0.038, 0.012 |
+| michel | 2.72 / 0.06 / 3.00 / 0.043 | 0.05 / 1.16 / 0.7 / 0.043 | 0.333, -0.063, -0.008 |
+| electron | 0.00 / 0.07 / 0.03 / 0.148 | 0.04 / 0.05 / 200 / 0.148 | -0.225, 0.323, 0.033 (S C/12 outlier 6.03) |
+
+Reading:
+- Ghost and muon ARE the total: same exponents, same R* (~10 epochs = the knee between C/4 and C), same per-doubling
+  drops (0.25 / 0.21 / 0.03). Bulk-class saturation, not a floor peculiar to the ghosts.
+- The rare structured classes saturate one tier earlier: R* ~1 epoch (delta 1.1, michel 0.7) or an effectively flat
+  power law from C/12 on (gamma beta 1.3, led). Their fits are floor-dominated. Proton is the only class still moving
+  between C/4 and C (0.07 per doubling).
+- In every rare-class panel the L@C point sits BELOW the fitted L floor (delta 3.75 vs 3.88, michel 3.83 vs 3.89, gamma
+  4.02 vs 4.09, led 3.87 vs 3.91): the wide model keeps improving past where S and M plateaued, so the rare-class plateau
+  is a width/capacity limit, not a property of the data.
+- Width exponent alpha is ~0 in most per-class Chinchilla fits (E and A/N^alpha degenerate with 3-4 widths); do not read
+  the per-class alphas. Electron (showers) is the one class neither form fits (rms 0.15): the S@C/12 value 6.03 is above
+  S@C/36, a genuine per-cell anomaly, not a fit problem.
+
 ### Per-class loss floors across the S tiers (2026-11-13; PI hypothesis: ghost "noise" sets the floor / equipartition squeezes the rare classes)
 
 Val, n-weighted over the three terms, from the existing decomposition JSONs (S C/4 = S9's last decomposed snapshot 3.07M;

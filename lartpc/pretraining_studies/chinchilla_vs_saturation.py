@@ -8,13 +8,13 @@ import fit_compute_surface as F
 from scipy.optimize import least_squares
 np.set_printoptions(precision=4, suppress=True)
 
-def chin_fit(n, d, y, Efix=None):
-    """E + A/N^a + B/D^b, E free (or fixed)."""
+def chin_fit(n, d, y, Efix=None, Emin=-10):
+    """E + A/N^a + B/D^b, E free (or fixed). Emin: lower bound on the free floor (default -10 = the 2026-11-11 fits)."""
     best=None
     for a0,b0,lA0,lB0 in itertools.product([0.1,0.3,0.7],[0.1,0.4,0.8,1.5],[1,3,6],[3,6,10,16]):
         if Efix is None:
             f=lambda p: F.model(p,n,d)-y; p0=[y.min(),lA0,a0,lB0,b0]
-            lb=[-10,-20,0.01,-20,0.01]; ub=[20,30,3,40,3]
+            lb=[Emin,-20,0.01,-20,0.01]; ub=[20,30,3,40,3]; p0[0]=max(p0[0],Emin)
         else:
             f=lambda p: F.model([Efix,*p],n,d)-y; p0=[lA0,a0,lB0,b0]
             lb=[-20,0.01,-20,0.01]; ub=[30,3,40,3]
