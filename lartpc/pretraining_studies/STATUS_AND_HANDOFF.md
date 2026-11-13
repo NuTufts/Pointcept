@@ -908,3 +908,10 @@ checkpoints with its own re-measured ceiling -- see
   B200 (~60 h on an H200), the C-images ga4 cells ~120 h / ~240 h (3 / 5+ chain links). Loss per IMAGE is behind S9 early
   (iter 2500: 6.85 vs 5.47) while per optimizer STEP it is ahead (500 steps: 7.14 vs S9's 7.55 at 500 steps) -- the
   steps-vs-images question itself, as expected in the warm-up. Held link 7035138 RELEASED 16:30. Launch of the ga4 cells = PI.
+- 2026-11-13 16:45 C/4 GRADIENT-ACCUMULATION PILOTS LAUNCHED (PI: "run the C/4 pilots first, in order to make sure the C is
+  correct"): P5E.Sc4.lr16ga4 7199569/70, Sc4.lr32ga4 7199571/72, Sc4.lr64ga4 7199573/74, Sc4.lr32ga4m976 7199575/76 (two
+  afterany links each, 1 GPU on gpu|blackwell, submit_pretrain_1gpu.sbatch, RESUME=0 then 1; ~30 h on B200 / ~60 h on H200).
+  Reference = S9 (C/4 cosine, lr16, batch 48: held-out 4.615, train-log 4.1832, probe 0.5562, H(q)/KL 3.866/...). Decide the
+  LR (sqrt scaling predicts lr32) and the momentum convention for the C-images cells (Sc1.lr16ga4 / lr32ga4 drafted, not
+  launched). Compare on held-out (pretext_val_loss.py), train-log tail, H(q)/KL and probe at matched IMAGES; the pacer probes
+  P5E.S* snapshots automatically. The 0.07/0.1 temperatures are unchanged, so the loss IS comparable to S9.

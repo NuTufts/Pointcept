@@ -1587,6 +1587,27 @@ comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is
 numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
 the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
 
+### Steps vs images by gradient accumulation: C/4 pilots LAUNCHED 2026-11-13 16:45 (PI) -- S at C/4 IMAGES with 4 x 48 accumulation
+
+Why accumulation and not batch 192: the Sinkhorn-Knopp target is solved per step over all matched masked points of the
+GLOBAL batch (all-reduced across ranks; <= 48 x 20,480 x 0.7 ~ 690k points, <= ~170 per prototype), so a bigger batch changes
+the objective's per-step statistics. Four micro-batches of 48 per optimizer step keep them identical to every cell and move
+only the optimizer / LR schedule / EMA teacher / WD schedule to a 192-image clock (model hooks + WeightDecaySchedular tick per
+optimizer step since commit 4e536ad; GPU-verified 7193058/9; snapshots stay at the image anchors).
+| cell | lr (optimizer step) | EMA momentum per step | teacher horizon | links | question |
+|---|---|---|---|---|---|
+| P5E.Sc4.lr16ga4 | 1.6e-3 (= S9) | 0.994 | 167 steps = 32k images | 7199569/70 | LR bracket, low |
+| P5E.Sc4.lr32ga4 | 3.2e-3 (sqrt co-scaling) | 0.994 | 32k images | 7199571/72 | LR bracket, predicted optimum |
+| P5E.Sc4.lr64ga4 | 6.4e-3 (linear co-scaling) | 0.994 | 32k images | 7199573/74 | LR bracket, high |
+| P5E.Sc4.lr32ga4m976 | 3.2e-3 | 0.976 (= 0.994**4) | ~8k images = the cells | 7199575/76 | teacher clock vs optimizer clock |
+All: 9 epochs = 3,741,120 images = 19,485 optimizer steps (S9: 77,940), WD 0.04 (exposure int lr*wd = 5.0 like S9 at lr32),
+micro-batch 48, one GPU (gpu|blackwell), ~30 h B200 / ~60 h H200. Reference S9 (held-out 4.615, train-log 4.1832, probe
+0.5562). Readings at C/4: the best ga4 cell = S9 -> at this tier loss follows images (expected below the knee); ga4 well
+above S9 -> step-limited at C/4 (then the C-images run would read "steps"); m976 vs lr32ga4 isolates the EMA horizon.
+Then the C-images cells (P5E.Sc1.lr16ga4 / lr32ga4, drafted) at the pilot's LR: ~4.615 = S9 -> loss follows STEPS;
+~4.50 = Sc1.lr8 -> follows IMAGES; ~4.33 (early-slope law) -> the extra batch-48 steps hurt. Smoke run dir
+sonata/p5e/_smoke_ga4_Sc4.lr32ga4 (3 snapshots) is deletable.
+
 ### WSD main run RESULT (2026-11-13 15:30): cooled S at 7.48M held-out 4.503 = the cosine S-at-C cell at HALF the images; WSD is a constant ~0.06 below cosine with the SAME late slope; probes converge with cosine by 4.6M images; the cooldown lowers the loss, not the probe
 
 P5E.Sc2.lr8wsd (7095586 -> 7095587) COMPLETED 2026-11-13 15:15: 18 epochs = 7,482,240 images, 155,880 steps (warm-up 3,840,
