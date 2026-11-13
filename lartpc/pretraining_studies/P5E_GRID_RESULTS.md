@@ -1587,6 +1587,47 @@ comes out >= 0.01 the B200 residual is indistinguishable from a reseed, which is
 numbers: the BW1 held-out 4.5118 is a second measurement of the S@C lr8 point and can be averaged with 4.5232 (4.5175) in
 the fit if the PI wants it; the fit currently uses the lr4 value 4.4971 for S@C held-out, unchanged.
 
+### Per-class loss floors across the S tiers (2026-11-13; PI hypothesis: ghost "noise" sets the floor / equipartition squeezes the rare classes)
+
+Val, n-weighted over the three terms, from the existing decomposition JSONs (S C/4 = S9's last decomposed snapshot 3.07M;
+L at C = Lc1.lr8). Class fractions of points: ghost 0.454, muon 0.323, electron 0.071, gamma 0.051, proton 0.041, pion
+0.025, delta 0.022, led 0.008, michel 0.004.
+
+| class | S C/36 loss / H(q) | S C/12 | S C/4 (3.07M) | S C | L C | S C - S C/4 | L C - S C |
+|---|---|---|---|---|---|---|---|
+| ghost | 5.410 / 4.845 | 5.012 / 4.352 | 4.718 / 3.914 | 4.631 / 3.735 | 4.221 / 3.374 | -0.087 | -0.410 |
+| muon | 5.429 / 5.006 | 4.938 / 4.434 | 4.574 / 3.801 | 4.449 / 3.538 | 4.004 / 3.165 | -0.125 | -0.445 |
+| proton | 5.155 / 4.563 | 4.689 / 4.069 | 4.304 / 3.589 | 4.125 / 3.372 | 3.910 / 3.116 | -0.179 | -0.215 |
+| pion | 5.214 / 4.619 | 4.773 / 4.126 | 4.541 / 3.700 | 4.503 / 3.504 | 4.191 / 3.254 | -0.038 | -0.312 |
+| electron | 5.672 / 4.731 | 6.029 / 4.848 | 5.524 / 4.543 | 5.450 / 4.470 | 5.132 / 4.185 | -0.074 | -0.318 |
+| gamma | 4.701 / 3.984 | 4.288 / 3.506 | 4.335 / 3.541 | 4.272 / 3.455 | 4.020 / 3.205 | -0.063 | -0.252 |
+| michel | 4.516 / 3.760 | 3.989 / 3.197 | 4.121 / 3.222 | 4.103 / 3.177 | 3.831 / 2.942 | -0.018 | -0.272 |
+| delta | 4.562 / 3.872 | 4.027 / 3.291 | 4.158 / 3.394 | 4.085 / 3.316 | 3.756 / 3.027 | -0.073 | -0.329 |
+| led | 4.388 / 3.816 | 4.267 / 3.521 | 4.205 / 3.466 | 4.182 / 3.391 | 3.872 / 3.098 | -0.023 | -0.310 |
+
+Prototype capacity per class (effective prototypes in the mask term; 4096 total): ghost 3068 -> 3042 -> 3693 -> 3613
+(C/36 -> C/12 -> C/4 -> C), muon 2764 -> 2905 -> 3095 -> 2856, proton 1609 -> 1491 -> 956 -> 546, michel 668 -> 571 -> 713
+-> 474, led 226 -> 185 -> 210 -> 255. DOS cell at C/12 vs uniform at C/12: ghost 2669 vs 3042, muon 2389 vs 2905, proton
+2197 vs 1491, electron 2536 vs 1062, gamma 2578 vs 962, michel 1712 vs 571, led 656 vs 185.
+
+Reading:
+- The saturation is CLASS-DEPENDENT. The structured rare classes (gamma, michel, delta, led; ~8% of points) stop
+  improving at C/12 (1.2M images) on both loss and H(q) and sit at the LOWEST floors (loss 4.1-4.3, H(q) 3.2-3.5). The two
+  bulk classes (ghost 45%, muon 32%) keep falling to C and carry 82% of the C/4 -> C decrease (ghost 0.040 + muon 0.040 of
+  0.097 total). Ghost has the highest H(q) of the bulk classes at every tier and the second-highest floor (4.63; electron
+  5.45 is the highest: showers are the diffuse class).
+- The ghost floor is NOT width-independent: L lowers ghost by 0.41 and muon by 0.45, the two largest width gains (rare
+  classes 0.21-0.33). An irreducible-noise floor would not move most with width. Ghost points do have learnable structure
+  (the pulse-tail shell is a deterministic function of the true core), so "noise-like" is the wrong word for them at these
+  scales; they are the hardest-to-saturate bulk, not a floor.
+- The equipartition squeeze is visible: as the teacher sharpens with compute the rare classes lose prototype capacity
+  (proton 1609 -> 546, michel 668 -> 474) while ghost spreads over ~3600 of 4096 prototypes; their loss plateaus from C/12
+  exactly when their capacity starts to fall. The DOS objective at C/12 reverses it (rare classes x1.5-3.5 more effective
+  prototypes, ghost and muon fewer), consistent with the +0.08 probe gain there.
+- Caveat for any "floor" reading: the absolute pretext loss is set by the objective's temperature (the 0.04/0.057 cell sits
+  at 3.78 at 9.2M vs 4.57 at 0.07), so only per-class orderings and per-class saturation points are meaningful, not the
+  level. The DOS/softmap decompositions use soft targets and are not comparable on loss/KL (only on H(q) and capacity).
+
 ### WSD cooldown branch RESULT (2026-11-13 03:55): cooled-down S at 4.57M sits 0.04-0.07 BELOW the cosine-tier law on held-out, ON it on train-log; H(q) at matched images is schedule-independent again
 
 Branch `P5E.Sc2.lr8wsd.cd7` (7150255, 14.1 h, 1 H200): resumed the C/2 WSD run at step 60,620 (2.91M images, constant LR
