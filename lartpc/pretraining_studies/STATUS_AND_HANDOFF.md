@@ -862,7 +862,7 @@ checkpoints with its own re-measured ceiling -- see
   0.969 / 4.626 -> |dH| <= 0.02, the same size as the H200 trajectory's own snapshot-to-snapshot wiggle (3.643 -> 3.674 ->
   3.675 across 10.75M-13.8M). Probe ladder (15 snapshots 24k..13.8M, final_mIoU, head_last): B200 - H200 = +0.0009 +0.0006
   +0.0003 +0.0032 +0.0011 +0.0026 +0.0043 +0.0026 -0.0029 -0.0025 -0.0025 +0.0010 +0.0003 +0.0013 +0.0012 (mean +0.0008,
-  paired-bootstrap SE 0.0013; 13.8M: 0.6074 vs 0.6062); the final 14.96M probe (7150794) is still PD, H200 final 0.6061.
+  paired-bootstrap SE 0.0013; 13.8M: 0.6074 vs 0.6062); final 14.96M probe (7150794, done 2026-11-13 01:12) 0.6073 vs 0.6061 (+0.0012): 16 of 16 snapshots agree.
   Analysis array 7150864 (3 tasks, no tracebacks). CONSEQUENCE: 1-GPU B200 cells ARE fit-comparable with the H200 grid at
   S/batch 48 (the PI's cross-arch study is done for this config; the 1-GPU vs 4-GPU difference is covered by the same
   pair). Caveat: one pair, same seed -> the residual differences (nondeterministic kernels + arch) are at or below the

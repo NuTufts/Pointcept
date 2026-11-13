@@ -1571,7 +1571,8 @@ resumes) against the 4x H200 fit cell P5E.Sc1.lr8 (same seed, same config, cu124
 | H(q) / KL / loss at the end (0.07, n-weighted) | 3.656 / 0.911 / 4.567 | 3.674 / 0.896 / 4.570 | -0.018 / +0.015 / -0.003 | H200 snapshot wiggle 10.75M->13.8M: 3.643 / 3.674 / 3.675 |
 | H(q) / KL / loss at 9.2M images | 3.679 / 0.979 / 4.658 | 3.657 / 0.969 / 4.626 | +0.022 / +0.010 / +0.032 | same |
 | probe final_mIoU, 15 snapshots 24k..13.8M | mean diff +0.0008, range -0.0029..+0.0043 | | | paired-bootstrap SE 0.0013 |
-| probe at 13.8M | 0.6074 | 0.6062 | +0.0012 | final 14.96M: H200 0.6061, B200 probe 7150794 PD |
+| probe at 13.8M | 0.6074 | 0.6062 | +0.0012 | |
+| probe at the final snapshot 14.96M (7150794, done 2026-11-13 01:12) | 0.6073 | 0.6061 | +0.0012 | 16 of 16 snapshots within 0.0043 |
 
 Per-snapshot probe differences B200 - H200 (24k, 48k, 96k, 192k, 384k, 768k, 1.5M, 3.1M, 4.6M, 6.1M, 7.7M, 9.2M, 10.75M,
 12.3M, 13.8M): +0.0009 +0.0006 +0.0003 +0.0032 +0.0011 +0.0026 +0.0043 +0.0026 -0.0029 -0.0025 -0.0025 +0.0010 +0.0003
