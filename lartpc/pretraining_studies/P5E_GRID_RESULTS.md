@@ -1559,6 +1559,23 @@ Reading for the saturation question: at C/4 (3.07M images, below the ~9M-image k
 roughly one width step; whether it moves the knee is the full-C cell's question (P5E.Sc1.lr8tt04s057, epoch 9/36 at 1.45 s/iter,
 ~126 h total -> links 1-3 suffice, the 4th (7035138) is spare). Compare its ladder with Sc1.lr8 (0.606) and the law point 0.633.
 
+### Full-C temperature cell COMPLETE (P5E.Sc1.lr8tt04s057, 7023680 link 3 done 2026-11-14 06:18, 125 h on B200): the gain shrinks to +0.008 at C
+
+Probe ladder (pacer, final_mIoU, 64 epochs; 16 snapshots; the final probe 7214663 done 08:29):
+| images | 24k | 48k | 96k | 192k | 384k | 768k | 1.54M | 3.07M | 4.61M | 6.14M | 7.68M | 9.22M | 10.75M | 12.29M | 13.82M | 14.96M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S at C, 0.04/0.057 | 0.2501 | 0.2745 | 0.2866 | 0.2883 | 0.3515 | 0.4333 | 0.5224 | 0.5675 | 0.5889 | 0.6024 | 0.6083 | 0.6107 | 0.6122 | 0.6131 | 0.6136 | 0.6137 |
+| S at C, 0.07/0.1 (Sc1.lr8) | 0.2524 | 0.2765 | 0.2929 | 0.2995 | 0.3559 | 0.4294 | 0.4988 | 0.5536 | 0.5774 | 0.5908 | 0.5991 | 0.6016 | 0.6049 | 0.6062 | 0.6062 | 0.6061 |
+| diff | -0.0023 | -0.0020 | -0.0063 | -0.0112 | -0.0044 | +0.0039 | +0.0236 | +0.0139 | +0.0115 | +0.0116 | +0.0092 | +0.0091 | +0.0073 | +0.0069 | +0.0074 | +0.0076 |
+
+Same time course as at C/12 and C/4 (at or below the baseline through 192k, gain from 768k), and the final gain keeps shrinking
+with compute: **+0.024 at C/12, +0.015 at C/4, +0.0076 at C** (0.6137 vs 0.6061; paired SE 0.0013, so still real but one
+third of the C/12 value). The ladder is flat from 9.2M images (0.6107 -> 0.6137 over 5.7M images = +0.003) exactly like the
+uniform cell (0.6016 -> 0.6061): the sharper fixed-ratio temperature does NOT move the images-seen knee, it lifts the plateau by
+a shrinking offset. Temperature is closed as a knee mechanism. Held-out loss (native temperature; not comparable to the 0.07
+cells) and H(q)/KL decompositions at native and 0.07 for the 10.75M / 12.29M / 13.82M / 14.96M snapshots: array 7220150
+(cmds_tt04s057_final_2026-11-14.txt), to be entered here; the per-class loss floors at 0.07 extend the per-class block above.
+
 ### Blackwell cross-arch verdict: B200 = H200 within noise (P5E.Sc1.lr8BW1 COMPLETED 2026-11-12 14:06)
 
 The 1-GPU B200 repeat of S at C (cu128 container, batch 48 on one GPU, chain 6978897-99, 3 links with two mid-epoch
@@ -1608,6 +1625,22 @@ Then the C-images cells (P5E.Sc1.lr16ga4 / lr32ga4, drafted) at the pilot's LR: 
 ~4.50 = Sc1.lr8 -> follows IMAGES; ~4.33 (early-slope law) -> the extra batch-48 steps hurt. Smoke run dir
 sonata/p5e/_smoke_ga4_Sc4.lr32ga4 (3 snapshots) is deletable.
 
+**Interim 2026-11-14 15:50** (epoch 7/9, ~2.88M images, before the anneal; all four chains end ~23:00 today inside link 1):
+train-log mean of the last 200 micro-batches lr16 / lr32 / lr64 ga4 = 4.396 / 4.347 / 4.314 at 2.88M images (S9 at the same
+images 4.236); m976 4.313 at 2.79M (S9 4.262). Per image the accumulation cells are 0.08-0.16 nats behind S9 and the LR order
+is monotone (lr64 best, bracket not closed at the top); m976 matches lr64 at the lower LR. Probes at matched images:
+| cell | 768k | 1.54M | 2.30M |
+|---|---|---|---|
+| S9 (batch 48 cosine) | 0.4794 | 0.5200 | 0.5450 |
+| lr16ga4 | 0.4374 | 0.4854 | 0.5068 |
+| lr32ga4 | 0.4438 | 0.4873 | 0.5117 |
+| lr64ga4 | 0.4492 | 0.4999 | 0.5236 |
+| lr32ga4m976 | 0.4562 | 0.5191 | 0.5464 |
+The teacher-clock cell (m976: EMA horizon ~8k images like every batch-48 cell) is ON the S9 probe curve at 1.54M and 2.30M
+while the three 0.994 cells are 0.02-0.04 below: at matched images the EMA horizon in images, not the optimizer step count,
+sets the probe. The loss gap (m976 still +0.05 above S9 per image) is the optimizer-path-length part. Final readings after
+the anneal.
+
 ### WSD main run RESULT (2026-11-13 15:30): cooled S at 7.48M held-out 4.503 = the cosine S-at-C cell at HALF the images; WSD is a constant ~0.06 below cosine with the SAME late slope; probes converge with cosine by 4.6M images; the cooldown lowers the loss, not the probe
 
 P5E.Sc2.lr8wsd (7095586 -> 7095587) COMPLETED 2026-11-13 15:15: 18 epochs = 7,482,240 images, 155,880 steps (warm-up 3,840,
@@ -1641,11 +1674,12 @@ KL (0.954 -> 0.861), and the cooled decomposition loss 4.570 equals the cosine c
 **Probes** (pacer, final_mIoU, 64 epochs; cosine Sc1.lr8 at the same snapshot in brackets):
 | images | 24k | 48k | 96k | 192k | 384k | 768k | 1.54M | 3.07M | 4.61M | 5.95M | 6.14M | 7.48M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| WSD main | 0.2807 | 0.3137 | 0.3294 | 0.3668 | 0.4178 | 0.4732 | 0.5224 | 0.5623 | 0.5803 | 0.5893 | 0.5923 | running (7193135) |
+| WSD main | 0.2807 | 0.3137 | 0.3294 | 0.3668 | 0.4178 | 0.4732 | 0.5224 | 0.5623 | 0.5803 | 0.5893 | 0.5923 | **0.5995** |
 | cosine S at C | 0.2524 | 0.2765 | 0.2929 | 0.2995 | 0.3559 | 0.4294 | 0.4988 | 0.5536 | 0.5774 | | 0.5908 | 0.5991 (7.68M) |
-| diff | +0.028 | +0.037 | +0.037 | +0.067 | +0.062 | +0.044 | +0.024 | +0.009 | +0.003 | | +0.002 | |
+| diff | +0.028 | +0.037 | +0.037 | +0.067 | +0.062 | +0.044 | +0.024 | +0.009 | +0.003 | | +0.002 | +0.000 (vs 7.68M) |
 Branch cd7 (cooled from epoch 7): 3.07M 0.5644, 3.84M 0.5745, 4.57M 0.5750 vs the main run UNCOOLED at 4.61M 0.5803 -> the
 cooldown lowered the loss by 0.107 and the probe by -0.005 (effective rank falls in the anneal, as in the cosine cells).
+The 7.48M probe (7193135, done 2026-11-14 00:03) is 0.5995 vs the cosine cell's 0.5991 at 7.68M and 0.6061 at its 14.96M end: the cooled WSD end sits ON the cosine probe curve at matched images.
 The WSD probe lead is large early (constant LR vs the cosine ramp) and converges to the cosine curve by 4.6M images (paired SE
 ~0.0013): on the probe axis the two schedules meet at the same image count.
 **Verdict on the 2026-11-10 question** (is the images-seen saturation a schedule effect?): no. H(q) and the probe at matched
@@ -1796,7 +1830,7 @@ Refit with the S C/36 and C/12 points replaced by their seed means (`scratchpad 
 Reading:
 - The measured seed SD (0.007-0.027 nats) is at the assumed NOISE of 0.01-0.02 and 7-20x smaller than the 0.18-nat
   shortfall of the C point below the power-law extrapolation. Seed noise cannot make the knee; the lack-of-error-bars
-  reading of the Chinchilla comparison is closed on the loss axes (probe SD pending: the pacer is probing the seed snapshots).
+  reading of the Chinchilla comparison is closed on the loss axes (probe SD measured 2026-11-14: 0.003 at C/36, 0.007 at C/12, below).
 - The s0 fit cells sit about 1 SD off their seed means in opposite directions (C/36 low, C/12 high), which made the s0
   C/36->C/12 drop look too small on held-out; with seed means the early slope is a clean power law (beta 0.27 / 0.53 held-out / train-log)
   and the C/4->C step still demands beta ~0.9-1.2, i.e. the knee is sharper, not softer, after reseeding.
@@ -1804,6 +1838,18 @@ Reading:
   rms improves by 0.003 on held-out. `fit_compute_surface.py` NOISE loss entries set to the measured 0.02 (was 0.01; it only
   scales the Monte Carlo error bars, the point estimates are unchanged). Whether the fit should use seed means for the S
   C/36 and C/12 points (it uses s0 now) is the PI's call; the deltas are -0.014 / +0.037 held-out and -0.020 / +0.008 train-log. The s0 C/12 held-out value is the highest of the four seeds by 0.037; the C/36 s0 is the lowest of its four: no sign of a 4-GPU-vs-1-GPU offset (consistent with BW1).
+
+**Probe SD (2026-11-14; pacer final-snapshot probes, final_mIoU, 64 epochs):**
+
+| tier | s0 | s1 | s2 | s3 | mean | SD |
+|---|---|---|---|---|---|---|
+| C/36 lr32 (416k images) | 0.4239 | 0.4199 | 0.4246 | 0.4258 | 0.4235 | 0.0026 |
+| C/12 lr32 (1.25M images) | 0.4823 | 0.4819 | 0.4855 | 0.4691 | 0.4797 | 0.0072 |
+
+The across-seed probe SD (0.003-0.007) is 2-6x the paired-bootstrap SE of one probe (0.0013) and 1-2x the marginal SE
+(0.0045): same-seed comparisons (B200 vs H200, tt04s057 vs its baseline, WSD vs cosine at matched images) are tighter than
+reseeded ones. It is still 8-20x smaller than the tier steps (C/36 -> C/12 +0.056, C/12 -> C/4 +0.074) and the fit-cell
+s0 values sit within 0.4 SD of their seed means on the probe axis; `fit_compute_surface.py` NOISE probe stays at 0.005.
 
 ### Error bars + constant-rate slope: seed repeats and a WSD cooldown branch LAUNCHED (PI 2026-11-12)
 

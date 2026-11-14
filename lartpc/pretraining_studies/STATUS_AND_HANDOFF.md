@@ -915,3 +915,17 @@ checkpoints with its own re-measured ceiling -- see
   LR (sqrt scaling predicts lr32) and the momentum convention for the C-images cells (Sc1.lr16ga4 / lr32ga4 drafted, not
   launched). Compare on held-out (pretext_val_loss.py), train-log tail, H(q)/KL and probe at matched IMAGES; the pacer probes
   P5E.S* snapshots automatically. The 0.07/0.1 temperatures are unchanged, so the loss IS comparable to S9.
+- 2026-11-14 00:03 WSD 7.48M PROBE (7193135) DONE: 0.5995 vs cosine Sc1.lr8 0.5991 at 7.68M -> the cooled WSD end is on the
+  cosine probe curve at matched images (block updated). Seed-cell final-snapshot probes all done: C/36 lr32 s0-s3
+  0.4239/0.4199/0.4246/0.4258 (SD 0.0026), C/12 lr32 0.4823/0.4819/0.4855/0.4691 (SD 0.0074) -> probe seed SD 0.003-0.007
+  (table in the seed RESULT block; NOISE probe 0.005 unchanged).
+- 2026-11-14 06:18 FULL-C TEMPERATURE CELL COMPLETE (P5E.Sc1.lr8tt04s057, 7023680 link 3, 125 h; link 4 7035138 exited in 23 s).
+  Final probe (7214663) 0.6137 vs Sc1.lr8 0.6061: gain +0.0076 at C after +0.024 (C/12) and +0.015 (C/4); ladder flat from
+  9.2M like the uniform cell -> temperature lifts the plateau by a shrinking offset and does NOT move the knee (block
+  "Full-C temperature cell COMPLETE"). Analyses (held-out native + H(q)/KL at native and 0.07 for 10.75M/12.29M/13.82M/14.96M):
+  array 7220150, cmds_tt04s057_final_2026-11-14.txt, submitted 15:50.
+- 2026-11-14 13:28 host allocation 7088985 TIMEOUT (background watchers died); new host 7220089 (pax077, 4 d) from 15:43.
+  The pacer re-submitted itself (7216846 from 10:18, 994 probes). Watchers restarted for array 7220150 and the pilot chains.
+- 2026-11-14 15:50 GA4 PILOTS INTERIM (epoch 7/9, 2.88M images, end ~23:00 inside link 1): loss per image behind S9 by
+  0.08-0.16 nats, LR order monotone (lr64 best); m976 probe ON the S9 curve at 1.54M/2.30M (0.5191/0.5464 vs 0.5200/0.5450)
+  while the 0.994 cells are 0.02-0.04 below -> EMA horizon in images sets the probe at matched images (block interim table).
