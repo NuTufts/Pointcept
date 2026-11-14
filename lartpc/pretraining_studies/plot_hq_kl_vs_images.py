@@ -33,12 +33,12 @@ CELLS = [
     ("L at C", "P5E.Lc1.lr8-mc_lm_416k_c1_mup_lr8-s0", "L", "C", "std"),
     ("S at C/12, 0.04/0.057", "P5E.Sc12.lr32tt04s057-mc_lm_416k_c12_lr32_tt04s057-s0", "S", "C/12", "tt07"),
     ("S at C/4, 0.04/0.057", "P5E.Sc4.lr16tt04s057-mc_lm_416k_c4_lr16_tt04s057-s0", "S", "C/4", "tt07"),
-    ("S at C, 0.04/0.057 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt07"),
+    ("S at C, 0.04/0.057", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt07"),
     # the same cells at their TRAINING teacher temperature 0.04 (PI 2026-11-10: the entropy is not comparable
     # across training temperatures, so show the native read too; default output name = native temperature)
     ("S at C/12, 0.04/0.057 @0.04", "P5E.Sc12.lr32tt04s057-mc_lm_416k_c12_lr32_tt04s057-s0", "S", "C/12", "tt04"),
     ("S at C/4, 0.04/0.057 @0.04", "P5E.Sc4.lr16tt04s057-mc_lm_416k_c4_lr16_tt04s057-s0", "S", "C/4", "tt04"),
-    ("S at C, 0.04/0.057 @0.04 (running)", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt04"),
+    ("S at C, 0.04/0.057 @0.04", "P5E.Sc1.lr8tt04s057-mc_lm_416k_c1_lr8_tt04s057-s0", "S", "C", "tt04"),
     # WSD schedule test (PI 2026-11-10): S at C/2, constant LR 0.8e-3 / momentum 0.994 until 5.95M images, then a
     # 32k-step cooldown; read at its own temperature 0.07 (default output name)
     ("S at C/2, WSD (cooled end 7.48M)", "P5E.Sc2.lr8wsd-mc_lm_416k_c2_lr8_wsd-s0", "S", "C/2", "wsd"),

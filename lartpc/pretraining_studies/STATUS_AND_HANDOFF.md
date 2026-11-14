@@ -929,3 +929,7 @@ checkpoints with its own re-measured ceiling -- see
 - 2026-11-14 15:50 GA4 PILOTS INTERIM (epoch 7/9, 2.88M images, end ~23:00 inside link 1): loss per image behind S9 by
   0.08-0.16 nats, LR order monotone (lr64 best); m976 probe ON the S9 curve at 1.54M/2.30M (0.5191/0.5464 vs 0.5200/0.5450)
   while the 0.994 cells are 0.02-0.04 below -> EMA horizon in images sets the probe at matched images (block interim table).
+- 2026-11-14 16:15 tt04s057 FINAL ANALYSES DONE (array 7220150, 9/9 COMPLETED, ~7 min each on A100): held-out native 3.670;
+  H(q) flat from 9.2M at both read-out temperatures (0.07: 4.683 -> 4.680; 0.04: 2.358 -> 2.321) like the uniform cell -> the
+  temperature recipe does not move the knee (table in the block "Full-C temperature cell COMPLETE"); figure
+  hq_kl_vs_images_2026-11-14.png regenerated and sent. Temperature axis CLOSED at S on all three tiers.

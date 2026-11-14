@@ -1573,8 +1573,25 @@ with compute: **+0.024 at C/12, +0.015 at C/4, +0.0076 at C** (0.6137 vs 0.6061;
 third of the C/12 value). The ladder is flat from 9.2M images (0.6107 -> 0.6137 over 5.7M images = +0.003) exactly like the
 uniform cell (0.6016 -> 0.6061): the sharper fixed-ratio temperature does NOT move the images-seen knee, it lifts the plateau by
 a shrinking offset. Temperature is closed as a knee mechanism. Held-out loss (native temperature; not comparable to the 0.07
-cells) and H(q)/KL decompositions at native and 0.07 for the 10.75M / 12.29M / 13.82M / 14.96M snapshots: array 7220150
-(cmds_tt04s057_final_2026-11-14.txt), to be entered here; the per-class loss floors at 0.07 extend the per-class block above.
+cells): **3.670** (`pretext_loss_asis_seed0.json`, 5000 val events, eval mode; train subset 3.6704, gap 0.0004). Decompositions
+(array 7220150, cmds_tt04s057_final_2026-11-14.txt; val, n_points-weighted) at 0.07 and at the cell's own 0.04, next to the
+uniform cell at the same snapshots:
+
+| images | uniform H(q) / KL / loss (0.07) | 0.04/0.057 cell read at 0.07 | 0.04/0.057 cell read at 0.04 |
+|---|---|---|---|
+| 6.14M | 3.696 / 0.946 / 4.643 | 4.737 / 1.177 / 5.914 | 2.464 / 1.400 / 3.864 |
+| 7.68M | 3.672 / 0.970 / 4.642 | 4.709 / 1.183 / 5.892 | 2.401 / 1.421 / 3.822 |
+| 9.22M | 3.657 / 0.969 / 4.626 | 4.683 / 1.189 / 5.872 | 2.358 / 1.417 / 3.776 |
+| 10.75M | 3.643 / 0.983 / 4.626 | 4.685 / 1.200 / 5.885 | 2.343 / 1.426 / 3.769 |
+| 12.29M | 3.674 / 0.937 / 4.611 | 4.680 / 1.162 / 5.842 | 2.331 / 1.371 / 3.702 |
+| 13.82M | 3.675 / 0.904 / 4.579 | 4.678 / 1.150 / 5.828 | 2.321 / 1.337 / 3.658 |
+| 14.96M | 3.674 / 0.896 / 4.569 | 4.680 / 1.144 / 5.825 | 2.321 / 1.325 / 3.645 |
+
+H(q) of the 0.04/0.057 cell is flat from 9.2M at BOTH read-out temperatures (0.07: 4.683 -> 4.680; 0.04: 2.358 -> 2.321), the
+same plateau as the uniform cell (3.657 -> 3.674); the anneal gain is again all KL (-0.045 at 0.07, -0.09 at 0.04) and the
+held-out loss moves 3.776 -> 3.645 while the probe moves 0.6107 -> 0.6137. The 0.07 read-out of a 0.04-trained prototype
+table is a flatter target (H 4.68 vs 3.67), so the two cells' H(q) values are not on one scale; the shape is. Figure
+`exp/probes/analysis/hq_kl_vs_images_2026-11-14.png` (plot labels "(running)" retired).
 
 ### Blackwell cross-arch verdict: B200 = H200 within noise (P5E.Sc1.lr8BW1 COMPLETED 2026-11-12 14:06)
 
