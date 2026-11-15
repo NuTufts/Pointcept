@@ -490,13 +490,19 @@ class WSDLR(lr_scheduler.LambdaLR):
         div_factor=100.0,
         final_div_factor=1000.0,
         cooldown="sqrt",
+        stable_end=None,
         last_epoch=-1,
     ):
         assert cooldown in ("linear", "cos", "sqrt"), cooldown
         assert warmup_iters + cooldown_iters <= total_steps, (warmup_iters, cooldown_iters, total_steps)
         start = 1.0 / div_factor
         final = 1.0 / (div_factor * final_div_factor)
-        stable_end = total_steps - cooldown_iters
+        # stable_end (2026-11-15, WSD cooldown BRANCHES): absolute optimizer step at which the cooldown
+        # starts. Default None = total_steps - cooldown_iters (byte-identical). A branch resumed from a
+        # stable-phase checkpoint at step B sets stable_end=B and cooldown_iters=0.2*B; the LR reaches the
+        # floor at B + cooldown_iters and stays there (a StopAtIter hook ends the run at that step).
+        stable_end = total_steps - cooldown_iters if stable_end is None else int(stable_end)
+        assert warmup_iters <= stable_end <= total_steps, (warmup_iters, stable_end, total_steps)
         self.phases = dict(total_steps=total_steps, warmup_iters=warmup_iters,
                            cooldown_iters=cooldown_iters, stable_end=stable_end, cooldown=cooldown)
 

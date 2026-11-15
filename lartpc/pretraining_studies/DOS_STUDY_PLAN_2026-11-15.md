@@ -1,0 +1,77 @@
+# DOS study plan (PI 2026-11-15): sweeps on small cells, then an open-horizon DOS run to test the knee
+
+**Question.** The uniform Sonata objective saturates in images seen (the "knee": S at C sits 0.18 nats
+above the small-tier power law; H(q) sharpening stops at ~9M images; probe plateau 0.6016 -> 0.6061 from
+9.2M to 15M images). DOS (observable student input + softmap target + Zipf prior) gave +0.08 probe at
+C/12 (0.563 vs 0.482). Does an optimised DOS run move or remove the knee?
+
+**Method.** Tune the DOS recipe on S cells at C/36 and C/12 (probe seed SD 0.003 / 0.007, so gains
+above 0.01 are real), transfer with a measured LR-vs-compute slope, then run ONE open-horizon S DOS run
+and read it as it grows. Compare DOS cells on probe / LDA / prototype occupancy, never on raw loss
+(objectives differ); within the DOS family the cooled held-out loss is its own fit axis.
+
+## Why WSD (warm-up / stable / decay) instead of the tier cosine cells
+
+- The knee test needs an open horizon: a stable-phase run continues (to C, 2C) and cooldown BRANCHES
+  from the retained `model/epoch_N.pth` give the cooled loss at any epoch. One run replaces the ladder.
+- Probe/LDA along the stable phase are the ladder points: uncooled WSD probe = annealed tier cell at
+  matched images (0.418 at 384k vs the annealed C/36 cell 0.424; converged with the cosine curve past
+  4.6M; the cooldown costs the probe 0.005). WSD RESULT 2026-11-13 in P5E_GRID_RESULTS.md.
+- Cooled branches have the cosine cells' late slope with a constant offset (-0.06), so the DOS
+  family's own loss law is readable from branches.
+
+Conventions (fixed 2026-11-15):
+1. Cooldown = 20% of the steps at the branch point (Hagele et al. 2024): 1,732 steps at epoch 1
+   (C/36), 5,196 at epoch 3 (C/12), 15,588 at epoch 9 (C/4), 62,352 at epoch 36 (C). LR 1-sqrt to
+   lr/1e5, momentum 0.994 -> 1, WD 0.04 -> 0.2 over the cooldown; the branch stops exactly at the
+   cooled step (StopAtIter hook; snapshot + model_last there). Check: lr32 cooled from epoch 3 with
+   20% (cd3) and 50% (cd3L, 1.5 epochs) must give the same ordering / a small gap.
+2. LR is read AFTER cooling (uncooled checkpoints are biased against high LR). Cooling each LR cell at
+   epoch 1 and epoch 3 gives the optimum at two horizons from the same runs; the long run takes the
+   rate that wins at the longest cooled horizon (the uniform optimum fell as ~D^-0.5).
+3. Warm-up 1,560 steps (6% of the C/12 run = the cosine C/12 cells' warm-up) for LR, mask size /
+   ratio and teacher temperature; constant LR / momentum 0.994 / WD 0.04 in the stable phase.
+4. Data pipeline = the uniform fit cells (asis labels, drop_cosmics 0.9, seed 0, same event order).
+   Cosmic fraction / vertex anchoring / ghost removal are NOT varied: the knee comparison with the
+   uniform ladder at matched images needs identical inputs.
+5. Batch changes keep the teacher horizon fixed in IMAGES: momentum per step = 0.994^(B/48)
+   (ga4 pilots 2026-11-15: the EMA horizon in images sets the probe). Under DOS the target is
+   per cloud, so batch is a pure optimiser knob and gradient accumulation is a faithful stand-in.
+6. One GPU per S cell (gpu|blackwell, submit_pretrain_1gpu.sbatch); 1-GPU B200/H200 cells are
+   fit-comparable (BW1 verdict 2026-11-12). Pretraining never on A100.
+
+## Runs
+
+| phase | cells | run | reads | GPU-h |
+|---|---|---|---|---|
+| 1 LR | `P5E.Sc12.lr{16,32,64,128}dosw` (batch 48) | stable to 3 epochs; branches `.cd1` (epoch 1, 1,732 steps), `.cd3` (epoch 3, 5,196); lr32 also `.cd3L` (12,990) | LR optimum at C/36 and C/12 + slope; uncooled-probe = annealed-cell check vs the cosine `P5E.Sc12.lr32dos` (0.563) | ~60 |
+| 2 batch | 24 / 96 / 192 at the phase-1 rate x sqrt and x linear co-scaling, momentum 0.994^(B/48); one batch-96 control at 0.994 | same | batch + momentum recipe at two horizons | ~100 |
+| 3 knobs | one-change cells around the phase-2 recipe at C/36: EMA horizon x0.5 / x2, WD x2, temperatures (0.04/0.057, 0.1/0.14), zipf_alpha 1.0 / 1.6, K 1024 / 8192, mask ratio 0.8 / 0.9, softmap_num_iter 10 | stable to 1 epoch + 0.2-epoch branch | one-change effects (probe SD 0.003) | ~60 |
+| 4 ladder (PI) | the winning recipe | resume its phase-1/2 run from epoch 3 and continue to 9, 18, 36, 72 with branches at each | DOS loss law and probe curve past the knee | 125+ per 36 epochs |
+| 5 control (PI) | uniform WSD `P5E.Sc2.lr8wsd` | continue from `model/epoch_14.pth` (5.8M images) to 36 / 72 with branches | paired uniform-WSD comparison at matched images past 9M | 125+ |
+
+Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); phases 4-5 are the PI's call.
+
+## Knee criterion
+- Within the DOS family: its own cooled held-out power law over the branch points C/36, C/12, C/4, C
+  (does the C point fall below the small-tier extrapolation by less than the uniform family's 0.18?).
+- Across families: probe / LDA ladders at matched images vs uniform S at C (`P5E.Sc1.lr8`, plateau
+  +0.0045 from 9.2M to 15M). A DOS probe still climbing past 9M images = the knee has moved.
+- Prototype occupancy by class (`analyze_prototype_class_map.py`) at matched images.
+
+## Mechanics (added 2026-11-15, all default-identical)
+- `WSDLR(stable_end=)` (pointcept/utils/scheduler.py), `WeightDecaySchedular(cooldown_start=)` and
+  `StopAtIter(stop_iter=)` (pointcept/engines/hooks/misc.py), `Sonata(momentum_cooldown_start=)`;
+  unit test `lartpc/pretraining_studies/test_wsd_branch.py` (container, CPU).
+- Generator: `_dosw_cell` / `_dosw_branch` in gen_p05_configs.py (`DOSW_CELLS`, token `HOOKS_EXTRA`);
+  cells in `--tier-cells`, so the pacer probes their snapshots (P5E.S*).
+- Main cell: `sbatch --parsable --export=ALL,RESUME=0 --job-name=p1g_<cell>_1 submit_pretrain_1gpu.sbatch <cfg> <run dir>`.
+- Branch: when `<parent>/model/epoch_<E>.pth` exists,
+  `sbatch --export=ALL,RESUME=0 --job-name=p1g_<cell>.cd<E>_1 submit_pretrain_1gpu.sbatch <branch cfg> <branch run dir> resume=True weight=<parent>/model/epoch_<E>.pth`.
+- Continuation: a config with more epochs (same stable settings), resumed from `epoch_N.pth`
+  (`extend_scheduler=False`; WSD phases are absolute steps, so the stable phase simply extends).
+- Cooled read-outs: `pretext_val_loss.py --weight snapshot/snapshot_iter<stop>_img<N>.pth` and the
+  per-class decomposition; probes/LDA via the pacer.
+
+## Log
+- 2026-11-15: plan agreed (PI); mechanics + 13 configs committed; phase 1 launched (see STATUS_AND_HANDOFF.md).

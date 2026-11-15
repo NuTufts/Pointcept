@@ -431,7 +431,7 @@ hooks = [
     # Resumable mid-epoch saves + retained weights-only snapshots (WP2).
     dict(type="IterCheckpointSaver", save_iter_freq=50, keep_history=False,
          snapshot_at_iters=snapshot_at_iters),
-    dict(type="SignalCheckpointHook", check_every_n_iter=30),
+@HOOKS_EXTRA@    dict(type="SignalCheckpointHook", check_every_n_iter=30),
     # M5: per-batch truth-class composition (implementation plan WP5).
     dict(type="BatchCompositionLogger", log_frequency=50,
          segment_key="global_segment"),
@@ -1257,6 +1257,9 @@ def build_ssl(run_id, filename, header, overrides):
         # cell (P5E.Sc2.lr8wsd) overrides it with WSDLR and adds a WD cooldown.
         SCHEDULER_BLOCK=overrides.get("SCHEDULER_BLOCK", SCHEDULER_ONECYCLE),
         WD_HOOK_EXTRA=overrides.get("WD_HOOK_EXTRA", ""),
+        # Extra hook dicts inserted after IterCheckpointSaver (2026-11-15: StopAtIter for WSD cooldown
+        # branches); default "" renders every existing config byte-identically.
+        HOOKS_EXTRA=overrides.get("HOOKS_EXTRA", ""),
         # Seed (2026-11-12, PI: error bars on the fit points): default 0 renders every existing config
         # byte-identically; the seed-repeat cells (P5E.Sc36.lr32 / Sc12.lr32 -s1..s3) override it.
         SEED=overrides.get("SEED", 0),
@@ -2044,6 +2047,106 @@ _p5e("P5E.Sc2.lr8wsd.cd7-mc_lm_416k_c2_lr8_wsd_cd7-s0",
      **WIDTH_S)
 P5E_TIER_CELLS.append(("P5E.Sc2.lr8wsd.cd7", "P5E.Sc2.lr8wsd.cd7-mc_lm_416k_c2_lr8_wsd_cd7-s0",
                        "pretrain-sonata-p5e-sc2-lr8-wsd-cd7-mc-lm-416k.py"))
+
+# =============================================================================
+# DOS study (PI 2026-11-15; plan: lartpc/pretraining_studies/DOS_STUDY_PLAN_2026-11-15.md).
+# Every DOS cell is a WARM-UP / STABLE run (no cooldown in the main run) so it can be CONTINUED
+# (resume from model/epoch_N.pth under a config with more epochs) and read at any epoch through
+# cooldown BRANCHES: resume from epoch_N.pth under a branch config that cools down over 20% of
+# the steps at the branch point (LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2) and stops
+# exactly at the cooled step (StopAtIter). Uncooled snapshots give the probe/LDA vs images curve
+# (probe is schedule-independent at matched images, WSD RESULT 2026-11-13); branches give the
+# cooled loss points. Warm-up 1,560 steps = 6% of the C/12 run = the cosine C/12 cells' warm-up
+# (74,880 images at batch 48), so the first 3 epochs of lr32dosw differ from P5E.Sc12.lr32dos
+# only by the missing anneal. Data pipeline = the uniform fit cells (asis, drop_cosmics 0.9,
+# seed 0). One GPU each (submit_pretrain_1gpu.sbatch; gpu|blackwell).
+# Phase 1 = LR bracket at batch 48: lr16 / lr32 / lr64 / lr128, stable to 3 epochs, branches at
+# epoch 1 (cd1, 1,732 steps) and epoch 3 (cd3, 5,196 steps); lr32 also cd3L (12,990 steps = 1.5
+# epochs, the cooldown-length check). Phase 2 (batch) and 3 (knobs) cells are added here later.
+# =============================================================================
+DOS_MODEL_EXTRA = ("    student_input='visible',\n    target_mode='softmap',\n"
+                   "    sinkhorn_prior='zipf',\n    zipf_alpha=1.3,\n")
+DOSW_WARMUP_ITERS = 1560
+DOSW_CELLS = {}   # cell -> dict(run_id=..., epochs=..., batch=..., lr=...) for the branch builder + launcher
+
+
+def _wsd_sched_block(warmup, cooldown, stable_end=None):
+    se = ("" if stable_end is None else
+          f"\n    stable_end={stable_end},        # cooldown BRANCH: the cooldown starts at this global step")
+    return f"""scheduler = dict(
+    type="WSDLR",            # warm-up / stable / decay, fixed-length phases in steps (Hagele et al. 2024)
+    warmup_iters={warmup},
+    cooldown_iters={cooldown},{se}
+    cooldown="sqrt",         # lr = max_lr * (1 - sqrt(p)) over the cooldown
+    div_factor=100.0,
+    final_div_factor=lr_final_div_factor,
+)
+"""
+
+
+def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
+               model_extra="", runtime_extra=""):
+    """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up)."""
+    ipe = N_MC_TRAIN_FILES // batch
+    snaps = sorted(set([img // batch for img in [24_000 * 2 ** i for i in range(6)] if img // batch <= epochs * ipe]
+                       + [e * ipe for e in range(1, epochs + 1)]))
+    run_id = f"{cell}-{run_tail}-s0"
+    _p5e(run_id, fname, hdr, EPOCH=epochs, SNAPSHOT_ITERS=snaps, BASE_LR=lr, BATCH_SIZE=batch,
+         MOMENTUM_BASE=momentum, MODEL_EXTRA=DOS_MODEL_EXTRA + model_extra, RUNTIME_EXTRA=runtime_extra,
+         SCHEDULER_BLOCK=_wsd_sched_block(DOSW_WARMUP_ITERS, 0),
+         WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={DOSW_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (no cooldown in the main run)"),
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr,
+                            momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra)
+
+
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
+    """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
+    this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
+    Launch (RESUME=0 so the launcher adds no model_last resume):
+      sbatch --export=ALL,RESUME=0 --job-name=p1g_<cell>_1 submit_pretrain_1gpu.sbatch <cfg> <run dir> \\
+          resume=True weight=sonata/p5e/<parent run_id>/model/epoch_<E>.pth"""
+    c = DOSW_CELLS[parent]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    bstep = branch_epoch * ipe
+    stop = bstep + int(cooldown_iters)
+    cell = f"{parent}.{tag}"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    hdr = (f"DOS WSD cooldown BRANCH of {parent}: resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
+           f"{bstep * c['batch']:,} images, constant-LR phase) and cool down over {int(cooldown_iters):,} steps "
+           f"({int(cooldown_iters) / ipe:.2f} epochs,\n{100 * int(cooldown_iters) / bstep:.0f}% of the steps at the branch): "
+           f"LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2; StopAtIter ends the run at\n"
+           f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
+    n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
+    _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=DOS_MODEL_EXTRA + c["model_extra"], RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(DOSW_WARMUP_ITERS, int(cooldown_iters), stable_end=bstep),
+         WD_HOOK_EXTRA=f", cooldown_iters={int(cooldown_iters)}, cooldown_start={bstep}",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={DOSW_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters={int(cooldown_iters)},  # momentum 0.994 until the cooldown, then cosine -> 1"
+                             f"\n    momentum_cooldown_start={bstep},"),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+for _lr, _tag in ((1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, "lr64"), (12.8e-3, "lr128")):
+    _cell = f"P5E.Sc12.{_tag}dosw"
+    _dosw_cell(_cell, f"mc_lm_416k_c12_{_tag}_dosw", f"pretrain-sonata-p5e-sc12-{_tag}dosw-mc-lm-416k.py",
+               f"DOS study phase 1 (LR bracket): S-width, full DOS objective (observable input + softmap +\n"
+               f"Zipf 1.3), lr={_lr} at batch 48, WARM-UP / STABLE schedule (1,560-step warm-up, then\n"
+               f"constant LR / momentum 0.994 / WD 0.04, NO cooldown) for 3 epochs of the 416k list (C/12 =\n"
+               f"1,247,040 images). Cooled read-outs come from the cd1 / cd3 branch configs; continue the run\n"
+               f"by resuming model/epoch_3.pth under a longer config. Everything else = P5E.Sc12.lr32dos.",
+               lr=_lr)
+    _dosw_branch(_cell, 1, 1732, "cd1")      # C/36 point: 20% of 8,660
+    _dosw_branch(_cell, 3, 5196, "cd3")      # C/12 point: 20% of 25,980
+_dosw_branch("P5E.Sc12.lr32dosw", 3, 12990, "cd3L")   # cooldown-length check: 50% (1.5 epochs) vs 20%
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,

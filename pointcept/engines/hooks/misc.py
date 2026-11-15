@@ -1177,6 +1177,7 @@ class WeightDecaySchedular(HookBase):
         extend_scheduler=False,
         original_total_steps=None,
         cooldown_iters=None,
+        cooldown_start=None,
     ):
         """
         Weight decay scheduler with cosine annealing.
@@ -1198,6 +1199,10 @@ class WeightDecaySchedular(HookBase):
         # 2026-11-10 WSD support: when set, WD stays at base_value until
         # total_steps - cooldown_iters and follows the cosine to final_value only in the cooldown.
         self.cooldown_iters = cooldown_iters
+        # 2026-11-15 WSD cooldown branches: absolute step at which the WD cooldown starts (default
+        # None = total_steps - cooldown_iters, byte-identical); the cosine then ends at
+        # cooldown_start + cooldown_iters and WD stays at final_value afterwards.
+        self.cooldown_start = cooldown_start
         self.scheduler = None
 
     def before_train(self):
@@ -1247,13 +1252,18 @@ class WeightDecaySchedular(HookBase):
             # Standard behavior: cosine from base to final over total steps
             # (with cooldown_iters: constant base, then cosine over the last cooldown_iters)
             wsd_kw = {}
+            total_iters = new_total_steps
             if self.cooldown_iters is not None:
-                wsd_kw = dict(start_value=self.base_value,
-                              warmup_iters=new_total_steps - int(self.cooldown_iters))
+                if self.cooldown_start is None:
+                    cd_start = new_total_steps - int(self.cooldown_iters)
+                else:
+                    cd_start = int(self.cooldown_start)
+                    total_iters = cd_start + int(self.cooldown_iters)
+                wsd_kw = dict(start_value=self.base_value, warmup_iters=cd_start)
             self.scheduler = CosineScheduler(
                 base_value=self.base_value,
                 final_value=self.final_value,
-                total_iters=new_total_steps,
+                total_iters=total_iters,
                 **wsd_kw,
             )
             self.scheduler.iter = curr_step
@@ -1467,3 +1477,48 @@ class LossWeightScheduler(HookBase):
     def after_epoch(self):
         """Increment epoch counter."""
         self.current_epoch += 1
+
+
+@HOOKS.register_module()
+class StopAtIter(HookBase):
+    """Stop training cleanly at a GLOBAL step (epoch * len(loader) + iter_in_epoch), saving a
+    resumable ``model/model_last.pth`` first (same routine as SignalCheckpointHook) and then
+    requesting the trainer stop, so ``after_epoch`` does not run. Added 2026-11-15 for WSD
+    cooldown BRANCHES: a branch resumed from a stable-phase checkpoint at step B cools down over
+    0.2 B steps and must end mid-epoch at B + 0.2 B. Place it AFTER IterCheckpointSaver in the
+    hook list so a weights-only snapshot scheduled at the same step is written before the stop.
+
+    Args:
+        stop_iter: global step at which to stop (the step whose after_step triggers the stop).
+        save_rng_state: snapshot RNG state in the saved checkpoint.
+    """
+
+    def __init__(self, stop_iter, save_rng_state=True):
+        self.stop_iter = int(stop_iter)
+        self.save_rng_state = save_rng_state
+
+    def before_train(self):
+        self.trainer.logger.info(f"[StopAtIter] training will stop at global step {self.stop_iter}")
+
+    def after_step(self):
+        iter_in_epoch = self.trainer.comm_info["iter"] + 1
+        global_step = self.trainer.epoch * len(self.trainer.train_loader) + iter_in_epoch
+        if global_step < self.stop_iter:
+            return
+        # Never stop mid-accumulation (gradient_accumulation_steps > 1); retry on the next step.
+        if getattr(self.trainer, "_gradient_accumulation_counter", 0) != 0:
+            return
+        if is_main_process():
+            self.trainer.logger.info(
+                f"[StopAtIter] global step {global_step} >= {self.stop_iter}: saving and stopping "
+                f"at epoch={self.trainer.epoch} iter={iter_in_epoch}"
+            )
+            _save_resumable_checkpoint(
+                self.trainer,
+                iter_in_epoch,
+                save_rng_state=self.save_rng_state,
+                keep_history=False,
+                log_prefix="[StopAtIter]",
+            )
+        comm.synchronize()
+        self.trainer._stop_requested = True

@@ -940,3 +940,14 @@ checkpoints with its own re-measured ceiling -- see
   1 seed SD of S9); the residual is all H(q) (less sharpening at 4x fewer steps); the teacher horizon in images sets the
   probe (m976 = S9 at every anchor); LR bracket monotone to lr64 (sqrt co-scaling wrong); momentum convention matters more
   than LR. Block "C/4 gradient-accumulation pilots RESULT". C-images cells: use m976 at lr >= lr64 = PI call, NOT launched.
+- 2026-11-15 ~02:00 DOS STUDY STARTED (PI: sweep LR and batch on small cells with the DOS objective, then an optimal
+  DOS run at C to see if the knee is reduced; WSD instead of cosine so the run can be continued and branched). Plan:
+  lartpc/pretraining_studies/DOS_STUDY_PLAN_2026-11-15.md. Mechanics (default-identical): WSDLR(stable_end=),
+  WeightDecaySchedular(cooldown_start=), StopAtIter hook, Sonata(momentum_cooldown_start=); unit test
+  test_wsd_branch.py PASSES (container). Generator: _dosw_cell / _dosw_branch, token HOOKS_EXTRA; 13 configs (4 main
+  + 9 branches), 146 existing configs byte-identical. PHASE 1 LAUNCHED: P5E.Sc12.lr16dosw 7240814, lr32dosw 7240815,
+  lr64dosw 7240816, lr128dosw 7240817 (1 GPU gpu|blackwell, 24 h limit, 3 epochs stable, no cooldown). Branches
+  (.cd1 at epoch_1.pth, 1,732 steps; .cd3 at epoch_3.pth, 5,196; lr32 .cd3L 12,990) are submitted by a watcher once
+  the checkpoints exist and the branch smoke (7240818: uniform WSD epoch_1 + stable_end/cooldown_start/StopAtIter,
+  200-step cooldown, run dir sonata/p5e/_smoke_wsdbranch, deletable) has passed. Read-outs: cooled held-out +
+  decomposition on the branch snapshots; probes/LDA via the pacer (uncooled epoch snapshots + branch snapshot).

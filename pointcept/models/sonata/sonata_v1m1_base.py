@@ -118,6 +118,7 @@ class Sonata(PointModel):
         student_temp_warmup_ratio=None,
         schedule_warmup_iters=None,
         momentum_cooldown_iters=None,
+        momentum_cooldown_start=None,
         freeze_prototypes_iters=0,
         mask_loss_weight=2 / 8,
         roll_mask_loss_weight=2 / 8,
@@ -222,6 +223,10 @@ class Sonata(PointModel):
         #     total_steps - momentum_cooldown_iters, then cosine to momentum_final.
         self.schedule_warmup_iters = schedule_warmup_iters
         self.momentum_cooldown_iters = momentum_cooldown_iters
+        #   momentum_cooldown_start (2026-11-15, WSD cooldown branches): absolute step at which the
+        #     momentum cooldown starts; default None = total_steps - momentum_cooldown_iters
+        #     (byte-identical). The cosine then ends at start + cooldown_iters (momentum_final after).
+        self.momentum_cooldown_start = momentum_cooldown_start
         self.student_temp_scheduler = None
         self.freeze_prototypes_iters = freeze_prototypes_iters
         self._prototypes_frozen = False
@@ -395,12 +400,17 @@ class Sonata(PointModel):
             )
         else:
             # constant momentum_base (a linspace base->base) for total - cooldown steps, then cosine to final
+            if self.momentum_cooldown_start is None:
+                mom_start, mom_total = total_steps - int(self.momentum_cooldown_iters), total_steps
+            else:
+                mom_start = int(self.momentum_cooldown_start)
+                mom_total = mom_start + int(self.momentum_cooldown_iters)
             self.momentum_scheduler = CosineScheduler(
                 base_value=self.momentum_base,
                 final_value=self.momentum_final,
-                total_iters=total_steps,
+                total_iters=mom_total,
                 start_value=self.momentum_base,
-                warmup_iters=total_steps - int(self.momentum_cooldown_iters),
+                warmup_iters=mom_start,
             )
         self.momentum_scheduler.iter = curr_step
 
