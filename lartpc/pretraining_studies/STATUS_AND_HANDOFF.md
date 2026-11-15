@@ -940,7 +940,7 @@ checkpoints with its own re-measured ceiling -- see
   1 seed SD of S9); the residual is all H(q) (less sharpening at 4x fewer steps); the teacher horizon in images sets the
   probe (m976 = S9 at every anchor); LR bracket monotone to lr64 (sqrt co-scaling wrong); momentum convention matters more
   than LR. Block "C/4 gradient-accumulation pilots RESULT". C-images cells: use m976 at lr >= lr64 = PI call, NOT launched.
-- 2026-11-15 ~02:00 DOS STUDY STARTED (PI: sweep LR and batch on small cells with the DOS objective, then an optimal
+- 2026-11-15 08:29 DOS STUDY STARTED (PI: sweep LR and batch on small cells with the DOS objective, then an optimal
   DOS run at C to see if the knee is reduced; WSD instead of cosine so the run can be continued and branched). Plan:
   lartpc/pretraining_studies/DOS_STUDY_PLAN_2026-11-15.md. Mechanics (default-identical): WSDLR(stable_end=),
   WeightDecaySchedular(cooldown_start=), StopAtIter hook, Sonata(momentum_cooldown_start=); unit test
@@ -951,7 +951,7 @@ checkpoints with its own re-measured ceiling -- see
   the checkpoints exist and the branch smoke (7240818: uniform WSD epoch_1 + stable_end/cooldown_start/StopAtIter,
   200-step cooldown, run dir sonata/p5e/_smoke_wsdbranch, deletable) has passed. Read-outs: cooled held-out +
   decomposition on the branch snapshots; probes/LDA via the pacer (uncooled epoch snapshots + branch snapshot).
-- 2026-11-15 08:40 WSD BRANCH SMOKE PASSED (7240818, 6 min on H200 after 6.5 h in the queue): resume of the uniform WSD
+- 2026-11-15 08:40 WSD BRANCH SMOKE PASSED (7240818, 6 min on H200, started with the main cells at 08:29): resume of the uniform WSD
   epoch_1.pth under a branch config -> WD at step 8660 = 0.04, LR 0.00074 -> 0 (1-sqrt over 200 steps), momentum 0.994 -> 1.0,
   WD 0.04 -> 0.2, teacher temp / mask ratio constant, StopAtIter saved snapshot_iter0008860_img425280.pth + model_last and
   stopped before after_epoch; no tracebacks. Branch mechanics are GO; the phase-1 branch watcher released (smoke_ok).

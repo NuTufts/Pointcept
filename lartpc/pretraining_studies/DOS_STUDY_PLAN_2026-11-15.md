@@ -74,4 +74,4 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
   per-class decomposition; probes/LDA via the pacer.
 
 ## Log
-- 2026-11-15: plan agreed (PI); mechanics + 13 configs committed; phase 1 launched (see STATUS_AND_HANDOFF.md).
+- 2026-11-15 08:29: plan agreed (PI); mechanics + 13 configs committed; phase 1 launched (7240814-17); branch smoke 7240818 passed 08:35.
