@@ -949,10 +949,10 @@ checkpoints with its own re-measured ceiling -- see
   lr64dosw 7240816, lr128dosw 7240817 (1 GPU gpu|blackwell, 24 h limit, 3 epochs stable, no cooldown). Branches
   (.cd1 at epoch_1.pth, 1,732 steps; .cd3 at epoch_3.pth, 5,196; lr32 .cd3L 12,990) are submitted by a watcher once
   the checkpoints exist and the branch smoke (7240818: uniform WSD epoch_1 + stable_end/cooldown_start/StopAtIter,
-  200-step cooldown, run dir sonata/p5e/_smoke_wsdbranch, deletable) has passed. Read-outs: cooled held-out +
+  200-step cooldown, run dir sonata/p5e/_smoke_wsdbranch, deleted 2026-11-15 on PI call) has passed. Read-outs: cooled held-out +
   decomposition on the branch snapshots; probes/LDA via the pacer (uncooled epoch snapshots + branch snapshot).
 - 2026-11-15 08:40 WSD BRANCH SMOKE PASSED (7240818, 6 min on H200, started with the main cells at 08:29): resume of the uniform WSD
   epoch_1.pth under a branch config -> WD at step 8660 = 0.04, LR 0.00074 -> 0 (1-sqrt over 200 steps), momentum 0.994 -> 1.0,
   WD 0.04 -> 0.2, teacher temp / mask ratio constant, StopAtIter saved snapshot_iter0008860_img425280.pth + model_last and
   stopped before after_epoch; no tracebacks. Branch mechanics are GO; the phase-1 branch watcher released (smoke_ok).
-  Run dir sonata/p5e/_smoke_wsdbranch and config configs/lartpc/p05/_smoke_wsdbranch.py (untracked) are deletable.
+  Run dir sonata/p5e/_smoke_wsdbranch, config configs/lartpc/p05/_smoke_wsdbranch.py and the job logs were deleted 2026-11-15 09:45 (PI call).
