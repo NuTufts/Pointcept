@@ -1658,6 +1658,51 @@ while the three 0.994 cells are 0.02-0.04 below: at matched images the EMA horiz
 sets the probe. The loss gap (m976 still +0.05 above S9 per image) is the optimizer-path-length part. Final readings after
 the anneal.
 
+### C/4 gradient-accumulation pilots RESULT (2026-11-15 00:30): the teacher clock in IMAGES sets the probe; the loss gap to S9 is all H(q) (less sharpening with 4x fewer optimizer steps) and shrinks with LR and with the shorter EMA horizon
+
+All four chains COMPLETED 2026-11-14 ~22:50-23:37 (link 1 30.5-31.2 h: three on one B200 pax184, m976 on one H200 pax008;
+link 2 exited in <= 31 s). 9 epochs = 3,741,120 images = 19,485 optimizer steps (S9: 77,940), WD 0.04, micro-batch 48,
+cosine to 0. Held-out = `pretext_val_loss.py` (5000 val events, eval; array 7232211, cmds_ga4_pilots_final_2026-11-14.txt);
+train-log = last-ninth mean; probe = pacer final_mIoU at the 3.07M snapshot (the C/4 convention, S9 0.5562); H(q)/KL at 0.07.
+
+| cell | lr / step | EMA per step (horizon) | held-out | mask / roll / unmask | train-log | probe 3.07M | H(q) / KL / loss at 3.74M |
+|---|---|---|---|---|---|---|---|
+| S9 (batch 48, 77,940 steps) | 1.6e-3 | 0.994 (8k images) | **4.6150** | 4.403 / 4.795 / 4.631 | **4.1832** | **0.5562** | 3.850 / 0.787 / 4.637 |
+| Sc4.lr16ga4 | 1.6e-3 | 0.994 (32k images) | 4.7695 | 4.350 / 4.773 / 4.977 | 4.3676 | 0.5161 | 4.145 / 0.634 / 4.779 |
+| Sc4.lr32ga4 | 3.2e-3 | 0.994 (32k) | 4.7491 | 4.325 / 4.758 / 4.957 | 4.3130 | 0.5227 | 4.096 / 0.646 / 4.741 |
+| Sc4.lr64ga4 | 6.4e-3 | 0.994 (32k) | 4.7031 | 4.294 / 4.717 / 4.901 | 4.2710 | 0.5358 | 4.054 / 0.654 / 4.707 |
+| Sc4.lr32ga4m976 | 3.2e-3 | 0.976 (8k images) | **4.6335** | 4.397 / 4.782 / 4.677 | 4.2532 | **0.5566** | 3.954 / 0.735 / 4.690 |
+| C/12 fit cell Sc12.lr32 (26k steps, 1.25M images) | 3.2e-3 | 0.994 | 4.9548 | | 4.4873 | 0.4823 | 4.317 / 0.654 / 4.971 |
+
+Probe ladders at matched images (S9 / lr16 / lr32 / lr64 / m976): 768k 0.4794 / 0.4374 / 0.4438 / 0.4492 / 0.4562;
+1.54M 0.5200 / 0.4854 / 0.4873 / 0.4999 / 0.5191; 2.30M 0.5450 / 0.5068 / 0.5117 / 0.5236 / 0.5464; 3.07M above.
+
+Readings:
+1. **Neither pure rule.** A steps rule puts a 19.5k-step run at or above the 26k-step C/12 cell (held-out >= 4.95, H(q) >= 4.32);
+   an images rule puts it on S9 (4.615). The 0.994 cells land at 4.70-4.77, i.e. 75-85 % of the way from the steps prediction
+   to the images prediction, and the m976 cell at 4.634 is within one seed SD (0.016-0.027) of S9. Images seen carry most of
+   the loss; the residual is an optimizer-clock term.
+2. **The residual is all H(q).** Every accumulation cell has a FLATTER teacher than S9 (H(q) +0.10 m976, +0.20 lr64, +0.25
+   lr32, +0.30 lr16) and a LOWER KL (0.63-0.74 vs 0.787): with fewer optimizer steps the prototype assignments sharpen less,
+   and the student matches the softer targets more easily. The decomposed loss gap (+0.05 to +0.14) is H(q) minus the KL
+   relief. This is the same quantity that saturates at the knee: sharpening is a step-clock process, the KL is not.
+3. **The teacher horizon in images sets the probe.** m976 (EMA horizon ~8k images like every batch-48 cell, at a quarter of the
+   steps) is on the S9 probe at every anchor from 1.54M (0.5191/0.5464/0.5566 vs 0.5200/0.5450/0.5562) while the 0.994 cells
+   (horizon 32k images) are 0.02-0.04 below, monotone in LR. The feature quality follows the teacher's image clock, not the
+   optimizer step count; the loss still carries a +0.019 held-out / +0.070 train-log step penalty for m976.
+4. **LR.** The sqrt co-scaling prediction (lr32) was wrong: the bracket is monotone to lr64 on every axis (held-out 4.770 ->
+   4.749 -> 4.703), so the per-step optimum at 4x accumulation is at or above 6.4e-3 (linear co-scaling or more). The m976
+   cell at lr32 beats lr64 at 0.994 on every axis: the momentum convention matters more than the LR step.
+5. **Term structure.** The 0.994 cells beat S9 on the mask term (4.29-4.35 vs 4.403) and lose it all on the unmask term
+   (4.90-4.98 vs 4.631); m976 restores the S9 pattern (4.397 / 4.677). The slow teacher mainly hurts the full-view consistency
+   term.
+
+Consequence for the C-images cells (the steps-vs-images test proper, drafted Sc1.lr16ga4 / lr32ga4): the clean test uses the
+m976 convention (teacher horizon fixed in images, so only the optimizer clock changes) at lr >= lr64 per step; without it a
+4x-slower teacher confounds the reading. Forecast under reading 2: a C-images m976 cell at 4x fewer steps should sit ABOVE
+Sc1.lr8 (4.497-4.523) by the H(q) shortfall, which is what the steps-rule knee predicts; the images rule predicts ~4.50.
+Launch, LR and momentum = PI call (the C-images cells are ~120 h on a B200 / ~240 h on an H200, 3-5 chain links).
+
 ### WSD main run RESULT (2026-11-13 15:30): cooled S at 7.48M held-out 4.503 = the cosine S-at-C cell at HALF the images; WSD is a constant ~0.06 below cosine with the SAME late slope; probes converge with cosine by 4.6M images; the cooldown lowers the loss, not the probe
 
 P5E.Sc2.lr8wsd (7095586 -> 7095587) COMPLETED 2026-11-13 15:15: 18 epochs = 7,482,240 images, 155,880 steps (warm-up 3,840,

@@ -933,3 +933,10 @@ checkpoints with its own re-measured ceiling -- see
   H(q) flat from 9.2M at both read-out temperatures (0.07: 4.683 -> 4.680; 0.04: 2.358 -> 2.321) like the uniform cell -> the
   temperature recipe does not move the knee (table in the block "Full-C temperature cell COMPLETE"); figure
   hq_kl_vs_images_2026-11-14.png regenerated and sent. Temperature axis CLOSED at S on all three tiers.
+- 2026-11-15 00:30 C/4 GA4 PILOTS RESULT (all 8 links COMPLETED 2026-11-14 22:50-23:37; analyses 7232211 12/12): held-out
+  lr16/32/64 ga4 4.770/4.749/4.703, m976 4.634 vs S9 4.615; train-log 4.368/4.313/4.271/4.253 vs 4.183; probe 3.07M
+  0.5161/0.5227/0.5358/0.5566 vs 0.5562; H(q) 4.145/4.096/4.054/3.954 vs 3.850 with KL LOWER (0.63-0.74 vs 0.787).
+  Readings: loss mostly follows images (0.994 cells 75-85 % of the way from the steps to the images prediction, m976 within
+  1 seed SD of S9); the residual is all H(q) (less sharpening at 4x fewer steps); the teacher horizon in images sets the
+  probe (m976 = S9 at every anchor); LR bracket monotone to lr64 (sqrt co-scaling wrong); momentum convention matters more
+  than LR. Block "C/4 gradient-accumulation pilots RESULT". C-images cells: use m976 at lr >= lr64 = PI call, NOT launched.
