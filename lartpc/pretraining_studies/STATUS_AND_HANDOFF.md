@@ -966,3 +966,10 @@ checkpoints with its own re-measured ceiling -- see
   panel showing loss-optimal vs probe-optimal LR diverging at C/36 and converging at C/12.
   Branch run dirs (resume=True) get no config.py from the trainer: written by hand for the 9 lr16-lr128 branches; durable
   fix in default_config_parser (dump when config.py is absent) pending a window with no job starting.
+- 2026-11-16 09:24 DOS PHASE 2 LAUNCHED (PI): batch sweep at base lr16, 7 one-GPU cells P5E.Sc12.{b24lr11,b24lr8,b96lr23,b96lr32,
+  b96lr32m994,b192lr32,b192lr64}dosw (7255482-88, 10-12 h each) + cd1/cd3 branches via watcher. lr8dosw (7251371) bracketed the
+  probe optimum from below at both tiers (cd1 0.540 vs lr16 0.551 / lr32 0.554; C/12 lr8 < lr16 at every snapshot); its cd3
+  branch follows epoch 3 (~09:50). Read-outs when the branches land: cooled held-out + decomposition (cmdfile per batch), probes
+  via pacer; compare the three batch sizes at matched images on probe / occupancy, and the batch-96 momentum control vs 0.988.
+  ga=2 branch (b192 cd1) is the first gradient-accumulation cooldown branch: check its log (LR / momentum / WD at stable_end, stop
+  at loader iter 5196) before trusting the b192 points.

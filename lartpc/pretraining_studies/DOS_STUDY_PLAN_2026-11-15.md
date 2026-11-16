@@ -81,3 +81,13 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
   cd3 = cd3L (20 % cooldown enough); WSD+branch = cosine DOS at matched images. PI: launched P5E.Sc12.lr8dosw (7251371) to
   bracket from below; phase 2 waits for its cd1 probe (~07:00), base lr16 unless lr8 wins at C/36. Recipe on probe/occupancy.
   Branch run dirs need config.py written by hand (trainer skips the dump on resume) before pretext_val_loss.py can run.
+- 2026-11-16 09:20: lr8dosw cd1 RESULT: cooled probe 0.540 < lr16 0.551 < lr32 0.554 (C/36 optimum interior at lr32); at C/12 lr8 trails
+  lr16 at every snapshot (831k: 0.560 vs 0.563, gap closing with images) -> lr16 bracketed from below. lr8 cd1 held-out 3.472
+  (loss monotone in LR at C/36 continues: lr8 is the worst), eff. prototypes 2948.
+- 2026-11-16 09:24: PHASE 2 LAUNCHED (PI 'Go ahead'): 7 cells on one GPU each, base lr16 -> P5E.Sc12.{b24lr11,b24lr8,b96lr23,b96lr32,
+  b96lr32m994,b192lr32,b192lr64}dosw = jobs 7255482-88 (scratchpad dosw_phase2_jobs.txt). Conventions: micro-batch = cfg.batch_size
+  (b192 = 2 x 96 gradient accumulation), LR sqrt / linear from 1.6e-3 at 48, momentum 0.994^(B/48) (0.997 / 0.988 / 0.976), one
+  batch-96 control at 0.994, warm-up fixed at 74,880 images, stable 3 epochs, cd1 / cd3 branches at 20 % (watcher submits them
+  and writes the branch config.py). Generator: _dosw_cell(ga=, warmup=) and _dosw_branch divide loader iterations by ga for the
+  optimizer-step quantities (scheduler stable_end / cooldown, WD cooldown_start, momentum_cooldown_start); StopAtIter and
+  snapshot_at_iters stay in loader iterations. A ga=2 cooldown branch has NOT been smoke-tested (first one = b192 cd1, ~12:00).
