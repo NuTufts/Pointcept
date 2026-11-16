@@ -75,3 +75,9 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
 
 ## Log
 - 2026-11-15 08:29: plan agreed (PI); mechanics + 13 configs committed; phase 1 launched (7240814-17); branch smoke 7240818 passed 08:35.
+- 2026-11-15 17:45: phase-1 main cells done (9 h each); all 9 branches done by 22:23 (cd1 38 min, cd3 1.9 h, cd3L 4.6 h).
+- 2026-11-16 01:30: phase-1 RESULT in P5E_GRID_RESULTS.md. Probe optimum lr32 (C/36) -> lr16 (C/12, lower edge of the bracket);
+  cooled loss monotone to lr128 at C/36 (+0.08) but flat within noise at C/12; eff. prototypes ~2950 -> ~1950 for every LR;
+  cd3 = cd3L (20 % cooldown enough); WSD+branch = cosine DOS at matched images. PI: launched P5E.Sc12.lr8dosw (7251371) to
+  bracket from below; phase 2 waits for its cd1 probe (~07:00), base lr16 unless lr8 wins at C/36. Recipe on probe/occupancy.
+  Branch run dirs need config.py written by hand (trainer skips the dump on resume) before pretext_val_loss.py can run.

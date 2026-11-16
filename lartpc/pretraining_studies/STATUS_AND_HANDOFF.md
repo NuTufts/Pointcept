@@ -956,3 +956,13 @@ checkpoints with its own re-measured ceiling -- see
   WD 0.04 -> 0.2, teacher temp / mask ratio constant, StopAtIter saved snapshot_iter0008860_img425280.pth + model_last and
   stopped before after_epoch; no tracebacks. Branch mechanics are GO; the phase-1 branch watcher released (smoke_ok).
   Run dir sonata/p5e/_smoke_wsdbranch, config configs/lartpc/p05/_smoke_wsdbranch.py and the job logs were deleted 2026-11-15 09:45 (PI call).
+- 2026-11-16 01:30 DOS PHASE 1 RESULT (P5E_GRID_RESULTS.md block 'DOS study phase 1 RESULT'): probe optimum lr32 at C/36 -> lr16 at
+  C/12 (0.572 cooled, unbracketed below; lr64/lr128 probes fall with training); cooled held-out monotone to lr128 at C/36 (+0.08)
+  but flat within seed noise at C/12 -> the high-LR loss gain is target concentration (fewer effective prototypes, steeper Zipf),
+  a step-clock effect; eff. prototypes ~2950 -> ~1950 C/36 -> C/12 for every LR. 20 % cooldown = 50 % (cd3L). WSD stable+branch
+  reproduces cosine lr32dos. PI 2026-11-16: P5E.Sc12.lr8dosw launched (7251371, B200, 00:56; watcher submits cd1/cd3 and writes
+  the branch config.py); phase 2 (batch sweep) waits for the lr8 cd1 probe (~07:00), base lr16 unless lr8 wins at C/36.
+  Write-up framing agreed in discussion: probe/LDA as the primary law, loss law within a fixed (probe-selected) recipe, one
+  panel showing loss-optimal vs probe-optimal LR diverging at C/36 and converging at C/12.
+  Branch run dirs (resume=True) get no config.py from the trainer: written by hand for the 9 lr16-lr128 branches; durable
+  fix in default_config_parser (dump when config.py is absent) pending a window with no job starting.

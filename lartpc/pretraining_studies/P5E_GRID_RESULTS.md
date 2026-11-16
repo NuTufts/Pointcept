@@ -1703,6 +1703,69 @@ m976 convention (teacher horizon fixed in images, so only the optimizer clock ch
 Sc1.lr8 (4.497-4.523) by the H(q) shortfall, which is what the steps-rule knee predicts; the images rule predicts ~4.50.
 Launch, LR and momentum = PI call (the C-images cells are ~120 h on a B200 / ~240 h on an H200, 3-5 chain links).
 
+### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
+
+Cells `P5E.Sc12.lr{16,32,64,128}dosw` (7240814-17, 1 GPU each, 9.0-9.2 h for 3 epochs = 1,247,040 images, 2026-11-15
+08:29 -> 17:45). Branches: `.cd1` from epoch_1.pth cooled over 1,732 steps to 498,816 images (7242669/71/80/85, 38 min),
+`.cd3` from epoch_3.pth over 5,196 steps to 1,496,448 images (7246050/84/97/99, 1.9 h), lr32 `.cd3L` over 12,990 steps to
+1,870,560 images (7246085, 4.6 h). Held-out = `pretext_val_loss.py` (val list, 5,000 events, eval mode); decomposition and
+prototype statistics = `pretext_loss_by_class.py` (softmap-aware). Analysis arrays 7245559/7246109/7251146
+(cmds_dosw_cd1_2026-11-15.txt, cmds_dosw_cd1_retry_2026-11-15.txt, cmds_dosw_cd3_2026-11-16.txt). Note: resumed branch
+runs get no config.py from the trainer (`default_config_parser` skips the dump on resume); the flat config.py was written
+into the nine branch dirs by hand (scratch script dump_branch_configs.py) before the analyses could run.
+
+Probe (final mIoU, 64 evals; uncooled stable snapshots unless marked; comparators cosine `P5E.Sc12.lr32dos`, uniform `P5E.Sc12.lr32`):
+
+| images | lr16 | lr32 | lr64 | lr128 | cosine lr32dos | uniform lr32 |
+|---|---|---|---|---|---|---|
+| 24k | 0.3197 | 0.3475 | 0.3704 | 0.3824 | 0.3227 | 0.2986 |
+| 48k | 0.4036 | 0.4195 | 0.4286 | 0.4327 | 0.4115 | 0.3308 |
+| 96k | 0.4511 | 0.4626 | 0.4658 | 0.4620 | 0.4571 | 0.3625 |
+| 192k | 0.4979 | 0.5035 | 0.5037 | 0.4923 | 0.4992 | 0.4012 |
+| 384k | 0.5409 | 0.5441 | 0.5350 | 0.5097 | 0.5408 | 0.4398 |
+| 416k (epoch 1) | 0.5450 | 0.5463 | 0.5362 | 0.5122 | - | 0.4239 (Sc36 final) |
+| 499k cooled cd1 | 0.5506 | 0.5541 | 0.5483 | 0.5223 | - | - |
+| 768k | 0.5619 | 0.5599 | 0.5406 | 0.5152 | 0.5561 | 0.4702 |
+| 831k | 0.5632 | 0.5597 | 0.5402 | 0.5120 | - | - |
+| 1.25M (epoch 3) | 0.5654 | 0.5579 | 0.5352 | 0.4975 | 0.5629 | 0.4823 (Sc12 final) |
+| 1.50M cooled cd3 | 0.5718 | 0.5651 | 0.5429 | 0.5071 | - | - |
+| 1.87M cooled cd3L | - | 0.5674 (44/64 evals) | - | - | - | - |
+
+Held-out loss (val), prototype statistics of the mask term (effective prototypes of 4,096 from the class-prototype joint; H(q) = entropy of the softmap target per point):
+
+| LR | ep1 uncooled 416k | cd1 cooled 499k | ep3 uncooled 1.25M | cd3 cooled 1.50M | eff. protos cd1 / cd3 | zipf slope cd1 / cd3 | H(q) cd1 / cd3 |
+|---|---|---|---|---|---|---|---|
+| lr16 | 3.4678 | 3.4034 | 3.1985 | 3.1571 | 2946 / 1973 | -0.72 / -1.26 | 5.883 / 5.454 |
+| lr32 | 3.4206 | 3.3523 | 3.2207 | 3.1666 | 2796 / 1953 | -0.77 / -1.26 | 5.812 / 5.453 |
+| lr64 | 3.3989 | 3.3236 | 3.2338 | 3.1766 | 2763 / 1865 | -0.77 / -1.30 | 5.775 / 5.443 |
+| lr128 | 3.4091 | 3.3204 | 3.2353 | 3.1619 | 2646 / 1960 | -0.80 / -1.28 | 5.778 / 5.429 |
+
+lr32 cooldown-length check: cd3 (20 %, 1.50M images) 3.1666 / probe 0.5651 vs cd3L (50 %, 1.87M images) 3.1619 / 0.5674
+(44/64 evals): -0.005 nats and +0.002 probe for 2.5x the cooldown steps -> 20 % cooldown is enough; eff. protos 1953 -> 1819.
+Train-log mean at the branch step equals the held-out val loss within 0.003 (lr16 epoch 1: 3.465 vs 3.468): the DOS
+objective has NO train-log -> held-out offset (uniform: +0.35-0.5), consistent with the softmap target being per cloud
+rather than per batch.
+
+Readings:
+1. Probe optimum: lr32 at C/36 cooled (0.554, lr16 0.551 within noise), lr16 at C/12 (0.572 vs 0.565), and lr16 is the
+   lower EDGE of the bracket at C/12. lr64 and lr128 probes FALL with training past 384k images (lr128 0.515 -> 0.498),
+   lr32 is flat from 768k, only lr16 still rises. The optimum moves down with compute (lr32 -> lr16 for 3x), steeper than
+   the uniform family's drift; extrapolated, a C run sits near lr4.
+2. Loss axis flips between tiers: at C/36 cooled the loss is monotone in LR (lr128 best by 0.08 over lr16, with fewer
+   effective prototypes and a steeper rank distribution -> target concentration); at C/12 cooled the four LRs lie within
+   0.02 = seed noise, lr16 nominally best. The C/36 high-LR loss advantage is a step-clock effect (same as temperature
+   and gradient accumulation in the uniform family); at C/12 the loss has no LR preference while the probe spread is 0.065.
+3. Effective prototypes fall with compute for every LR (~2,950 at C/36 -> ~1,950 at C/12; H(q) 5.88 -> 5.45): the softmap
+   target concentrates with training independent of LR; LR only sets how fast.
+4. WSD stable + 20 % branch reproduces the cosine DOS cell: lr32 cd3 0.565 at 1.50M vs cosine lr32dos 0.563 at 1.25M.
+   lr16 cd3 0.572 is above uniform S at C/4 (0.556 at 3.74M images) with 2.5x fewer images, and 0.034 below uniform S at C
+   (0.606 at 15M). Cooldown lifts the probe by +0.006 (lr16) to +0.010 (lr128), as in the uniform WSD test.
+5. Consequence (PI 2026-11-16): bracket extended downward with `P5E.Sc12.lr8dosw` (7251371, launched 00:56, B200) + cd1/cd3;
+   phase 2 (batch) waits for the lr8 cd1 probe (~07:00); base LR for phase 2 = lr16 unless lr8 wins at C/36. Recipe selection
+   on probe/occupancy; the loss law within a fixed recipe along the compute axis (the probe-selected recipe costs 0.08 nats
+   at C/36 and nothing at C/12 on the loss axis).
+
+
 ### WSD main run RESULT (2026-11-13 15:30): cooled S at 7.48M held-out 4.503 = the cosine S-at-C cell at HALF the images; WSD is a constant ~0.06 below cosine with the SAME late slope; probes converge with cosine by 4.6M images; the cooldown lowers the loss, not the probe
 
 P5E.Sc2.lr8wsd (7095586 -> 7095587) COMPLETED 2026-11-13 15:15: 18 epochs = 7,482,240 images, 155,880 steps (warm-up 3,840,
