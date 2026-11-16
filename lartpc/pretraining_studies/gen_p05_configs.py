@@ -2135,7 +2135,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
     return cell
 
 
-for _lr, _tag in ((1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, "lr64"), (12.8e-3, "lr128")):
+for _lr, _tag in ((0.8e-3, "lr8"), (1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, "lr64"), (12.8e-3, "lr128")):
     _cell = f"P5E.Sc12.{_tag}dosw"
     _dosw_cell(_cell, f"mc_lm_416k_c12_{_tag}_dosw", f"pretrain-sonata-p5e-sc12-{_tag}dosw-mc-lm-416k.py",
                f"DOS study phase 1 (LR bracket): S-width, full DOS objective (observable input + softmap +\n"
