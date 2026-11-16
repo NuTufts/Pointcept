@@ -2085,22 +2085,28 @@ def _wsd_sched_block(warmup, cooldown, stable_end=None):
 
 
 def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
-               model_extra="", runtime_extra=""):
-    """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up)."""
+               model_extra="", runtime_extra="", ga=1, warmup=None):
+    """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up).
+    batch = the MICRO-batch (cfg.batch_size, one GPU); ga = gradient_accumulation_steps (effective batch
+    = batch * ga; the scheduler / WD / Sonata schedules and `warmup` are in OPTIMIZER steps, while
+    snapshot_at_iters and StopAtIter count loader iterations = micro-batches). warmup None = 1,560."""
+    warmup = DOSW_WARMUP_ITERS if warmup is None else int(warmup)
+    if ga > 1:
+        runtime_extra = f"gradient_accumulation_steps = {int(ga)}\n" + runtime_extra
     ipe = N_MC_TRAIN_FILES // batch
     snaps = sorted(set([img // batch for img in [24_000 * 2 ** i for i in range(6)] if img // batch <= epochs * ipe]
                        + [e * ipe for e in range(1, epochs + 1)]))
     run_id = f"{cell}-{run_tail}-s0"
     _p5e(run_id, fname, hdr, EPOCH=epochs, SNAPSHOT_ITERS=snaps, BASE_LR=lr, BATCH_SIZE=batch,
          MOMENTUM_BASE=momentum, MODEL_EXTRA=DOS_MODEL_EXTRA + model_extra, RUNTIME_EXTRA=runtime_extra,
-         SCHEDULER_BLOCK=_wsd_sched_block(DOSW_WARMUP_ITERS, 0),
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
          WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
-         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={DOSW_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (no cooldown in the main run)"),
          **WIDTH_S)
     P5E_TIER_CELLS.append((cell, run_id, fname))
-    DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr,
-                            momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra)
+    DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr, ga=int(ga),
+                            warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra)
 
 
 def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
@@ -2110,9 +2116,12 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
       sbatch --export=ALL,RESUME=0 --job-name=p1g_<cell>_1 submit_pretrain_1gpu.sbatch <cfg> <run dir> \\
           resume=True weight=sonata/p5e/<parent run_id>/model/epoch_<E>.pth"""
     c = DOSW_CELLS[parent]
-    ipe = N_MC_TRAIN_FILES // c["batch"]
-    bstep = branch_epoch * ipe
-    stop = bstep + int(cooldown_iters)
+    ipe = N_MC_TRAIN_FILES // c["batch"]                 # loader iterations (micro-batches) per epoch
+    ga = c.get("ga", 1)
+    bstep = branch_epoch * ipe                           # loader iterations at the branch
+    stop = bstep + int(cooldown_iters)                   # cooled end, loader iterations (StopAtIter / snapshot)
+    bstep_opt, cd_opt = bstep // ga, int(cooldown_iters) // ga   # the same in OPTIMIZER steps (schedules)
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
     cell = f"{parent}.{tag}"
     run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
     fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
@@ -2124,11 +2133,11 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
     n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
     _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
          MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=DOS_MODEL_EXTRA + c["model_extra"], RUNTIME_EXTRA=c["runtime_extra"],
-         SCHEDULER_BLOCK=_wsd_sched_block(DOSW_WARMUP_ITERS, int(cooldown_iters), stable_end=bstep),
-         WD_HOOK_EXTRA=f", cooldown_iters={int(cooldown_iters)}, cooldown_start={bstep}",
-         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={DOSW_WARMUP_ITERS},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
-                             f"\n    momentum_cooldown_iters={int(cooldown_iters)},  # momentum 0.994 until the cooldown, then cosine -> 1"
-                             f"\n    momentum_cooldown_start={bstep},"),
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt),
+         WD_HOOK_EXTRA=f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
+                             f"\n    momentum_cooldown_start={bstep_opt},"),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
          **WIDTH_S)
     P5E_TIER_CELLS.append((cell, run_id, fname))
@@ -2147,6 +2156,34 @@ for _lr, _tag in ((0.8e-3, "lr8"), (1.6e-3, "lr16"), (3.2e-3, "lr32"), (6.4e-3, 
     _dosw_branch(_cell, 1, 1732, "cd1")      # C/36 point: 20% of 8,660
     _dosw_branch(_cell, 3, 5196, "cd3")      # C/12 point: 20% of 25,980
 _dosw_branch("P5E.Sc12.lr32dosw", 3, 12990, "cd3L")   # cooldown-length check: 50% (1.5 epochs) vs 20%
+
+# Phase 2 (PI 2026-11-16): BATCH sweep at the phase-1 probe optimum (lr16 = 1.6e-3 at batch 48; the C/36 cooled
+# probe bracketed it: lr8 0.540 < lr16 0.551 ~ lr32 0.554, and lr16 leads at C/12). Effective batch 24 / 96 / 192
+# with the LR co-scaled by sqrt(B/48) and by B/48, teacher momentum 0.994^(B/48) (EMA horizon fixed in IMAGES),
+# warm-up fixed in images (74,880 = 1,560 x 48 -> 1560*48/B optimizer steps), one batch-96 control at momentum
+# 0.994 (the step-clock horizon). Batch 192 = 2 x 96 gradient accumulation (the softmap target is per cloud, so
+# accumulation is exact; one GPU holds 96 at ~105 GB). Stable to 3 epochs (C/12 images), branches cd1 / cd3 (20 %).
+#   cell tag,      micro-batch, ga, lr,            lrtag,  momentum, scaling
+for _tag, _mb, _ga, _lr, _mom, _how in (("b24lr11",     24, 1, 1.1314e-3, "0.997", "sqrt"),
+                                        ("b24lr8",      24, 1, 0.8e-3,    "0.997", "linear"),
+                                        ("b96lr23",     96, 1, 2.2627e-3, "0.988", "sqrt"),
+                                        ("b96lr32",     96, 1, 3.2e-3,    "0.988", "linear"),
+                                        ("b96lr32m994", 96, 1, 3.2e-3,    "0.994", "linear; momentum CONTROL (0.994 = step-clock horizon)"),
+                                        ("b192lr32",    96, 2, 3.2e-3,    "0.976", "sqrt"),
+                                        ("b192lr64",    96, 2, 6.4e-3,    "0.976", "linear")):
+    _beff = _mb * _ga
+    _ipe = N_MC_TRAIN_FILES // _mb
+    _cell = f"P5E.Sc12.{_tag}dosw"
+    _dosw_cell(_cell, f"mc_lm_416k_c12_{_tag}_dosw", f"pretrain-sonata-p5e-sc12-{_tag}dosw-mc-lm-416k.py",
+               f"DOS study phase 2 (batch sweep): S-width, full DOS objective (observable input + softmap +\n"
+               f"Zipf 1.3), effective batch {_beff} (micro-batch {_mb} x {_ga} accumulation), lr={_lr} ({_how} co-scaling of\n"
+               f"the phase-1 optimum 1.6e-3 at batch 48), teacher momentum {_mom} = 0.994^({_beff}/48) (EMA horizon fixed\n"
+               f"in images), warm-up {1560 * 48 // _beff:,} optimizer steps (= 74,880 images, as at batch 48), then constant\n"
+               f"LR / momentum / WD 0.04 (NO cooldown) for 3 epochs of the 416k list (C/12 = 1,247,040 images). Cooled\n"
+               f"read-outs come from the cd1 / cd3 branch configs. Everything else = P5E.Sc12.lr16dosw.",
+               lr=_lr, batch=_mb, momentum=_mom, ga=_ga, warmup=1560 * 48 // _beff)
+    _dosw_branch(_cell, 1, round(0.2 * _ipe), "cd1")        # C/36 point: 20 % of the loader iterations at epoch 1
+    _dosw_branch(_cell, 3, round(0.2 * 3 * _ipe), "cd3")    # C/12 point: 20 % at epoch 3
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
