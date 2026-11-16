@@ -973,3 +973,7 @@ checkpoints with its own re-measured ceiling -- see
   via pacer; compare the three batch sizes at matched images on probe / occupancy, and the batch-96 momentum control vs 0.988.
   ga=2 branch (b192 cd1) is the first gradient-accumulation cooldown branch: check its log (LR / momentum / WD at stable_end, stop
   at loader iter 5196) before trusting the b192 points.
+- 2026-11-16 09:55 QOS CPU CAP: QOS normal also caps cpu=250 per user. Seven 1-GPU cells x 26 CPUs (182) + 3 pacer probes x 16 + pacer
+  + host job = 235 -> the lr8dosw.cd3 branch (7255747) and new probes pended on QOSMaxCpuPerUserLimit. Fix: branch jobs now ask
+  --cpus-per-task=14 with num_worker=12 (data time is 1 % of the step); 7255747 updated in place to 14 CPUs (num_worker 24 on 14
+  cores, harmless). Phase-2 watcher restarted with the 14-CPU submission. Probes (16 CPUs) still queue behind the cells.
