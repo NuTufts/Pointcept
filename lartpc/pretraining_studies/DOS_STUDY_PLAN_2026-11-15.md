@@ -46,11 +46,40 @@ Conventions (fixed 2026-11-15):
 |---|---|---|---|---|
 | 1 LR | `P5E.Sc12.lr{16,32,64,128}dosw` (batch 48) | stable to 3 epochs; branches `.cd1` (epoch 1, 1,732 steps), `.cd3` (epoch 3, 5,196); lr32 also `.cd3L` (12,990) | LR optimum at C/36 and C/12 + slope; uncooled-probe = annealed-cell check vs the cosine `P5E.Sc12.lr32dos` (0.563) | ~60 |
 | 2 batch | 24 / 96 / 192 at the phase-1 rate x sqrt and x linear co-scaling, momentum 0.994^(B/48); one batch-96 control at 0.994 | same | batch + momentum recipe at two horizons | ~100 |
-| 3 knobs | one-change cells around the phase-2 recipe at C/36: EMA horizon x0.5 / x2, WD x2, temperatures (0.04/0.057, 0.1/0.14), zipf_alpha 1.0 / 1.6, K 1024 / 8192, mask ratio 0.8 / 0.9, softmap_num_iter 10 | stable to 1 epoch + 0.2-epoch branch | one-change effects (probe SD 0.003) | ~60 |
+| 3 knobs (REFOCUSED 2026-11-17, see 'Phase 3 plan' below) | 3a: EMA horizon x2 / x4 at batch 48, lr16 (momentum 0.997 / 0.9985) at C/12; 3b (optional): zipf_alpha 1.0 / 1.6 at C/12. WD, temperatures, K, mask ratio, softmap_num_iter DROPPED (not needed for the knee question) | stable to 3 epochs + cd1 and cd3 branches | horizon rule for the C run (read COOLED at C/12, reading 10) | ~50 (3a) + ~50 (3b) |
 | 4 ladder (PI) | the winning recipe | resume its phase-1/2 run from epoch 3 and continue to 9, 18, 36, 72 with branches at each | DOS loss law and probe curve past the knee | 125+ per 36 epochs |
 | 5 control (PI) | uniform WSD `P5E.Sc2.lr8wsd` | continue from `model/epoch_14.pth` (5.8M images) to 36 / 72 with branches | paired uniform-WSD comparison at matched images past 9M | 125+ |
 
 Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); phases 4-5 are the PI's call.
+
+## Phase 3 plan (2026-11-17, after phase 2 COMPLETE; PI: focus on reaching the knee test with DOS as designed)
+
+Goal of phase 3 = fix the two settings that phase 2 left open and that change the C-run recipe; everything else
+is tabled (long-range pretext ideas: LONG_RANGE_PRETEXT_NOTES_2026-11-17.md).
+
+Recipe fixed by phases 1-2: S width, DOS objective as designed (visible / softmap / Zipf 1.3, K 4096, temps
+0.04 -> 0.07 / student 0.1, mask 15 cm @ 0.7), batch 48 (batch-independent 24..192 at C/12 once LR and momentum
+scale; 48 keeps the step count of the uniform cells), WD 0.04 stable, warm-up 1,560 steps, data pipeline = fit cells.
+
+**3a. EMA horizon (launch first; PI's word).** Two cells, 1 GPU each, C/12 (3 epochs, ~9 h), each with cd1 and
+cd3 branches (~0.6 h + ~2 h); uncooled ladders probed by the pacer:
+  - `P5E.Sc12.lr16m997dosw`: momentum 0.997 = horizon 333 steps = 16k images (x2; the phase-2 m994-at-b96 result at batch 48)
+  - `P5E.Sc12.lr16m9985dosw`: momentum 0.9985 = horizon 667 steps = 32k images (x4; at C/4 the ga4 x4 cells never caught up,
+    but those also had 4x fewer steps; this isolates the horizon at the base step count)
+  Read COOLED at C/12 (cd3) against lr16dosw 0.5718 / m994 0.5799 (reading 10); cd1 gives the early cost. Decision:
+  x2 confirmed at batch 48 -> C run at 0.997 (and a x4 branch test inside the C run); x4 >= x2 at C/12 -> C run at 0.9985.
+  Generator: `_dosw_cell(..., momentum="0.997")` / `"0.9985"` + `_dosw_branch` cd1 / cd3; add to PROBE_FIRST.
+**3b. Zipf alpha (optional, same wave if the cap allows).** `P5E.Sc12.lr16a10dosw` (zipf_alpha 1.0) and `...a16dosw`
+  (1.6) at batch 48 / lr16 / momentum per 3a's expectation (0.994 to stay comparable to phase 1-2), cd3 branches. Only
+  objective knob kept because the prior IS the DOS difference; read on probe / prototype occupancy by class.
+Cap: 4 cells + branches + probes fit under 12 GPUs with MAX_CELLS=3 (two waves if 3a+3b together).
+
+**Phase 4 (PI's call) recipe as of 2026-11-17:** fresh S run at batch 48 with WSD stable phase to 36 epochs (C = 15.0M
+images; ~108 h on one H200/B200, ~4.5 days), momentum from 3a, LR: the optimum drifts down with compute (lr32 at C/36 ->
+lr8-lr16 at C/12; the uniform optimum fell as D^-0.5 and sat at lr8 at C) -> lr8 (0.8e-3), with lr4 as the hedge if a
+second GPU is free. Branches cd9 (C/4, 15,588 steps), cd18, cd36 (C, 62,352 steps) as the epochs land; probes/LDA on the
+uncooled ladder (snapshots at 24k x 2^i and every epoch). Knee read-out per 'Knee criterion'. The cd36 branch's
+model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform WSD control continued past 9M images.
 
 ## Knee criterion
 - Within the DOS family: its own cooled held-out power law over the branch points C/36, C/12, C/4, C
