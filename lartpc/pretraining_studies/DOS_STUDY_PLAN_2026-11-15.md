@@ -91,3 +91,11 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
   and writes the branch config.py). Generator: _dosw_cell(ga=, warmup=) and _dosw_branch divide loader iterations by ga for the
   optimizer-step quantities (scheduler stable_end / cooldown, WD cooldown_start, momentum_cooldown_start); StopAtIter and
   snapshot_at_iters stay in loader iterations. A ga=2 cooldown branch has NOT been smoke-tested (first one = b192 cd1, ~12:00).
+- 2026-11-16 20:05: phase-2 main cells all COMPLETED (18:04-20:00); watcher submitted all 14 branches with config.py written; cd1 all done
+  by 14:43, b96 cd3 done 19:51, b192 cd3 ~20:40, b24 cd3 ~22:15. First ga=2 cooldown (b192lr32.cd1) verified: LR 1-sqrt over 433
+  optimizer steps = 866 loader iters, WD hook at step 2165, StopAtIter at loader 5196. Held-out/decomposition array 7271889 (50 tasks).
+- 2026-11-16 21:45: PHASE 2 INTERIM (block "DOS study phase 2 INTERIM" in P5E_GRID_RESULTS.md): momentum control b96@0.994 is +0.25
+  cooled held-out at C/36 (+0.04 at C/12), all H(q) -> 0.994^(B/48) confirmed; at C/36 the cooled loss picks the higher LR of every
+  pair and rises with batch at fixed LR (step-clock concentration, eff. prototypes 2796/2828/2958 at lr32 for B 48/96/192); at C/12
+  b96 = b48 on loss within noise. Probe: b192 -0.011 at C/36, level with lr16 at C/12 (cd3 0.574 at 27 evals vs 0.572); the C/36
+  deficit is proton/michel/delta, pion/gamma unchanged. lr8 cd3 cooled 3.190 (+0.033 vs lr16). b24/b96 probe ladders overnight.

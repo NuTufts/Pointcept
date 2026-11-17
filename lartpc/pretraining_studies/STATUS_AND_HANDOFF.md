@@ -977,3 +977,8 @@ checkpoints with its own re-measured ceiling -- see
   + host job = 235 -> the lr8dosw.cd3 branch (7255747) and new probes pended on QOSMaxCpuPerUserLimit. Fix: branch jobs now ask
   --cpus-per-task=14 with num_worker=12 (data time is 1 % of the step); 7255747 updated in place to 14 CPUs (num_worker 24 on 14
   cores, harmless). Phase-2 watcher restarted with the 14-CPU submission. Probes (16 CPUs) still queue behind the cells.
+- 2026-11-16 21:45 DOS PHASE 2 INTERIM: all 7 cells + 14 branches done/submitted (watcher), ga=2 cooldown branch verified, held-out
+  array 7271889 done. Momentum control (b96 @0.994) +0.25 cooled held-out at C/36, all H(q) -> momentum 0.994^(B/48) confirmed; C/36
+  cooled loss prefers the higher LR of every pair and rises with batch at fixed LR (step-clock concentration), flat at C/12 (b96 = b48).
+  Probe: b192 (2x96 GA) -0.011 at C/36, = lr16 at C/12; b24/b96 probe ladders overnight; cd3 analysis for b24/b192 auto-submits.
+  Block 'DOS study phase 2 INTERIM' in P5E_GRID_RESULTS.md; lr8 cd3 cooled 3.190 (+0.033 vs lr16).

@@ -1703,6 +1703,72 @@ m976 convention (teacher horizon fixed in images, so only the optimizer clock ch
 Sc1.lr8 (4.497-4.523) by the H(q) shortfall, which is what the steps-rule knee predicts; the images rule predicts ~4.50.
 Launch, LR and momentum = PI call (the C-images cells are ~120 h on a B200 / ~240 h on an H200, 3-5 chain links).
 
+### DOS study phase 2 INTERIM (2026-11-16 21:45): batch sweep at base lr16 -- loss axis complete at C/36, probes partial
+
+Cells `P5E.Sc12.{b24lr11,b24lr8,b96lr23,b96lr32,b96lr32m994,b192lr32,b192lr64}dosw` (7255482-88, 1 GPU each, 9.5 h (b96/b192)
+to 10.5 h (b24) for 3 epochs = 1,247,040 images, 2026-11-16 09:24 -> 18:04-20:00). LR from 1.6e-3 at batch 48 by the sqrt rule
+(b24lr11 1.131e-3, b96lr23 2.263e-3, b192lr32) or the linear rule (b24lr8, b96lr32, b192lr64); momentum 0.994^(B/48) (0.997 /
+0.988 / 0.976) with one batch-96 control at 0.994; warm-up fixed at 74,880 images; b192 = micro-batch 96 x 2 accumulation
+(Sinkhorn population 96). Branches `.cd1` (498,816 images) all done 13:20-14:43 (34-43 min); `.cd3` (1,496,448 images) b96 done
+19:47-19:51, b192 ~20:40, b24 ~22:15. Analysis array 7271889 (cmds_dosw_phase2_cd1_ep_2026-11-16.txt, 50 tasks, all COMPLETED
+21:41); the four remaining cd3 branches get their own array when they land. GA branch check (b192lr32.cd1, first ga=2 cooldown
+ever run): LR 3.2e-3 -> 1.66e-3 at loader iter 200 (= optimizer step 100 of 433, 1-sqrt(100/433)) -> 0 at loader iter 866,
+WeightDecaySchedular started at step 2165, StopAtIter saved at loader iter 5196 -> optimizer-step/loader-iteration split correct.
+
+Held-out loss (`pretext_val_loss.py`), effective prototypes and H(q) (`pretext_loss_by_class.py`), batch-48 rows from phase 1:
+
+| cell | B | lr | mom | ep1 loss | cd1 loss | cd1 effP | cd1 H(q) | ep3 loss | cd3 loss | cd3 effP | cd3 H(q) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| lr8 | 48 | 0.8e-3 | 0.994 | 3.5383 | 3.4722 | 2948 | 5.983 | - | 3.1897 | 2231 | 5.479 |
+| lr16 (base) | 48 | 1.6e-3 | 0.994 | 3.4678 | 3.4034 | 2946 | 5.883 | 3.1985 | 3.1571 | 1973 | 5.454 |
+| lr32 | 48 | 3.2e-3 | 0.994 | 3.4206 | 3.3523 | 2796 | 5.812 | 3.2207 | 3.1666 | 1953 | 5.453 |
+| lr64 | 48 | 6.4e-3 | 0.994 | 3.3989 | 3.3236 | 2763 | 5.775 | 3.2338 | 3.1766 | 1865 | 5.443 |
+| lr128 | 48 | 12.8e-3 | 0.994 | 3.4091 | 3.3204 | 2646 | 5.778 | 3.2353 | 3.1619 | 1960 | 5.429 |
+| b24lr8 (linear) | 24 | 0.8e-3 | 0.997 | 3.4736 | 3.4060 | 2961 | 5.892 | 3.2159 | pending | | |
+| b24lr11 (sqrt) | 24 | 1.131e-3 | 0.997 | 3.4372 | 3.3742 | 2913 | 5.839 | 3.2053 | pending | | |
+| b96lr23 (sqrt) | 96 | 2.263e-3 | 0.988 | 3.5033 | 3.4384 | 2939 | 5.925 | 3.2112 | 3.1688 | 2057 | 5.476 |
+| b96lr32 (linear) | 96 | 3.2e-3 | 0.988 | 3.4794 | 3.3994 | 2828 | 5.874 | 3.2124 | 3.1721 | 1931 | 5.482 |
+| b96lr32m994 (mom ctrl) | 96 | 3.2e-3 | 0.994 | 3.7097 | 3.6466 | 3132 | 6.295 | 3.2744 | 3.2098 | 2607 | 5.547 |
+| b192lr32 (sqrt, 2x96) | 192 | 3.2e-3 | 0.976 | 3.5501 | 3.4856 | 2958 | 5.996 | 3.2370 | pending | | |
+| b192lr64 (linear, 2x96) | 192 | 6.4e-3 | 0.976 | 3.5016 | 3.4273 | 2758 | 5.911 | 3.2141 | pending | | |
+
+Probes so far (final mIoU, 64 evals unless (n)): b192lr32 uncooled 0.5355 @416k, 0.5612 @831k, 0.5637(56) @1.25M; cd1 0.5427;
+cd3 0.5741(27, running). b192lr64 uncooled 0.5390 @416k; cd1 0.5463(33). Batch-48 comparators: lr16 0.5450 / 0.5654 uncooled,
+cd1 0.5506, cd3 0.5718; lr32 0.5463 / 0.5579, cd1 0.5541, cd3 0.5651. Per-class cd1 IoU, b192lr32 vs lr16 / lr32: pion 0.267 vs
+0.269 / 0.268, gamma 0.473 vs 0.471 / 0.470, electron 0.682 = 0.682, but proton 0.674 vs 0.690 / 0.701, michel 0.293 vs 0.313 /
+0.323, delta 0.534 vs 0.551 / 0.558. b24 and b96 ladders: pacer in progress (first snapshots only), ~55 probes queued.
+
+Interim readings (loss axis; probe readings wait for the b24/b96 ladders):
+
+1. **Momentum must follow the batch.** The batch-96 control at 0.994 (teacher horizon 2x longer in images than the 0.988 cell)
+   is +0.247 cooled held-out at C/36 and +0.038 at C/12, with H(q) 6.295 vs 5.874 and 3132 vs 2828 effective prototypes (2607 vs
+   1931 at cd3). Same signature as the ga4 0.994 pilots (+0.09..0.15, all in H(q)): the flatter teacher is a horizon effect. The
+   0.994^(B/48) rule is the right default for the rest of the study; its probe cost is still to be read.
+2. **LR rule at fixed batch, C/36 cooled loss:** b24 sqrt (lr11) 3.374 < linear (lr8) 3.406; b96 linear (lr32) 3.399 < sqrt (lr23)
+   3.438; b192 linear (lr64) 3.427 < sqrt (lr32) 3.486. At C/36 the loss picks the HIGHER LR of every pair, exactly as the batch-48
+   bracket was monotone to lr128: it is the target-concentration (step-clock) gain, not a recipe signal. At C/12 the b96 pair is flat
+   (3.1688 vs 3.1721, noise 0.02), as the batch-48 bracket was flat. Loss cannot pick the rule; the probes will.
+3. **Batch at matched images and matched LR 3.2e-3 (cooled, C/36):** 3.352 (48) < 3.399 (96) < 3.486 (192 via 2x96), with effective
+   prototypes 2796 -> 2828 -> 2958 and H(q) 5.81 -> 5.87 -> 6.00: fewer optimizer steps per image = less concentration = higher
+   loss, again the step clock. With the per-batch best LR the ordering is the same (24: 3.374, 48: 3.320, 96: 3.399, 192: 3.427)
+   except that batch 24 does NOT gain from its 2x steps. At C/12 b96lr32 cooled (3.1721) = lr32 cooled (3.1666) within noise:
+   the batch penalty on the loss vanishes at C/12 the way the LR dependence did.
+4. **Probe, batch 192 only so far:** -0.011 vs the batch-48 optimum at C/36 (cd1 0.5427 vs lr32 0.5541; b192lr64 cd1 0.5463 at
+   33 evals), but at C/12 b192lr32 is level with lr16 uncooled (0.5637 vs 0.5654) and its cooled cd3 is on track to match or beat
+   lr16 cd3 (0.5741 at 27 evals vs 0.5718). The batch-192 penalty shrinks with training (critical batch grows), consistent with a
+   steps-vs-images reading in which the probe follows images once enough steps have been taken. The C/36 deficit sits in proton /
+   michel / delta, not in pion or gamma: no sign yet that the larger gradient batch helps the rare classes (b192 keeps the batch-96
+   Sinkhorn population, so the rare-class / Sinkhorn-population hypothesis is tested by b96 vs b48 vs b24, probes pending).
+5. **Per-class prototype capacity** (effective prototypes used by each class, cd1): tracks the global concentration (falls with LR:
+   pion 2521 lr16 -> 2181 lr128) and is flat in batch at matched LR (pion 2349 lr32 / 2402 b96lr32 / 2571 b192lr32, i.e. the
+   step-clock ordering again). Rare-class capacity is not set by the batch at C/36.
+6. **lr8 cd3 (C/12):** cooled held-out 3.1897 = +0.033 vs lr16 (worst of the C/12 bracket, just above the 0.02 noise), effective
+   prototypes 2231 vs 1973: at C/12 the loss is flat from lr16 to lr128 and falls off below lr16. Probe pending.
+
+Next: cd3 held-out for b24/b192 (array auto-submitted when the branches land, ~23:30); probe ladders overnight; then the batch
+reading on probe at matched images (cd1, cd3, 416k, 1.25M) + momentum-control probe + per-class rows; phase 3 (EMA horizon,
+zipf_alpha) waits for the PI.
+
 ### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
 
 Cells `P5E.Sc12.lr{16,32,64,128}dosw` (7240814-17, 1 GPU each, 9.0-9.2 h for 3 epochs = 1,247,040 images, 2026-11-15
