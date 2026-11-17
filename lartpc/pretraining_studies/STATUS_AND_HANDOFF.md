@@ -982,3 +982,8 @@ checkpoints with its own re-measured ceiling -- see
   cooled loss prefers the higher LR of every pair and rises with batch at fixed LR (step-clock concentration), flat at C/12 (b96 = b48).
   Probe: b192 (2x96 GA) -0.011 at C/36, = lr16 at C/12; b24/b96 probe ladders overnight; cd3 analysis for b24/b192 auto-submits.
   Block 'DOS study phase 2 INTERIM' in P5E_GRID_RESULTS.md; lr8 cd3 cooled 3.190 (+0.033 vs lr16).
+- 2026-11-17 12:20 DOS PHASE 2 RESULT (probe axis): cooled probe at 1.50M batch-independent 24..192 (0.5725-0.5736), -0.007 at batch
+  192 at 499k; no rare-class effect of the Sinkhorn population; LR per image drifts down with compute at every batch (lr8 = lr16 at C/12);
+  momentum control (2x teacher horizon) leads the uncooled 1.25M probe by +0.010 despite +0.04 loss -> EMA horizon = phase-3 knob #1,
+  cooled m994 probes pending. INCIDENT: 67-char branch run ids broke wandb.init -> pacer requeued 2 probes ~180x overnight and starved
+  the b24 ladders; fixed (train.py tag[:64], 50035e9). Keep run ids <= 64 chars or the probe fails at start.

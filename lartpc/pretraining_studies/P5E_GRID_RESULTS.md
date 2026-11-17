@@ -1703,7 +1703,7 @@ m976 convention (teacher horizon fixed in images, so only the optimizer clock ch
 Sc1.lr8 (4.497-4.523) by the H(q) shortfall, which is what the steps-rule knee predicts; the images rule predicts ~4.50.
 Launch, LR and momentum = PI call (the C-images cells are ~120 h on a B200 / ~240 h on an H200, 3-5 chain links).
 
-### DOS study phase 2 INTERIM (2026-11-16 21:45): batch sweep at base lr16 -- loss axis complete at C/36, probes partial
+### DOS study phase 2 RESULT (2026-11-16 21:45 loss axis; 2026-11-17 12:20 probe axis): batch sweep at base lr16 -- probe batch-independent 24..192 at C/12, -0.007 at batch 192 at C/36; momentum 0.994^(B/48) confirmed on the loss but the 2x-horizon control LEADS the uncooled probe at 1.25M
 
 Cells `P5E.Sc12.{b24lr11,b24lr8,b96lr23,b96lr32,b96lr32m994,b192lr32,b192lr64}dosw` (7255482-88, 1 GPU each, 9.5 h (b96/b192)
 to 10.5 h (b24) for 3 epochs = 1,247,040 images, 2026-11-16 09:24 -> 18:04-20:00). LR from 1.6e-3 at batch 48 by the sqrt rule
@@ -1769,9 +1769,71 @@ Interim readings (loss axis; probe readings wait for the b24/b96 ladders):
 6. **lr8 cd3 (C/12):** cooled held-out 3.1897 = +0.033 vs lr16 (worst of the C/12 bracket, just above the 0.02 noise), effective
    prototypes 2231 vs 1973: at C/12 the loss is flat from lr16 to lr128 and falls off below lr16. Probe pending.
 
-Next: cd3 held-out for b24/b192 (array auto-submitted when the branches land, ~23:30); probe ladders overnight; then the batch
-reading on probe at matched images (cd1, cd3, 416k, 1.25M) + momentum-control probe + per-class rows; phase 3 (EMA horizon,
-zipf_alpha) waits for the PI.
+**Probe axis (2026-11-17 12:20).** Cooled branch probes (final mIoU, 64 evals) for every cell except the momentum control, whose
+two branch probes failed ~180 times overnight (below) and are running now; b24 main-cell 416k / 1.25M snapshots also still queued.
+
+| cell | B | lr rule | cd1 @499k | cd3 @1.50M | uncooled 416k | 831k | 1.25M |
+|---|---|---|---|---|---|---|---|
+| lr8 | 48 | | 0.5400 | 0.5729 | 0.5333 | 0.5599 | - |
+| lr16 (base) | 48 | | 0.5506 | 0.5718 | 0.5450 | 0.5632 | 0.5654 |
+| lr32 | 48 | | 0.5541 | 0.5651 | 0.5463 | 0.5597 | 0.5579 |
+| lr64 | 48 | | 0.5443 | 0.5429 | 0.5362 | 0.5402 | 0.5352 |
+| b24lr8 | 24 | linear | 0.5498 | 0.5736 | queued | queued | queued |
+| b24lr11 | 24 | sqrt | 0.5543 | 0.5722 | queued | queued | queued |
+| b96lr23 | 96 | sqrt | 0.5476 | 0.5725 | 0.5417 | 0.5600 | 0.5646 |
+| b96lr32 | 96 | linear | 0.5510 | 0.5717 | 0.5456 | 0.5636 | 0.5653 |
+| b96lr32m994 | 96 | linear, mom 0.994 | running | running | 0.5322 (51) | 0.5658 | **0.5754** |
+| b192lr32 (2x96) | 192 | sqrt | 0.5427 | 0.5736 | 0.5355 | 0.5612 | 0.5646 |
+| b192lr64 (2x96) | 192 | linear | 0.5467 | 0.5704 | 0.5390 | 0.5572 | 0.5616 |
+
+Per-class IoU of the cooled probes (cd1 / cd3), pion and gamma = the rare-class test, proton / michel / delta = where b192 lost at C/36:
+
+| cell | pion cd1 | gamma cd1 | proton cd1 | michel cd1 | delta cd1 | pion cd3 | gamma cd3 | proton cd3 | michel cd3 | delta cd3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lr16 | 0.269 | 0.471 | 0.690 | 0.313 | 0.551 | 0.264 | 0.481 | 0.747 | 0.374 | 0.578 |
+| lr32 | 0.268 | 0.470 | 0.701 | 0.323 | 0.558 | 0.258 | 0.463 | 0.737 | 0.362 | 0.576 |
+| b24lr11 | 0.271 | 0.472 | 0.706 | 0.320 | 0.552 | 0.264 | 0.475 | 0.740 | 0.381 | 0.584 |
+| b96lr32 | 0.273 | 0.470 | 0.693 | 0.309 | 0.549 | 0.262 | 0.483 | 0.736 | 0.375 | 0.582 |
+| b192lr32 | 0.267 | 0.473 | 0.674 | 0.293 | 0.534 | 0.267 | 0.493 | 0.736 | 0.379 | 0.582 |
+| b192lr64 | 0.273 | 0.463 | 0.688 | 0.302 | 0.545 | 0.265 | 0.476 | 0.737 | 0.376 | 0.577 |
+
+Readings (probe axis):
+
+7. **Batch at matched images, cooled probe.** C/36 (499k): best per batch 0.5543 (24) / 0.5541 (48) / 0.5510 (96) / 0.5467 (192):
+   batch 24 = 48, then -0.003 at 96 and -0.007 at 192 (seed SD 0.003-0.007, so 192 is a real but small loss). C/12 (1.50M): 0.5736 /
+   0.5729 / 0.5725 / 0.5736 -- a 0.001 spread from batch 24 to 192, i.e. batch-independent within noise, and every per-class IoU
+   within 0.01 of the batch-48 row. The b192 deficit at C/36 (proton -0.027, michel -0.030, delta -0.024 vs lr32) is gone at C/12.
+   So the critical batch is ~48-96 at C/36 and >= 192 at C/12: it grows with training, and the batch-192 penalty is a
+   too-few-steps effect, not a feature-quality ceiling. Together with the loss (reading 3), at C/12 a 4x larger effective batch
+   costs nothing per image on any axis once LR and momentum are scaled -> data parallelism at L/XL is free at matched images.
+8. **No rare-class effect of the Sinkhorn population.** Pion IoU is 0.267-0.273 (cd1) and 0.262-0.267 (cd3) for Sinkhorn
+   populations of 24, 48 and 96 images; gamma 0.470-0.473 / 0.475-0.493 with no batch ordering; the per-class prototype capacity
+   (reading 5) is flat in batch too. At ~50k points per image a 24-image batch still holds ~28k pion and ~5k michel points, so the
+   rare classes are never absent from the marginal; the "larger batch sees rare features more regularly" mechanism would need
+   batches of a few images or classes far below 0.4 % of points.
+9. **LR rule.** At C/36 the probe takes the HIGHER LR of every pair (b24 sqrt +0.0045, b96 linear +0.0034, b192 linear +0.0040), as
+   the loss did, and as the batch-48 optimum sat at lr32 in phase 1. At C/12 it takes the LOWER one or ties (b24 linear +0.0014,
+   b96 sqrt +0.0008, b192 sqrt +0.0032), as the batch-48 optimum drifted to lr8-lr16 (lr8 cd3 0.5729 = lr16 0.5718: the C/12
+   optimum is flat from lr8 to lr16). Neither rule is "right": the per-image LR optimum drifts down with compute at every batch,
+   and sqrt vs linear only decides which side of it a cell lands on. For the C run this means the LR must be set by the
+   C/12 -> C drift (lr8-equivalent or lower at the C/12 horizon, lower still at C), not by a batch rule.
+10. **Momentum control, the surprise.** The 0.994 cell at batch 96 (teacher horizon 2x longer in images) is +0.25 / +0.04 on the
+   cooled loss (reading 1) and -0.013 on the probe at 416k (0.5322 at 51 evals), yet +0.002 at 831k and **+0.010 at 1.25M**
+   (0.5754 vs 0.5653, above every other cell and above seed noise), while its H(q) and effective-prototype count say its teacher
+   is much flatter. This is the ga4 pattern (0.994 cells worse on loss, probe not worse) pushed one step further: a slower
+   teacher costs early and pays late on the probe. If its cooled cd3 probe confirms it, the EMA horizon is a probe lever in the
+   direction OPPOSITE to the loss, which puts phase 3's "EMA horizon x2" knob first in line and argues the probe should be read at
+   C/12, not C/36, when picking it. Cooled m994 probes (cd1, cd3) are running now.
+
+Probe-pipeline incident (2026-11-16 22:23 -> 2026-11-17 12:14): the two momentum-control branch probes failed in 25 s at wandb.init
+("invalid tag ... must be between 1 and 64 characters": the run id P5E.Sc12.b96lr32m994dosw.cd1-mc_lm_416k_c12_b96lr32m994_dosw_cd1-s0
+is 67 chars; every other cell is <= 61) and the pacer requeued them every pass, ~180 FAILED jobs. Because they were first in
+PROBE_FIRST and the pacer fills only its deficit (2 slots) per pass, they also starved the b24 main-cell ladders overnight (b96
+ladders and all other branches had already been submitted). Fix: pointcept/engines/train.py caps the wandb tag at 64 chars
+(commit 50035e9, atomic replace, behaviour-identical for every existing run id); the first post-fix probe (7300708) trains.
+
+Next: cooled m994 probes (~14:30) decide reading 10; b24 uncooled ladders fill in over the day; phase 3 (EMA horizon x2 / x0.5,
+zipf_alpha 1.0 / 1.6 at C/36-C/12 around the lr16 / batch-48..96 recipe) is drafted on request and waits for the PI's word.
 
 ### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
 

@@ -102,3 +102,11 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
 - 2026-11-16 22:25: all 14 phase-2 branches done; cd3 held-out complete (array 7274604): best-LR cooled loss at 1.50M images 3.159 / 3.157 /
   3.169 / 3.168 for B 24 / 48 / 96 / 192 -> batch-independent within noise at C/12 with LR + momentum scaled; eff. prototypes ~2000 for
   every cell (momentum control 2607, +0.05 loss). b192lr32 cd3 probe 0.5765 at 50 evals vs lr16 0.5718. Pacer reordered (branches first).
+- 2026-11-17 12:20: PHASE 2 PROBE AXIS (block renamed "DOS study phase 2 RESULT"): cooled probe at 1.50M images 0.5736 / 0.5729 / 0.5725 /
+  0.5736 for B 24 / 48 / 96 / 192 = batch-independent within noise (all per-class IoU within 0.01); at 499k batch 192 is -0.007 (proton /
+  michel / delta), batch 24 = 48 -> critical batch grows with training, >= 192 at C/12. No rare-class (pion / gamma) effect of the Sinkhorn
+  population 24..96. LR rule: higher LR of each pair wins at C/36, lower at C/12 (lr8 cd3 0.5729 = lr16 0.5718) -> per-image LR drifts
+  down with compute at every batch; sqrt vs linear is not the question. Momentum control (0.994 at b96, 2x teacher horizon) LEADS the
+  uncooled probe at 1.25M (0.5754 vs 0.5653) despite +0.04 loss -> EMA horizon x2 = first phase-3 knob if its cooled probes confirm.
+  Incident: m994 branch run ids are 67 chars -> wandb.init rejected the tag, pacer requeued ~180 times and starved the b24 ladders;
+  fixed in train.py (tag[:64], commit 50035e9).
