@@ -461,7 +461,7 @@ class Trainer(TrainerBase):
             wandb.init(
                 project=self.cfg.wandb_project,
                 name=f"{tag}/{name}",
-                tags=[tag],
+                tags=[tag[:64]],  # wandb rejects tags > 64 chars (2026-11-17: 67-char branch run ids failed every probe)
                 dir=self.cfg.save_path,
                 settings=wandb.Settings(api_key=self.cfg.wandb_key),
                 config=self.cfg,
