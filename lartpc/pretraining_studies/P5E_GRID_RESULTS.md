@@ -1711,7 +1711,7 @@ to 10.5 h (b24) for 3 epochs = 1,247,040 images, 2026-11-16 09:24 -> 18:04-20:00
 0.988 / 0.976) with one batch-96 control at 0.994; warm-up fixed at 74,880 images; b192 = micro-batch 96 x 2 accumulation
 (Sinkhorn population 96). Branches `.cd1` (498,816 images) all done 13:20-14:43 (34-43 min); `.cd3` (1,496,448 images) b96 done
 19:47-19:51, b192 ~20:40, b24 ~22:15. Analysis array 7271889 (cmds_dosw_phase2_cd1_ep_2026-11-16.txt, 50 tasks, all COMPLETED
-21:41); the four remaining cd3 branches get their own array when they land. GA branch check (b192lr32.cd1, first ga=2 cooldown
+21:41); the four remaining cd3 branches: array 7274604 (cmds_dosw_phase2_cd3_rest_2026-11-16.txt, 8 tasks, COMPLETED 22:25). GA branch check (b192lr32.cd1, first ga=2 cooldown
 ever run): LR 3.2e-3 -> 1.66e-3 at loader iter 200 (= optimizer step 100 of 433, 1-sqrt(100/433)) -> 0 at loader iter 866,
 WeightDecaySchedular started at step 2165, StopAtIter saved at loader iter 5196 -> optimizer-step/loader-iteration split correct.
 
@@ -1724,16 +1724,16 @@ Held-out loss (`pretext_val_loss.py`), effective prototypes and H(q) (`pretext_l
 | lr32 | 48 | 3.2e-3 | 0.994 | 3.4206 | 3.3523 | 2796 | 5.812 | 3.2207 | 3.1666 | 1953 | 5.453 |
 | lr64 | 48 | 6.4e-3 | 0.994 | 3.3989 | 3.3236 | 2763 | 5.775 | 3.2338 | 3.1766 | 1865 | 5.443 |
 | lr128 | 48 | 12.8e-3 | 0.994 | 3.4091 | 3.3204 | 2646 | 5.778 | 3.2353 | 3.1619 | 1960 | 5.429 |
-| b24lr8 (linear) | 24 | 0.8e-3 | 0.997 | 3.4736 | 3.4060 | 2961 | 5.892 | 3.2159 | pending | | |
-| b24lr11 (sqrt) | 24 | 1.131e-3 | 0.997 | 3.4372 | 3.3742 | 2913 | 5.839 | 3.2053 | pending | | |
+| b24lr8 (linear) | 24 | 0.8e-3 | 0.997 | 3.4736 | 3.4060 | 2961 | 5.892 | 3.2159 | 3.1755 | 1994 | 5.482 |
+| b24lr11 (sqrt) | 24 | 1.131e-3 | 0.997 | 3.4372 | 3.3742 | 2913 | 5.839 | 3.2053 | 3.1594 | 1947 | 5.462 |
 | b96lr23 (sqrt) | 96 | 2.263e-3 | 0.988 | 3.5033 | 3.4384 | 2939 | 5.925 | 3.2112 | 3.1688 | 2057 | 5.476 |
 | b96lr32 (linear) | 96 | 3.2e-3 | 0.988 | 3.4794 | 3.3994 | 2828 | 5.874 | 3.2124 | 3.1721 | 1931 | 5.482 |
 | b96lr32m994 (mom ctrl) | 96 | 3.2e-3 | 0.994 | 3.7097 | 3.6466 | 3132 | 6.295 | 3.2744 | 3.2098 | 2607 | 5.547 |
-| b192lr32 (sqrt, 2x96) | 192 | 3.2e-3 | 0.976 | 3.5501 | 3.4856 | 2958 | 5.996 | 3.2370 | pending | | |
-| b192lr64 (linear, 2x96) | 192 | 6.4e-3 | 0.976 | 3.5016 | 3.4273 | 2758 | 5.911 | 3.2141 | pending | | |
+| b192lr32 (sqrt, 2x96) | 192 | 3.2e-3 | 0.976 | 3.5501 | 3.4856 | 2958 | 5.996 | 3.2370 | 3.1856 | 1975 | 5.499 |
+| b192lr64 (linear, 2x96) | 192 | 6.4e-3 | 0.976 | 3.5016 | 3.4273 | 2758 | 5.911 | 3.2141 | 3.1675 | 2031 | 5.453 |
 
 Probes so far (final mIoU, 64 evals unless (n)): b192lr32 uncooled 0.5355 @416k, 0.5612 @831k, 0.5637(56) @1.25M; cd1 0.5427;
-cd3 0.5741(27, running). b192lr64 uncooled 0.5390 @416k; cd1 0.5463(33). Batch-48 comparators: lr16 0.5450 / 0.5654 uncooled,
+cd3 0.5765(50, running). b192lr64 uncooled 0.5390 @416k, 0.5616 @1.25M; cd1 0.5469(53); cd3 0.5682(24, running). Batch-48 comparators: lr16 0.5450 / 0.5654 uncooled,
 cd1 0.5506, cd3 0.5718; lr32 0.5463 / 0.5579, cd1 0.5541, cd3 0.5651. Per-class cd1 IoU, b192lr32 vs lr16 / lr32: pion 0.267 vs
 0.269 / 0.268, gamma 0.473 vs 0.471 / 0.470, electron 0.682 = 0.682, but proton 0.674 vs 0.690 / 0.701, michel 0.293 vs 0.313 /
 0.323, delta 0.534 vs 0.551 / 0.558. b24 and b96 ladders: pacer in progress (first snapshots only), ~55 probes queued.
@@ -1752,7 +1752,11 @@ Interim readings (loss axis; probe readings wait for the b24/b96 ladders):
    prototypes 2796 -> 2828 -> 2958 and H(q) 5.81 -> 5.87 -> 6.00: fewer optimizer steps per image = less concentration = higher
    loss, again the step clock. With the per-batch best LR the ordering is the same (24: 3.374, 48: 3.320, 96: 3.399, 192: 3.427)
    except that batch 24 does NOT gain from its 2x steps. At C/12 b96lr32 cooled (3.1721) = lr32 cooled (3.1666) within noise:
-   the batch penalty on the loss vanishes at C/12 the way the LR dependence did.
+   the batch penalty on the loss vanishes at C/12 the way the LR dependence did. With all cd3 rows in (22:25): best-LR cooled loss
+   at 1.50M images is 3.159 (24) / 3.157 (48) / 3.169 (96) / 3.168 (192) -- batch-independent from 24 to 192 within the 0.02 noise
+   once LR and momentum are scaled, and every cell has converged to ~1950-2050 effective prototypes (momentum control 2607). The
+   only C/12 outlier besides the momentum control is b192 sqrt (lr32) at +0.029, i.e. at C/12 the b192 pair prefers the linear LR
+   (6.4e-3) on loss while the b96 pair is flat; sqrt vs linear is undecided on the loss and goes to the probe.
 4. **Probe, batch 192 only so far:** -0.011 vs the batch-48 optimum at C/36 (cd1 0.5427 vs lr32 0.5541; b192lr64 cd1 0.5463 at
    33 evals), but at C/12 b192lr32 is level with lr16 uncooled (0.5637 vs 0.5654) and its cooled cd3 is on track to match or beat
    lr16 cd3 (0.5741 at 27 evals vs 0.5718). The batch-192 penalty shrinks with training (critical batch grows), consistent with a

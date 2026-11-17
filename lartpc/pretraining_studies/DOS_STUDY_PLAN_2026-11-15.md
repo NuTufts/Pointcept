@@ -99,3 +99,6 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
   pair and rises with batch at fixed LR (step-clock concentration, eff. prototypes 2796/2828/2958 at lr32 for B 48/96/192); at C/12
   b96 = b48 on loss within noise. Probe: b192 -0.011 at C/36, level with lr16 at C/12 (cd3 0.574 at 27 evals vs 0.572); the C/36
   deficit is proton/michel/delta, pion/gamma unchanged. lr8 cd3 cooled 3.190 (+0.033 vs lr16). b24/b96 probe ladders overnight.
+- 2026-11-16 22:25: all 14 phase-2 branches done; cd3 held-out complete (array 7274604): best-LR cooled loss at 1.50M images 3.159 / 3.157 /
+  3.169 / 3.168 for B 24 / 48 / 96 / 192 -> batch-independent within noise at C/12 with LR + momentum scaled; eff. prototypes ~2000 for
+  every cell (momentum control 2607, +0.05 loss). b192lr32 cd3 probe 0.5765 at 50 evals vs lr16 0.5718. Pacer reordered (branches first).
