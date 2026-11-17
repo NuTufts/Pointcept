@@ -144,3 +144,9 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   pays late (context classes); fast cells regress in pion after 416k. EMA horizon = phase-3 knob #1, read at C/12 cooled, and a function of
   run length for the C run (ga4: 4x too slow at C/4). Feature rank (array 7300968) does NOT carry the effect: rank rises monotonically in the
   stable phase in every cell, the slow teacher has LOWER rank and HIGHER LDA / prototype-class MI -> read the knob on probe / LDA / MI.
+- 2026-11-17 16:05: PHASE 3 LAUNCHED (PI): 3a `P5E.Sc12.lr16m997dosw` (7307213, momentum 0.997 = horizon x2) and `lr16m9985dosw`
+  (7307214, 0.9985 = x4); 3b `lr16a10dosw` (7307215, zipf_alpha 1.0) and `lr16a16dosw` (7307216, 1.6); all batch 48 / lr16 / 1 GPU
+  (blackwell), stable to 3 epochs; cd1 / cd3 branches by watcher (--cpus-per-task=14 num_worker=12), branch config.py by
+  probe_orchestration/dump_run_config.py (new, committed). Generator: `_dosw_cell(zipf_alpha=)`, default byte-identical. Pacer
+  PROBE_FIRST: phase-3 cd3, cd1, main cells prepended. Decision = cooled cd3 probe vs lr16dosw 0.5718 / m994 0.5799 -> phase-4 recipe.
+

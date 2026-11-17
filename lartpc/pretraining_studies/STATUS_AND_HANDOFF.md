@@ -992,3 +992,8 @@ checkpoints with its own re-measured ceiling -- see
   pion / gamma / michel, fast cells regress in pion after 416k -> EMA horizon = phase-3 knob #1, read at C/12 cooled, scale with run
   length for the C run. Feature rank does not carry it (slow teacher: lower rank, higher LDA) -> read on probe / LDA / prototype MI.
   Running: pacer + b24 uncooled ladders only. Phase 3 drafts wait for the PI.
+- 2026-11-17 16:05 DOS PHASE 3 LAUNCHED (PI): 7307213-16 = P5E.Sc12.{lr16m997,lr16m9985,lr16a10,lr16a16}dosw (EMA horizon x2 / x4,
+  Zipf alpha 1.0 / 1.6; batch 48, lr16, 1 GPU each on blackwell, ~9 h); cd1 / cd3 branches follow by watcher; probes by the pacer
+  (PROBE_FIRST). Long-range pretext ideas TABLED: LONG_RANGE_PRETEXT_NOTES_2026-11-17.md. Phase 4 (C run) recipe in the plan file
+  waits on 3a (momentum) and the PI's launch call; LR for C = lr8 (drift), lr4 hedge.
+

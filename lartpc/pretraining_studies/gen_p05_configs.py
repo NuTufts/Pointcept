@@ -2084,8 +2084,13 @@ def _wsd_sched_block(warmup, cooldown, stable_end=None):
 """
 
 
+def _dos_model_extra(zipf_alpha="1.3"):
+    """DOS_MODEL_EXTRA with the Zipf exponent substituted (phase 3b, 2026-11-17); '1.3' = byte-identical."""
+    return DOS_MODEL_EXTRA.replace("zipf_alpha=1.3,", f"zipf_alpha={zipf_alpha},")
+
+
 def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
-               model_extra="", runtime_extra="", ga=1, warmup=None):
+               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3"):
     """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up).
     batch = the MICRO-batch (cfg.batch_size, one GPU); ga = gradient_accumulation_steps (effective batch
     = batch * ga; the scheduler / WD / Sonata schedules and `warmup` are in OPTIMIZER steps, while
@@ -2098,7 +2103,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                        + [e * ipe for e in range(1, epochs + 1)]))
     run_id = f"{cell}-{run_tail}-s0"
     _p5e(run_id, fname, hdr, EPOCH=epochs, SNAPSHOT_ITERS=snaps, BASE_LR=lr, BATCH_SIZE=batch,
-         MOMENTUM_BASE=momentum, MODEL_EXTRA=DOS_MODEL_EXTRA + model_extra, RUNTIME_EXTRA=runtime_extra,
+         MOMENTUM_BASE=momentum, MODEL_EXTRA=_dos_model_extra(zipf_alpha) + model_extra, RUNTIME_EXTRA=runtime_extra,
          SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
          WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
@@ -2106,7 +2111,8 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
          **WIDTH_S)
     P5E_TIER_CELLS.append((cell, run_id, fname))
     DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr, ga=int(ga),
-                            warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra)
+                            warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra,
+                            zipf_alpha=zipf_alpha)
 
 
 def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
@@ -2132,7 +2138,8 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
            f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
     n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
     _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
-         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=DOS_MODEL_EXTRA + c["model_extra"], RUNTIME_EXTRA=c["runtime_extra"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         RUNTIME_EXTRA=c["runtime_extra"],
          SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt),
          WD_HOOK_EXTRA=f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}",
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
@@ -2184,6 +2191,25 @@ for _tag, _mb, _ga, _lr, _mom, _how in (("b24lr11",     24, 1, 1.1314e-3, "0.997
                lr=_lr, batch=_mb, momentum=_mom, ga=_ga, warmup=1560 * 48 // _beff)
     _dosw_branch(_cell, 1, round(0.2 * _ipe), "cd1")        # C/36 point: 20 % of the loader iterations at epoch 1
     _dosw_branch(_cell, 3, round(0.2 * 3 * _ipe), "cd3")    # C/12 point: 20 % at epoch 3
+
+# Phase 3 (PI 2026-11-17, launched after phase 2 COMPLETE): the two knobs that set the C-run recipe. Base = the
+# phase-1/2 recipe (batch 48, lr16 = 1.6e-3, warm-up 1,560 steps, WD 0.04, Zipf 1.3), stable to 3 epochs, branches cd1 / cd3.
+#   3a EMA horizon: momentum 0.997 (horizon 333 steps = 16k images = x2; the phase-2 momentum control reproduced at batch 48,
+#      which led the cooled C/12 probe 0.5799 vs 0.5717) and 0.9985 (667 steps = 32k images = x4).
+#   3b Zipf exponent: zipf_alpha 1.0 (flatter prototype marginal) and 1.6 (steeper), at momentum 0.994.
+for _tag, _mom, _alpha, _what in (("lr16m997",  "0.997",  "1.3", "EMA horizon x2 (momentum 0.997, 333 steps = 16k images)"),
+                                  ("lr16m9985", "0.9985", "1.3", "EMA horizon x4 (momentum 0.9985, 667 steps = 32k images)"),
+                                  ("lr16a10",   "0.994",  "1.0", "Zipf exponent 1.0 (flatter prototype marginal)"),
+                                  ("lr16a16",   "0.994",  "1.6", "Zipf exponent 1.6 (steeper prototype marginal)")):
+    _cell = f"P5E.Sc12.{_tag}dosw"
+    _dosw_cell(_cell, f"mc_lm_416k_c12_{_tag}_dosw", f"pretrain-sonata-p5e-sc12-{_tag}dosw-mc-lm-416k.py",
+               f"DOS study phase 3 (one-change knob): {_what}. S-width, full DOS objective (observable input +\n"
+               f"softmap + Zipf {_alpha}), lr=1.6e-3 at batch 48, teacher momentum {_mom}, WARM-UP / STABLE schedule (1,560-step\n"
+               f"warm-up, then constant LR / momentum / WD 0.04, NO cooldown) for 3 epochs of the 416k list (C/12 =\n"
+               f"1,247,040 images). Cooled read-outs come from the cd1 / cd3 branch configs. Everything else = P5E.Sc12.lr16dosw.",
+               lr=1.6e-3, momentum=_mom, zipf_alpha=_alpha)
+    _dosw_branch(_cell, 1, 1732, "cd1")      # C/36 point: 20% of 8,660
+    _dosw_branch(_cell, 3, 5196, "cd3")      # C/12 point: 20% of 25,980
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
