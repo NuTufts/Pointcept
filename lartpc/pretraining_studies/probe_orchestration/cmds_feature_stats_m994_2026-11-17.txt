@@ -1,0 +1,13 @@
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32dosw-mc_lm_416k_c12_b96lr32_dosw-s0/img000096000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32dosw-mc_lm_416k_c12_b96lr32_dosw-s0/img000192000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32dosw-mc_lm_416k_c12_b96lr32_dosw-s0/img000415680
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32dosw-mc_lm_416k_c12_b96lr32_dosw-s0/img000831360
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32dosw-mc_lm_416k_c12_b96lr32_dosw-s0/img001247040
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32m994dosw-mc_lm_416k_c12_b96lr32m994_dosw-s0/img000415680
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32m994dosw-mc_lm_416k_c12_b96lr32m994_dosw-s0/img000831360
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.b96lr32m994dosw-mc_lm_416k_c12_b96lr32m994_dosw-s0/img001247040
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16dosw-mc_lm_416k_c12_lr16_dosw-s0/img000096000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16dosw-mc_lm_416k_c12_lr16_dosw-s0/img000192000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16dosw-mc_lm_416k_c12_lr16_dosw-s0/img000415680
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16dosw-mc_lm_416k_c12_lr16_dosw-s0/img000831360
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16dosw-mc_lm_416k_c12_lr16_dosw-s0/img001247040

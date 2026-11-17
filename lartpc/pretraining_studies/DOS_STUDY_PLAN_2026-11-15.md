@@ -110,3 +110,8 @@ Phases 1-3 are S at C/36 and C/12 under the cap (launchable by the session); pha
   uncooled probe at 1.25M (0.5754 vs 0.5653) despite +0.04 loss -> EMA horizon x2 = first phase-3 knob if its cooled probes confirm.
   Incident: m994 branch run ids are 67 chars -> wandb.init rejected the tag, pacer requeued ~180 times and starved the b24 ladders;
   fixed in train.py (tag[:64], commit 50035e9).
+- 2026-11-17 15:00: PHASE 2 COMPLETE. Momentum control (0.994 at b96, 2x teacher horizon) cooled probes: cd1 0.5359 (-0.015 vs twin, proton /
+  michel) and cd3 **0.5799** (+0.008 vs twin, best cooled probe of the study; michel / gamma / pion). Slow teacher costs early (local classes),
+  pays late (context classes); fast cells regress in pion after 416k. EMA horizon = phase-3 knob #1, read at C/12 cooled, and a function of
+  run length for the C run (ga4: 4x too slow at C/4). Feature rank (array 7300968) does NOT carry the effect: rank rises monotonically in the
+  stable phase in every cell, the slow teacher has LOWER rank and HIGHER LDA / prototype-class MI -> read the knob on probe / LDA / MI.

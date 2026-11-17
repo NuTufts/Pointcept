@@ -987,3 +987,8 @@ checkpoints with its own re-measured ceiling -- see
   momentum control (2x teacher horizon) leads the uncooled 1.25M probe by +0.010 despite +0.04 loss -> EMA horizon = phase-3 knob #1,
   cooled m994 probes pending. INCIDENT: 67-char branch run ids broke wandb.init -> pacer requeued 2 probes ~180x overnight and starved
   the b24 ladders; fixed (train.py tag[:64], 50035e9). Keep run ids <= 64 chars or the probe fails at start.
+- 2026-11-17 15:00 DOS PHASE 2 COMPLETE (readings 10-11 in the results block): momentum control cooled probes cd1 0.5359 (-0.015 vs
+  twin) / cd3 0.5799 (+0.008, best cooled probe of the study): 2x teacher horizon costs early in the local classes and pays late in
+  pion / gamma / michel, fast cells regress in pion after 416k -> EMA horizon = phase-3 knob #1, read at C/12 cooled, scale with run
+  length for the C run. Feature rank does not carry it (slow teacher: lower rank, higher LDA) -> read on probe / LDA / prototype MI.
+  Running: pacer + b24 uncooled ladders only. Phase 3 drafts wait for the PI.

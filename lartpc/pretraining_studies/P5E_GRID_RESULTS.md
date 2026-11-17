@@ -1782,7 +1782,7 @@ two branch probes failed ~180 times overnight (below) and are running now; b24 m
 | b24lr11 | 24 | sqrt | 0.5543 | 0.5722 | queued | queued | queued |
 | b96lr23 | 96 | sqrt | 0.5476 | 0.5725 | 0.5417 | 0.5600 | 0.5646 |
 | b96lr32 | 96 | linear | 0.5510 | 0.5717 | 0.5456 | 0.5636 | 0.5653 |
-| b96lr32m994 | 96 | linear, mom 0.994 | running | running | 0.5322 (51) | 0.5658 | **0.5754** |
+| b96lr32m994 | 96 | linear, mom 0.994 | 0.5359 | **0.5799** | 0.5322 (51) | 0.5658 | **0.5754** |
 | b192lr32 (2x96) | 192 | sqrt | 0.5427 | 0.5736 | 0.5355 | 0.5612 | 0.5646 |
 | b192lr64 (2x96) | 192 | linear | 0.5467 | 0.5704 | 0.5390 | 0.5572 | 0.5616 |
 
@@ -1794,6 +1794,7 @@ Per-class IoU of the cooled probes (cd1 / cd3), pion and gamma = the rare-class 
 | lr32 | 0.268 | 0.470 | 0.701 | 0.323 | 0.558 | 0.258 | 0.463 | 0.737 | 0.362 | 0.576 |
 | b24lr11 | 0.271 | 0.472 | 0.706 | 0.320 | 0.552 | 0.264 | 0.475 | 0.740 | 0.381 | 0.584 |
 | b96lr32 | 0.273 | 0.470 | 0.693 | 0.309 | 0.549 | 0.262 | 0.483 | 0.736 | 0.375 | 0.582 |
+| b96lr32m994 | 0.269 | 0.456 | 0.634 | 0.285 | 0.546 | 0.276 | 0.499 | 0.743 | 0.393 | 0.589 |
 | b192lr32 | 0.267 | 0.473 | 0.674 | 0.293 | 0.534 | 0.267 | 0.493 | 0.736 | 0.379 | 0.582 |
 | b192lr64 | 0.273 | 0.463 | 0.688 | 0.302 | 0.545 | 0.265 | 0.476 | 0.737 | 0.376 | 0.577 |
 
@@ -1817,13 +1818,34 @@ Readings (probe axis):
    optimum is flat from lr8 to lr16). Neither rule is "right": the per-image LR optimum drifts down with compute at every batch,
    and sqrt vs linear only decides which side of it a cell lands on. For the C run this means the LR must be set by the
    C/12 -> C drift (lr8-equivalent or lower at the C/12 horizon, lower still at C), not by a batch rule.
-10. **Momentum control, the surprise.** The 0.994 cell at batch 96 (teacher horizon 2x longer in images) is +0.25 / +0.04 on the
-   cooled loss (reading 1) and -0.013 on the probe at 416k (0.5322 at 51 evals), yet +0.002 at 831k and **+0.010 at 1.25M**
-   (0.5754 vs 0.5653, above every other cell and above seed noise), while its H(q) and effective-prototype count say its teacher
-   is much flatter. This is the ga4 pattern (0.994 cells worse on loss, probe not worse) pushed one step further: a slower
-   teacher costs early and pays late on the probe. If its cooled cd3 probe confirms it, the EMA horizon is a probe lever in the
-   direction OPPOSITE to the loss, which puts phase 3's "EMA horizon x2" knob first in line and argues the probe should be read at
-   C/12, not C/36, when picking it. Cooled m994 probes (cd1, cd3) are running now.
+10. **Momentum control: the slow teacher costs early and pays late, confirmed on the cooled probes (2026-11-17 15:00).** The
+   0.994 cell at batch 96 (teacher horizon 2x longer in images than every other cell) is +0.25 / +0.04 on the cooled loss
+   (reading 1, all H(q): flatter teacher, 2607 effective prototypes vs ~2000) and
+   - cooled cd1 (499k): **0.5359 vs 0.5510** for its 0.988 twin (-0.015; proton -0.059, michel -0.024, gamma -0.014, pion -0.004),
+   - cooled cd3 (1.50M): **0.5799 vs 0.5717** (+0.008; michel +0.018, gamma +0.016, pion +0.013, proton +0.007, delta +0.007),
+     the best cooled probe of the whole DOS study (+0.006 over the best other cell, 0.5736; seed SD 0.003-0.007),
+   - uncooled: -0.013 at 416k, +0.002 at 831k, +0.010 at 1.25M (0.5754 vs 0.5653).
+   The crossover is at ~800k images on both the cooled and the uncooled axis. The early deficit sits in the local, fast classes
+   (proton = dE/dx, michel) and the late gain in the classes that need context (pion track-end topology, gamma vertex gap,
+   michel at the muon stop), while the fast-teacher cells REGRESS in pion during the stable phase (lr16 0.266 -> 0.258, b96lr32
+   0.271 -> 0.258 from 416k to 1.25M) and plateau in gamma as their prototype count concentrates 2950 -> 2000. Reading: the
+   sharpening rate of the teacher sets how long the non-local distinctions stay learnable; a 2x slower teacher delays the local
+   features (cost at C/36) and keeps the non-local ones improving (gain at C/12). The ga4 pilots give the other side: a 4x
+   horizon at C/4 never caught up (-0.034 at 3.07M, worst in proton), so the horizon is a time constant whose optimum grows with
+   the run length -- ~2x the default at the C/12 scale, 4x too slow at C/4. This is the mirror image of the teacher-temperature
+   result (sharper teacher: early gain, late loss). Consequences: (a) the EMA horizon is a probe lever in the direction OPPOSITE
+   to the loss and is phase-3 knob #1; (b) it must be read at C/12 or later, never at C/36 (where it loses 0.015); (c) for the
+   C run the horizon should be tested as a function of run length (x2 and x4 at C), not as a fixed factor.
+11. **Feature rank does NOT carry this effect (array 7300968, feature_stats.py on the uncooled ladders).** Global effective rank
+   of the probe features at 96k / 192k / 416k / 831k / 1.25M: lr16 37.9 / 48.2 / 66.4 / 80.4 / 88.3, b96lr32 38.5 / 48.1 / 65.9 /
+   80.2 / 85.0, m994 - / - / 55.9 / 72.8 / 79.9. LDA mIoU: lr16 0.399 / 0.447 / 0.493 / 0.508 / 0.508, b96lr32 0.398 / 0.444 /
+   0.492 / 0.506 / 0.504, m994 - / - / 0.478 / 0.509 / 0.515; LDA pion lr16 0.148 / 0.223 / 0.256 / 0.243 / 0.235, m994 0.256 /
+   0.266 / 0.259. So in the constant-LR stable phase the rank rises monotonically in every cell (no mid-run peak: that peak was
+   the anneal), while the LDA saturates at ~800k and LDA pion falls after 416k in the fast cells -- the rank added after 416k is
+   not class-informative. The slow teacher has LOWER rank at every snapshot (-10 / -7 / -5..-8) and HIGHER LDA (+0.011 /
+   +0.008 at 1.25M) and prototype-class MI (0.0785 vs 0.068). The prediction made before the array ran ("the slow teacher keeps
+   the rank higher") was wrong: its gain is more class-aligned directions, not more directions. Read the horizon knob on the
+   probe / LDA / prototype MI, not on the rank.
 
 Probe-pipeline incident (2026-11-16 22:23 -> 2026-11-17 12:14): the two momentum-control branch probes failed in 25 s at wandb.init
 ("invalid tag ... must be between 1 and 64 characters": the run id P5E.Sc12.b96lr32m994dosw.cd1-mc_lm_416k_c12_b96lr32m994_dosw_cd1-s0
@@ -1832,8 +1854,9 @@ PROBE_FIRST and the pacer fills only its deficit (2 slots) per pass, they also s
 ladders and all other branches had already been submitted). Fix: pointcept/engines/train.py caps the wandb tag at 64 chars
 (commit 50035e9, atomic replace, behaviour-identical for every existing run id); the first post-fix probe (7300708) trains.
 
-Next: cooled m994 probes (~14:30) decide reading 10; b24 uncooled ladders fill in over the day; phase 3 (EMA horizon x2 / x0.5,
-zipf_alpha 1.0 / 1.6 at C/36-C/12 around the lr16 / batch-48..96 recipe) is drafted on request and waits for the PI's word.
+Next: b24 uncooled ladders fill in over the day (secondary); phase 3 (EMA horizon x2 / x4 FIRST, read at C/12 cooled; then
+zipf_alpha 1.0 / 1.6, at C/36-C/12 around the lr16 / batch-48..96 recipe) is drafted on request and waits for the PI's word.
+Phase 2 is COMPLETE on both axes (2026-11-17 15:00).
 
 ### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
 
