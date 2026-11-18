@@ -195,3 +195,8 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   ~33 min). Six uncooled ladder probes of the cell are running (48k-1.25M); the cd3 probe (PROBE_FIRST) follows when a probe slot
   frees -> verdict by the decider (7344061, log probe_orchestration/logs/dosw_b192_decider.7344061.log, verdict file
   probe_orchestration/dosw_b192_decision.txt) expected ~17:00-18:00. At 1.46 s/step the C run = 77,940 steps = 32 h (one link).
+- 2026-11-18 14:30: cd3 branch 7344030 COMPLETED (36 min, rc=0, snapshot_iter0007794_img1496448.pth; the 4 "Traceback" blocks in its
+  .err are DataLoader worker-shutdown messages at exit, one per rank, when StopAtIter ends the run mid-epoch -- benign, the
+  decider's abort check uses the sacct state). Cooled cd3 probe 7349955 PENDING (Priority); cd1 branch 7344033 running; held-out
+  array 7344094 waits on both branches. Decider 7344061 waiting. This session's allocation ends 15:43; verdict + any C launch are
+  recorded by the decider in probe_orchestration/dosw_b192_decision.txt.
