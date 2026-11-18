@@ -1005,3 +1005,16 @@ checkpoints with its own re-measured ceiling -- see
   two horizon cells to epoch 9 (+cd9) and fresh C runs P5E.Sc1.lr8m{9985,997}dosw (36 epochs, lr8, batch 48, cd9/cd18/cd36); recommended
   = continuations + the 0.9985 C run. Running: pacer, a16 uncooled ladder probes, LDA array 7332237. Phase 3 is COMPLETE.
 
+- 2026-11-18 10:45 DOS PHASE 4 (a) LAUNCHED (PI) + MULTI-GPU TIMING. Continuations P5E.Sc12.lr16m997dosw (7343607) and
+  lr16m9985dosw (7343608) from model/epoch_3.pth to epoch 9 (C/4) with the committed -e9 configs (same run dir), 1 B200 each
+  (pax184), resumed at epoch 4/9 within 2 min at ~1.3 s/it -> done ~2026-11-19 05:30. cd9 cooldown branches 7343622 / 7343629
+  queued with `sbatch --dependency=afterok:<continuation>` (branch config.py written by dump_run_config.py), so they run without a
+  live session; a FAILED parent leaves its branch PENDING (Dependency) -> resubmit by hand. PI question "would more GPUs help?":
+  timed the drafted DOS C config (pretrain-sonata-p5e-sc1-lr8m9985dosw) on B200, 45-min tests 7343299 (4 GPU) / 7343300 (2 GPU),
+  cancelled after ~1,200 / 800 iters, scratch dirs removed: 1x 1.316 s/it (51 GB) / 2x 0.877 (20 GB per GPU) / 4x 0.615 (11 GB per
+  GPU) -> 4 GPUs give 2.1x wall speed for 1.9x GPU-hours; DDP is exact for DOS (softmap target + loss per cloud, mean over clouds,
+  prototypes/teacher identical on every rank). C run = 311,760 steps: 114 h (3 links) / 76 h (2) / 53 h (2; partition limit 2 days).
+  LDA array 7332237 DONE, addendum in the phase-3 RESULT block: LDA orders cells like the probe, x4 ahead of x2 at C/12 on LDA
+  (0.5265 / 0.5208) where the probe ties them; rank runs the other way. NEXT = PI: phase 4 (b) C run (recommended
+  P5E.Sc1.lr8m9985dosw on 4 B200 via NGPU=4 --gres=gpu:4 on submit_pretrain_1gpu.sbatch, 2 chain links). Running: pacer, probes,
+  continuations; host allocation ends 2026-11-18 15:43.

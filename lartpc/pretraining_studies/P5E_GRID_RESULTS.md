@@ -1903,8 +1903,27 @@ Readings:
    model/epoch_3.pth to epoch 9 (C/4 = 3.74M images, ~18 h each at 1.3 s/it) with cd9 branches (15,588 steps) -- the phase-4
    continuation mechanic, and those two runs are already the first rungs of a DOS ladder at lr16.
 
-Next: LDA on the 8 cooled probe dirs (feature_stats.py) for the LDA axis; phase-4 configs drafted (continuations to epoch 9 and
-the fresh C run at lr8 for both horizons); launch = PI's call.
+**LDA / feature-rank addendum (array 7332237, `cmds_feature_stats_dosw3_2026-11-18.txt`, 2026-11-18 11:00).** `feature_stats.py`
+on the 8 cooled phase-3 probe dirs and the m997 / m9985 uncooled ladders (base lr16 and the batch-96 m994 control uncooled for reference):
+
+| cell | cd1 rank / LDA | cd3 rank / LDA | uncooled 416k rank / LDA | 831k | 1.25M |
+|---|---|---|---|---|---|
+| lr16 base | -- | -- | 66.4 / 0.4928 | 80.4 / 0.5082 | 88.3 / 0.5076 |
+| b96lr32m994 (x2 control) | -- | -- | 55.9 / 0.4777 | 72.8 / 0.5092 | 79.9 / 0.5147 |
+| lr16m997 (x2) | 60.5 / 0.4880 | 80.4 / 0.5208 | 58.3 / 0.4809 | 74.8 / 0.5106 | 81.6 / 0.5173 |
+| lr16m9985 (x4) | 53.9 / 0.4688 | 77.7 / **0.5265** | 51.3 / 0.4608 | 69.0 / 0.5061 | 78.3 / **0.5224** |
+| lr16a10 | 68.3 / 0.4972 | 86.2 / 0.5136 | -- | -- | -- |
+| lr16a16 | 65.4 / 0.4978 | 83.5 / 0.5128 | -- | -- | -- |
+
+LDA orders the cells like the probe (horizon cells above the alpha cells by 0.007-0.014 at cd3; alpha 1.0 = 1.6 within 0.001; the
+early cost at cd1 scales with the horizon, -0.009 / -0.028 vs the alpha cells) and the ladders show the same crossover as the probe
+(x4 last at 416k and 831k, first at 1.25M). The one difference from the probe is the order of the two horizons at C/12: LDA puts
+x4 ahead of x2 (0.5265 vs 0.5208 cooled, 0.5224 vs 0.5173 uncooled) where the probe has them tied (0.5798 vs 0.5817), i.e. the LDA
+axis leans the same way as the ladder trend (reading 2). Feature rank runs the other way again (x4 lowest, 77.7, alpha 1.0 highest,
+86.2, at cd3; rank rises monotonically in the stable phase in every cell) -> as in reading 11, the horizon gain is not a rank gain.
+
+Next: phase 4 (a) launched 2026-11-18 10:41 (continuations 7343607 / 7343608 + cd9 dependency branches 7343622 / 7343629); the C run
+waits for the multi-GPU timing tests (7343299 / 7343300).
 
 ### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
 

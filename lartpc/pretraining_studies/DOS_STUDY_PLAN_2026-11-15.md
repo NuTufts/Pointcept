@@ -167,3 +167,11 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   cd9 / cd18 / cd36. Recommendation: launch (a) now and (b) with 0.9985 now; (a)'s C/4 read-out (~2026-11-19 evening) arrives at the
   C run's epoch 3-4, early enough to switch momentum on continuation if x2 wins there. LDA array 7332237 on the phase-3 probe dirs.
 
+- 2026-11-18 10:41: PHASE 4 (a) LAUNCHED (PI): continuations `P5E.Sc12.lr16m997dosw` (7343607) and `lr16m9985dosw` (7343608) from
+  model/epoch_3.pth to epoch 9 (C/4) with the -e9 configs (same run dir, same stable settings), 1 GPU each (blackwell pax184, resumed
+  at epoch 4/9 within 2 min, ~1.3 s/it -> done ~2026-11-19 05:30). cd9 branches 7343622 / 7343629 queued as SLURM `--dependency=afterok`
+  on their continuation (--time=08:00:00 --cpus-per-task=14 num_worker=12, config.py written by dump_run_config.py), so they run without
+  a live session; if a continuation FAILS its branch stays PENDING (Dependency) and must be resubmitted by hand. (b) C run NOT yet
+  launched: multi-GPU timing tests of the drafted `pretrain-sonata-p5e-sc1-lr8m9985dosw` config first (7343299 4x B200, 7343300 2x B200,
+  45 min, scratch run dirs sonata/p5e/_timetest_b200x{4,2}_lr8m9985dosw, WANDB offline); DDP is exact for DOS (softmap target + loss
+  per cloud, mean over clouds; no global Sinkhorn). Reference: 4x H200 uniform S at C 0.73 s/it (12 clouds/GPU) vs 1x B200 1.29 s/it.
