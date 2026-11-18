@@ -996,4 +996,7 @@ checkpoints with its own re-measured ceiling -- see
   Zipf alpha 1.0 / 1.6; batch 48, lr16, 1 GPU each on blackwell, ~9 h); cd1 / cd3 branches follow by watcher; probes by the pacer
   (PROBE_FIRST). Long-range pretext ideas TABLED: LONG_RANGE_PRETEXT_NOTES_2026-11-17.md. Phase 4 (C run) recipe in the plan file
   waits on 3a (momentum) and the PI's launch call; LR for C = lr8 (drift), lr4 hedge.
+- 2026-11-18 01:35 DOS PHASE 3 INTERIM: main cells + cd1 branches done, cd3 branches running (~03:30). cd1 cooled probes: horizon x2
+  -0.013, x4 -0.029 at C/36 (early cost as predicted); alpha 1.0 / 1.6 = null at C/36. Uncooled 831k: x2 at batch 48 LEADS (0.5692 vs
+  0.5632). Decision = cd3 cooled probes (mid-morning). Held-out: cd1 array 7323786; cd3 array submitted by waiter when branches end.
 

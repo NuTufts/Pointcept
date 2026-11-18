@@ -149,4 +149,9 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   (blackwell), stable to 3 epochs; cd1 / cd3 branches by watcher (--cpus-per-task=14 num_worker=12), branch config.py by
   probe_orchestration/dump_run_config.py (new, committed). Generator: `_dosw_cell(zipf_alpha=)`, default byte-identical. Pacer
   PROBE_FIRST: phase-3 cd3, cd1, main cells prepended. Decision = cooled cd3 probe vs lr16dosw 0.5718 / m994 0.5799 -> phase-4 recipe.
+- 2026-11-18 01:35: PHASE 3 INTERIM. All 4 main cells COMPLETED (~9 h each); cd1 branches done (7313791/7313863/7313939/7314022),
+  cd3 branches running (7323486/7323526/7323553/7323743, ~2 h). Cooled cd1 (C/36) probes: m997 0.5380 (-0.013 vs lr16 0.5506),
+  m9985 0.5217 (-0.029), a10 0.5496, a16 0.5499 (alpha = null at C/36). Uncooled 831k: m997 0.5692 (59 evals) vs lr16 0.5632 /
+  m994@b96 0.5658 -> the x2 horizon at batch 48 already leads before 1M images; m9985 0.5566 (-0.007) still behind. Held-out cd1
+  array 7323786 (cmds_dosw_phase3_cd1_2026-11-18.txt); cd3 analyses + the 8 cooled probes awaited by a scratchpad waiter.
 
