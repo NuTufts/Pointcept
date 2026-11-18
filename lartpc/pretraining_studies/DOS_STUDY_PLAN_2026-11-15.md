@@ -190,3 +190,8 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   afternotok) and submits cd9 / cd18 / cd36 (3,897 / 7,794 / 15,588-step cooldowns) as the epoch checkpoints appear; on FAIL it
   writes probe_orchestration/dosw_b192_decision.txt and launches nothing. `scancel 7344061` withdraws the conditional launch.
   Generator: batch-192 block in gen_p05_configs.py (no existing config changed). Pacer PROBE_FIRST: b192 test cells + C cells.
+- 2026-11-18 13:50: batch-192 test cell 7344029 COMPLETED (2 h 44 min, mean 1.46 s/step of 192 images = 131 img/s on 4 B200 sharing
+  the node with two 1-GPU cells; Data 0.014 avg, 33-42 GB per GPU, no traceback); cd3 branch 7344030 running (1,299 cooldown steps,
+  ~33 min). Six uncooled ladder probes of the cell are running (48k-1.25M); the cd3 probe (PROBE_FIRST) follows when a probe slot
+  frees -> verdict by the decider (7344061, log probe_orchestration/logs/dosw_b192_decider.7344061.log, verdict file
+  probe_orchestration/dosw_b192_decision.txt) expected ~17:00-18:00. At 1.46 s/step the C run = 77,940 steps = 32 h (one link).
