@@ -23,13 +23,16 @@ PROBE_LOG=$REPO/exp/probes/P5E.Sc12.b192lr32m994dosw.cd3-mc_lm_416k_c12_b192lr32
 CCELL=P5E.Sc1.b192lr16m994dosw
 CCFG=configs/lartpc/p05/pretrain-sonata-p5e-sc1-b192lr16m994dosw-mc-lm-416k.py
 CRUN=$REPO/sonata/p5e/${CCELL}-mc_lm_416k_c1_b192lr16m994_dosw-s0
-GPUOPTS="--export=ALL,NGPU=4 --partition=blackwell --constraint=b200 --gres=gpu:4 --cpus-per-task=56 --mem=400G"
+GPUOPTS="--partition=blackwell --constraint=b200 --gres=gpu:4 --cpus-per-task=56 --mem=400G"   # 2026-11-18 18:30 fix: RESUME was appended to --mem (sbatch: Invalid --mem specification)
 module load modtree/deprecated 2>/dev/null; module load apptainer/1.2.4-suid
 CONT=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
 log() { echo "$(date +%FT%T) $*"; }
 state() { sacct -j "$1" -X -n -o State 2>/dev/null | head -1 | awk '{print $1}'; }
 bad() { case "$1" in FAILED|CANCELLED*|TIMEOUT|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED) return 0;; esac; return 1; }
 
+if [ -n "${L1:-}" ]; then   # BRANCHES_ONLY: --export=ALL,L1=<link1>,L2=<link2> -> only part 3
+  log "branches-only mode for C links $L1 / $L2"
+else
 # ---- 1. wait for the cooled cd3 probe -------------------------------------------------------------------------------
 log "waiting for the cd3 probe ($PROBE_LOG); main $MAIN cd3 $CD3; threshold $THRESH"
 while :; do
@@ -46,21 +49,22 @@ echo "$(date +%FT%T) PASS: P5E.Sc12.b192lr32m994dosw.cd3 probe $MIOU >= $THRESH 
 
 # ---- 2. launch the C run (2 chain links) ---------------------------------------------------------------------------
 cd $PO
-L1=$(sbatch --parsable $GPUOPTS,RESUME=0 --job-name=p1g_${CCELL}_1 submit_pretrain_1gpu.sbatch $CCFG $CRUN num_worker=52)
-L2=$(sbatch --parsable $GPUOPTS,RESUME=1 --dependency=afternotok:$L1 --job-name=p1g_${CCELL}_2 submit_pretrain_1gpu.sbatch $CCFG $CRUN num_worker=52)
+L1=$(sbatch --parsable --export=ALL,NGPU=4,RESUME=0 $GPUOPTS --job-name=p1g_${CCELL}_1 submit_pretrain_1gpu.sbatch $CCFG $CRUN num_worker=52)
+L2=$(sbatch --parsable --export=ALL,NGPU=4,RESUME=1 $GPUOPTS --dependency=afternotok:$L1 --job-name=p1g_${CCELL}_2 submit_pretrain_1gpu.sbatch $CCFG $CRUN num_worker=52)
 echo "$(date +%FT%T) $CCELL link1 $L1 link2 $L2 (afternotok)" | tee -a $VERDICT
+fi
 
 # ---- 3. cooldown branches as the epoch checkpoints appear -----------------------------------------------------------
-declare -A DONE; declare -A HOURS=([cd9]=03:00:00 [cd18]=05:00:00 [cd36]=09:00:00); declare -A EP=([cd9]=9 [cd18]=18 [cd36]=36)
+declare -A DONE; NSUB=0; declare -A HOURS=([cd9]=03:00:00 [cd18]=05:00:00 [cd36]=09:00:00); declare -A EP=([cd9]=9 [cd18]=18 [cd36]=36)
 submit_branch() {  # tag, extra sbatch opts
   local tag=$1 extra=${2:-}; local cfg=configs/lartpc/p05/pretrain-sonata-p5e-sc1-b192lr16m994dosw-${tag}-mc-lm-416k.py
   local run=$REPO/$(grep "^save_path" $REPO/$cfg | cut -d'"' -f2); local w=$CRUN/model/epoch_${EP[$tag]}.pth
-  local J=$(sbatch --parsable $GPUOPTS,RESUME=0 $extra --time=${HOURS[$tag]} --job-name=p1g_${CCELL}.${tag}_1 submit_pretrain_1gpu.sbatch $cfg $run resume=True weight=$w num_worker=52)
+  local J=$(sbatch --parsable --export=ALL,NGPU=4,RESUME=0 $GPUOPTS $extra --time=${HOURS[$tag]} --job-name=p1g_${CCELL}.${tag}_1 submit_pretrain_1gpu.sbatch $cfg $run resume=True weight=$w num_worker=52)
   apptainer exec --bind /cluster:/cluster $CONT python3 $PO/dump_run_config.py $REPO/$cfg $run resume=True weight=$w num_worker=52 >/dev/null 2>&1
-  echo "$(date +%FT%T) $CCELL.$tag $J ${extra:-(checkpoint present)}" | tee -a $VERDICT; DONE[$tag]=1
+  echo "$(date +%FT%T) $CCELL.$tag $J ${extra:-(checkpoint present)}" | tee -a $VERDICT; DONE[$tag]=1; NSUB=$((NSUB+1))
 }
 T0=$(date +%s)
-while [ ${#DONE[@]} -lt 3 ]; do
+while [ $NSUB -lt 3 ]; do
   for tag in cd9 cd18 cd36; do
     [ -n "${DONE[$tag]:-}" ] && continue
     if [ -f $CRUN/model/epoch_${EP[$tag]}.pth ]; then sleep 90; submit_branch $tag; fi

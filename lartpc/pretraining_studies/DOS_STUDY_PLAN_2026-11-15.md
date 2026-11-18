@@ -200,3 +200,17 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   decider's abort check uses the sacct state). Cooled cd3 probe 7349955 PENDING (Priority); cd1 branch 7344033 running; held-out
   array 7344094 waits on both branches. Decider 7344061 waiting. This session's allocation ends 15:43; verdict + any C launch are
   recorded by the decider in probe_orchestration/dosw_b192_decision.txt.
+- 2026-11-18 18:30: BATCH-192 TEST RESULT = PASS (marginal) and the batch-192 C RUN LAUNCHED. P5E.Sc12.b192lr32m994dosw cooled cd3
+  probe **0.5773** (64 evals, 16:55) vs the criterion 0.5770; comparators: lr16m9985dosw.cd3 (x4 at batch 48) 0.5798, b192lr32dosw.cd3
+  (batch 192 at the step-clock momentum 0.976) 0.5736, base lr16 0.5718. Per-class cd3 pion/gamma/proton/michel/delta
+  .295/.499/.730/.366/.586 = the batch-48 x4 cell (.300/.500/.736/.367/.585) within 0.006 on every class -> the x4-horizon
+  feature set is reproduced at batch 192; the 0.0025 probe gap to 0.5798 is below the seed SD. cd1 0.5103 (vs m9985 cd1 0.5217,
+  b192lr32 cd1 0.5427: the early cost of horizon x batch adds up, as expected at C/36). Uncooled ladder 24k..1.25M:
+  .227/.295/.382/.441/.495/.502/.546/.550/.571 (1.25M 0.5706 vs m9985 0.5743). Held-out cd3 loss 3.424 / effP 3134 / I 0.086 /
+  H(q) 5.894 (cd1 3.967 / 2803 / 0.134 / 6.788) -- the slow-teacher pattern again (higher loss, more prototypes, more class MI).
+  DECIDER BUG: 7344061 read the probe and wrote PASS at 16:55 but its two sbatch calls failed ("Invalid --mem specification":
+  RESUME=0 was appended to --mem=400G by my option string) and the branch loop then died on `${#DONE[@]}` under set -u, so NOTHING
+  was launched until the session restart. Fixed in dosw_b192_decider.sbatch (RESUME in --export; scalar counter; branches-only
+  mode via --export=ALL,L1=,L2=). C RUN launched by hand 18:28 under the PI's conditional: `P5E.Sc1.b192lr16m994dosw` link 1
+  7356235 (RUNNING, 4 B200 pax184), link 2 7356236 (afternotok); branch watcher 7356245 (branches-only mode) submits
+  cd9 / cd18 / cd36 as epoch_9/18/36.pth appear. Expected end ~2026-11-20 03:00 at ~1.5 s/step (77,940 steps).

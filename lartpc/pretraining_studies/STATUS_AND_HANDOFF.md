@@ -1025,3 +1025,8 @@ checkpoints with its own re-measured ceiling -- see
   77,940 steps ~30 h, 2 links afternotok) and its cd9/cd18/cd36 branches as checkpoints appear; otherwise it writes
   dosw_b192_decision.txt and stops. Verdict expected ~16:00-16:30 (after the host allocation ends at 15:43). Details in the DOS
   plan log. Continuations 7343607/8 running beside it (node pax184 fully allocated: 4+1+1 GPUs).
+- 2026-11-18 18:30 DOS BATCH-192 TEST PASSED (cooled cd3 probe 0.5773 >= 0.5770; per-class = the batch-48 x4 cell within 0.006)
+  and the batch-192 DOS C RUN P5E.Sc1.b192lr16m994dosw LAUNCHED on 4 B200 (link 1 7356235 running, link 2 7356236 afternotok,
+  ~32 h; cd9/cd18/cd36 branches by the watcher job in branches-only mode, ids in probe_orchestration/dosw_b192_decision.txt).
+  The decider 7344061 had written PASS at 16:55 but its sbatch calls failed on an option-string bug (fixed), so the launch was
+  done by hand at the session restart. Continuations 7343607/8 at epoch ~8/9 (done ~05:30), cd9 branches pending on them.

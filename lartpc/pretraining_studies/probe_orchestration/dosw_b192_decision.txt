@@ -1,0 +1,4 @@
+2026-11-18T16:55:54 PASS: P5E.Sc12.b192lr32m994dosw.cd3 probe 0.5773 >= 0.5770 -> launching P5E.Sc1.b192lr16m994dosw on 4 B200
+2026-11-18T16:55:54 P5E.Sc1.b192lr16m994dosw link1  link2  (afternotok)
+2026-11-18T18:28:48 P5E.Sc1.b192lr16m994dosw link1 7356235 link2 7356236 (afternotok) -- launched by hand after the decider's sbatch failed (Invalid --mem specification: RESUME appended to --mem)
+2026-11-18T18:30:01 branch watcher 7356245 (branches-only mode for links 7356235/7356236)
