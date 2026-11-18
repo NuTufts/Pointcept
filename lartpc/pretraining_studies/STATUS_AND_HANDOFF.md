@@ -1018,3 +1018,10 @@ checkpoints with its own re-measured ceiling -- see
   (0.5265 / 0.5208) where the probe ties them; rank runs the other way. NEXT = PI: phase 4 (b) C run (recommended
   P5E.Sc1.lr8m9985dosw on 4 B200 via NGPU=4 --gres=gpu:4 on submit_pretrain_1gpu.sbatch, 2 chain links). Running: pacer, probes,
   continuations; host allocation ends 2026-11-18 15:43.
+- 2026-11-18 11:00 DOS PHASE 4 BATCH-192 TEST + CONDITIONAL C RUN (PI). Test cell P5E.Sc12.b192lr32m994dosw (7344029, 4 B200
+  DDP, total batch 192, lr 3.2e-3 sqrt rule, momentum 0.994 = x4 horizon in images, 3 epochs ~2.5 h) with cd3 (7344030) / cd1
+  (7344033) branches as SLURM dependencies and held-out analyses after them. Decider job 7344061 (dosw_b192_decider.sbatch):
+  if the cooled cd3 probe >= 0.5770 it launches the C run P5E.Sc1.b192lr16m994dosw on 4 B200 (lr 1.6e-3, momentum 0.994,
+  77,940 steps ~30 h, 2 links afternotok) and its cd9/cd18/cd36 branches as checkpoints appear; otherwise it writes
+  dosw_b192_decision.txt and stops. Verdict expected ~16:00-16:30 (after the host allocation ends at 15:43). Details in the DOS
+  plan log. Continuations 7343607/8 running beside it (node pax184 fully allocated: 4+1+1 GPUs).

@@ -175,3 +175,18 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   launched: multi-GPU timing tests of the drafted `pretrain-sonata-p5e-sc1-lr8m9985dosw` config first (7343299 4x B200, 7343300 2x B200,
   45 min, scratch run dirs sonata/p5e/_timetest_b200x{4,2}_lr8m9985dosw, WANDB offline); DDP is exact for DOS (softmap target + loss
   per cloud, mean over clouds; no global Sinkhorn). Reference: 4x H200 uniform S at C 0.73 s/it (12 clouds/GPU) vs 1x B200 1.29 s/it.
+- 2026-11-18 11:00: PHASE 4 BATCH-192 TEST LAUNCHED + CONDITIONAL C RUN (PI: "with 4 GPUs the B200 memory is barely used -> scale
+  the batch and co-scale lr / momentum; run the 3-h horizon-at-192 test and, if it passes, the full C job on the 4 B200s").
+  Basis: phase 2 (cooled C/12 probe batch-independent 24..192 with momentum 0.994^(B/48); b192lr32 cd3 0.5736 at 0.976) + the
+  uniform ga4 pilots at C/4 (batch 192 = S9); untested = the x4 horizon at batch 192 and the LR at C for batch 192 (sqrt vs linear
+  tie at C/12; sqrt scored best at 192). Test cell `P5E.Sc12.b192lr32m994dosw` (7344029): TOTAL batch 192 = 48 per rank on 4 B200
+  (`NGPU=4 --gres=gpu:4 --cpus-per-task=56 num_worker=52` on submit_pretrain_1gpu.sbatch; DDP exact for DOS), lr 3.2e-3 (sqrt of
+  the C/12 base), momentum 0.994 = 0.9985^4 (x4 horizon in images), warm-up 390 steps, 3 epochs = 6,495 steps; branches cd3
+  (7344030, afterok) and cd1 (7344033, afterany:cd3), config.py written; held-out analyses array afterok on both
+  (cmds_dosw_b192_2026-11-18.txt). PASS criterion (decider job 7344061, `dosw_b192_decider.sbatch`, batch partition, 47.5 h):
+  cooled cd3 probe >= 0.5770 = keeps >= half of the x4 gain (0.5798 at batch 48 vs 0.5736 at batch 192 / 0.976). On PASS the
+  decider launches `P5E.Sc1.b192lr16m994dosw` (configs ...sc1-b192lr16m994dosw-{,cd9-,cd18-,cd36-}mc-lm-416k.py: lr 1.6e-3 =
+  sqrt of the C rate lr8, momentum 0.994, 36 epochs = 77,940 steps, ~30 h on 4 B200 at ~1.4 s/it) as two chain links (link 2
+  afternotok) and submits cd9 / cd18 / cd36 (3,897 / 7,794 / 15,588-step cooldowns) as the epoch checkpoints appear; on FAIL it
+  writes probe_orchestration/dosw_b192_decision.txt and launches nothing. `scancel 7344061` withdraws the conditional launch.
+  Generator: batch-192 block in gen_p05_configs.py (no existing config changed). Pacer PROBE_FIRST: b192 test cells + C cells.

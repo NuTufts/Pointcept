@@ -2249,6 +2249,41 @@ for _tag, _mom, _what in (("lr8m9985", "0.9985", "x4 (the phase-3 trend: x2 = x4
     _dosw_branch(_cell, 18, 31176, "cd18")     # C/2 point
     _dosw_branch(_cell, 36, 62352, "cd36")     # C point
 
+# Phase 4 batch-192 variant (PI 2026-11-18: "with 4 GPUs the B200 memory is barely used -> scale the batch and co-scale
+# lr / momentum"). Phase 2 showed the cooled C/12 probe is batch-independent 24..192 when the EMA horizon is kept in
+# images (momentum 0.994^(B/48)) and the phase-3 x4-horizon gain (momentum 0.9985 at batch 48) was measured at batch 48
+# only. Batch 192 = 4 x 48 across 4 GPUs (cfg.batch_size is the TOTAL batch; Pointcept gives each rank 48; the softmap
+# target + loss are per cloud, so DDP is exact), lr by the sqrt rule (the rule that scored best at 192 in phase 2),
+# momentum 0.994 = 0.9985^(192/48) = the x4 horizon in images, warm-up 390 steps = 74,880 images.
+#   (1) horizon-at-192 TEST at C/12: P5E.Sc12.b192lr32m994dosw (lr32 = sqrt of the C/12 base lr16), branches cd1 / cd3;
+#       pass = cooled cd3 probe keeps the horizon gain (vs b192lr32 at 0.976: 0.5736; vs lr16m9985 at batch 48: 0.5798).
+#   (2) the C run at batch 192: P5E.Sc1.b192lr16m994dosw (lr16 = sqrt of the C rate lr8), 36 epochs = 77,940 steps,
+#       branches cd9 / cd18 / cd36 (20 % cooldowns), launched only if (1) passes.
+_B192_IPE = N_MC_TRAIN_FILES // 192          # 2,165 loader iterations per epoch at batch 192
+_cell = "P5E.Sc12.b192lr32m994dosw"
+_dosw_cell(_cell, "mc_lm_416k_c12_b192lr32m994_dosw", "pretrain-sonata-p5e-sc12-b192lr32m994dosw-mc-lm-416k.py",
+           "DOS study phase 4 batch-192 TEST (horizon x4 at batch 192, 4-GPU DDP): S-width, full DOS objective (observable\n"
+           "input + softmap + Zipf 1.3), TOTAL batch 192 (= 48 per rank on 4 GPUs; --num-gpus 4), lr=3.2e-3 (sqrt co-scaling of\n"
+           "the C/12 base 1.6e-3 at batch 48), teacher momentum 0.994 = 0.9985^(192/48) (the phase-3 x4 horizon fixed in images),\n"
+           "warm-up 390 optimizer steps (= 74,880 images), then constant LR / momentum / WD 0.04 (NO cooldown) for 3 epochs\n"
+           "(C/12 = 1,247,040 images; 6,495 steps). Cooled read-outs from the cd1 / cd3 branches. Compare the cooled cd3 probe\n"
+           "with P5E.Sc12.b192lr32dosw.cd3 (momentum 0.976, 0.5736) and P5E.Sc12.lr16m9985dosw.cd3 (batch 48, 0.5798).",
+           lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192)
+_dosw_branch(_cell, 1, round(0.2 * _B192_IPE), "cd1")        # C/36 point: 433 steps
+_dosw_branch(_cell, 3, round(0.2 * 3 * _B192_IPE), "cd3")    # C/12 point: 1,299 steps
+_cell = "P5E.Sc1.b192lr16m994dosw"
+_dosw_cell(_cell, "mc_lm_416k_c1_b192lr16m994_dosw", "pretrain-sonata-p5e-sc1-b192lr16m994dosw-mc-lm-416k.py",
+           "DOS study phase 4 (b) at batch 192: the open-horizon S run at C on 4 GPUs. Full DOS objective (observable input +\n"
+           "softmap + Zipf 1.3), TOTAL batch 192 (= 48 per rank; --num-gpus 4), lr=1.6e-3 (sqrt co-scaling of the C rate 0.8e-3\n"
+           "at batch 48), teacher momentum 0.994 = 0.9985^(192/48) (= the x4 EMA horizon in images), WARM-UP / STABLE schedule\n"
+           "(390-step warm-up = 74,880 images, then constant LR / momentum / WD 0.04, NO cooldown) for 36 epochs of the 416k list\n"
+           "(C = 14,964,480 images; 77,940 steps). Cooled read-outs from the cd9 / cd18 / cd36 branch configs (20 % cooldowns);\n"
+           "probes / LDA along the uncooled snapshot ladder. Launched only if P5E.Sc12.b192lr32m994dosw.cd3 keeps the horizon gain.",
+           lr=1.6e-3, epochs=36, batch=192, momentum="0.994", warmup=1560 * 48 // 192)
+_dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")       # C/4 point: 3,897 steps
+_dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")    # C/2 point: 7,794 steps
+_dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")    # C point: 15,588 steps
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the
