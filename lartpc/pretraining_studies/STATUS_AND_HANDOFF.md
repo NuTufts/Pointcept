@@ -999,4 +999,9 @@ checkpoints with its own re-measured ceiling -- see
 - 2026-11-18 01:35 DOS PHASE 3 INTERIM: main cells + cd1 branches done, cd3 branches running (~03:30). cd1 cooled probes: horizon x2
   -0.013, x4 -0.029 at C/36 (early cost as predicted); alpha 1.0 / 1.6 = null at C/36. Uncooled 831k: x2 at batch 48 LEADS (0.5692 vs
   0.5632). Decision = cd3 cooled probes (mid-morning). Held-out: cd1 array 7323786; cd3 array submitted by waiter when branches end.
+- 2026-11-18 07:30 DOS PHASE 3 RESULT: cooled C/12 probe horizon x2 0.5817 / x4 0.5798 vs base 0.5718 (x2 = x4, both best of the study;
+  x4 still climbing, early cost scales with horizon); x2 at batch 48 = batch-96 control on every axis (horizon-in-images exact). Zipf
+  alpha 1.0 / 1.6 null on the probe (effP 3003 / 1112) -> alpha stays 1.3. PHASE 4 DRAFTED, NOT launched (PI call): continuations of the
+  two horizon cells to epoch 9 (+cd9) and fresh C runs P5E.Sc1.lr8m{9985,997}dosw (36 epochs, lr8, batch 48, cd9/cd18/cd36); recommended
+  = continuations + the 0.9985 C run. Running: pacer, a16 uncooled ladder probes, LDA array 7332237. Phase 3 is COMPLETE.
 

@@ -1,0 +1,14 @@
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m997dosw.cd1-mc_lm_416k_c12_lr16m997_dosw_cd1-s0/img000498816
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m997dosw.cd3-mc_lm_416k_c12_lr16m997_dosw_cd3-s0/img001496448
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m9985dosw.cd1-mc_lm_416k_c12_lr16m9985_dosw_cd1-s0/img000498816
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m9985dosw.cd3-mc_lm_416k_c12_lr16m9985_dosw_cd3-s0/img001496448
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16a10dosw.cd1-mc_lm_416k_c12_lr16a10_dosw_cd1-s0/img000498816
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16a10dosw.cd3-mc_lm_416k_c12_lr16a10_dosw_cd3-s0/img001496448
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16a16dosw.cd1-mc_lm_416k_c12_lr16a16_dosw_cd1-s0/img000498816
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16a16dosw.cd3-mc_lm_416k_c12_lr16a16_dosw_cd3-s0/img001496448
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m997dosw-mc_lm_416k_c12_lr16m997_dosw-s0/img000415680
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m997dosw-mc_lm_416k_c12_lr16m997_dosw-s0/img000831360
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m997dosw-mc_lm_416k_c12_lr16m997_dosw-s0/img001247040
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m9985dosw-mc_lm_416k_c12_lr16m9985_dosw-s0/img000415680
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m9985dosw-mc_lm_416k_c12_lr16m9985_dosw-s0/img000831360
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.Sc12.lr16m9985dosw-mc_lm_416k_c12_lr16m9985_dosw-s0/img001247040

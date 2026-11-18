@@ -1858,6 +1858,54 @@ Next: b24 uncooled ladders fill in over the day (secondary); phase 3 (EMA horizo
 zipf_alpha 1.0 / 1.6, at C/36-C/12 around the lr16 / batch-48..96 recipe) is drafted on request and waits for the PI's word.
 Phase 2 is COMPLETE on both axes (2026-11-17 15:00).
 
+### DOS study phase 3 RESULT (2026-11-18 07:30): EMA horizon x2 = x4 on the cooled C/12 probe (+0.010 / +0.008, best of the study), x4 still climbing; Zipf exponent 1.0 / 1.6 = null on the probe despite 3x in effective prototypes
+
+Cells `P5E.Sc12.{lr16m997,lr16m9985,lr16a10,lr16a16}dosw` (7307213-16, launched 2026-11-17 16:17, 1 GPU B200 each, ~9 h; batch 48,
+lr 1.6e-3, stable to 3 epochs), cd1 branches 7313791/7313863/7313939/7314022, cd3 branches 7323486/7323526/7323553/7323743; held-out
+arrays 7323786 (cd1) and the cd3 array (cmds_dosw_phase3_cd{1,3}_2026-11-18.txt). Base = lr16dosw; m994@b96 = the phase-2 momentum
+control (same horizon in images as m997 at batch 48).
+
+| cell | knob | cd1 @499k | cd3 @1.50M | uncooled 416k | 831k | 1.25M | cd1 loss / effP / I | cd3 loss / effP / I / H(q) |
+|---|---|---|---|---|---|---|---|---|
+| lr16 (base) | 0.994, alpha 1.3 | 0.5506 | 0.5718 | 0.5450 | 0.5632 | 0.5654 | 3.403 / 2946 / 0.081 | 3.157 / 1973 / 0.064 / 5.454 |
+| b96lr32m994 | horizon x2 at b96 | 0.5359 | 0.5799 | 0.5322 | 0.5658 | 0.5754 | 3.647 / 3132 / 0.107 | 3.210 / 2607 / 0.075 / 5.547 |
+| lr16m997 | horizon x2 (0.997) | 0.5380 | **0.5817** | 0.5307 | 0.5653 | 0.5747 | 3.634 / 3129 / 0.107 | 3.211 / 2584 / 0.076 / 5.554 |
+| lr16m9985 | horizon x4 (0.9985) | 0.5217 | **0.5798** | 0.5144 | 0.5566 | 0.5743 | 3.912 / 2862 / 0.132 | 3.376 / 3142 / 0.091 / 5.844 |
+| lr16a10 | alpha 1.0 | 0.5496 | 0.5745 | 0.5446 | 0.5648 | 0.5673 | 3.493 / 3510 / 0.084 | 3.227 / 3003 / 0.065 / 5.422 |
+| lr16a16 | alpha 1.6 | 0.5499 | 0.5745 | 0.5440 (56) | 0.5681 (44) | 0.5686 | 3.317 / 2096 / 0.088 | 3.108 / 1112 / 0.065 / 5.564 |
+
+Per-class IoU of the cooled cd3 probes (pion / gamma / proton / michel / delta): base .264 / .481 / .747 / .374 / .578; m997 .280 /
+.497 / .742 / .393 / .594; m9985 **.300** / .500 / .736 / .367 / .585; a10 .265 / .490 / .739 / .391 / .578; a16 .263 / .483 / .750 /
+.381 / .585. cd1: m997 .272 / .460 / .633 / .286 / .548; m9985 .265 / .450 / **.566** / .267 / .536.
+
+Readings:
+1. **The horizon result reproduces at batch 48 and the horizon-in-images convention is exact.** m997 (0.997 at batch 48) matches the
+   batch-96 momentum control on every axis: cooled cd3 loss 3.211 vs 3.210, effP 2584 vs 2607, MI 0.076 vs 0.075, cd1 probe 0.5380
+   vs 0.5359, cd3 probe 0.5817 vs 0.5799, uncooled 1.25M 0.5747 vs 0.5754. Momentum 0.994^(B/48) (convention 5) is confirmed from
+   the other side: what matters is the horizon in images, not the step count.
+2. **x2 and x4 tie at C/12 (0.5817 / 0.5798, seed SD ~0.007), both +0.008..0.010 over the base**, the two best cooled probes of the
+   study. The early cost scales with the horizon (cd1 -0.013 for x2, -0.029 for x4, all in proton / michel: x4 cd1 proton 0.566 vs
+   0.690) and so does the time to cross the base: x2 leads from ~800k, x4 only at ~1.1M (uncooled 831k still -0.007), but the x4
+   ladder is still climbing steeply at 1.25M (+0.018 per 831k -> 1.25M vs +0.009 for x2 and +0.002 for the base) and at 1.50M it has
+   the best pion of any cell (0.300 vs 0.264) while still paying in proton (-0.011) and michel (-0.007). Reading: the horizon is a
+   time constant whose optimum grows with the run length; at C/12 the optimum sits between x2 and x4, and the trend says x4 or more
+   for the 12x longer C run. The ga4 pilots' x4 deficit at C/4 (-0.034) was therefore mostly the 4x fewer steps, not the horizon.
+3. **Loss and prototype statistics run the other way, as in phase 2.** Cooled cd3 loss +0.054 (x2) and +0.219 (x4) over the base,
+   all H(q); effective prototypes 2584 / 3142 vs 1973; prototype-class MI 0.076 / 0.091 vs 0.064. The slower teacher keeps more
+   prototypes alive and they carry more class information; the probe gain is in pion / gamma / michel / delta (context classes).
+4. **Zipf exponent: null on the probe, large on the partition.** alpha 1.0 / 1.6 give the same cooled probe (0.5745 / 0.5745, +0.003
+   vs the base = noise) and the same cd1 (0.5496 / 0.5499), with per-class IoU within 0.01 of the base, while the effective
+   prototype count spans 3003 (1.0) -> 1973 (1.3) -> 1112 (1.6) at cd3 and the cooled loss 3.227 -> 3.157 -> 3.108 (steeper prior =
+   more concentration = lower loss, again not a feature gain). The prototype marginal's breadth is NOT a probe lever between 1.0 and
+   1.6 at this scale; alpha stays 1.3. (Earlier: Zipf in assignment mode collapsed the target; in softmap mode it is benign.)
+5. **For the C run (phase 4):** batch 48, lr 0.8e-3 (drift), alpha 1.3, momentum 0.9985 (x4) by the trend in reading 2, with x2
+   (0.997) as the conservative alternative. The cheap way to settle it before committing 4.5 days: CONTINUE m997 and m9985 from
+   model/epoch_3.pth to epoch 9 (C/4 = 3.74M images, ~18 h each at 1.3 s/it) with cd9 branches (15,588 steps) -- the phase-4
+   continuation mechanic, and those two runs are already the first rungs of a DOS ladder at lr16.
+
+Next: LDA on the 8 cooled probe dirs (feature_stats.py) for the LDA axis; phase-4 configs drafted (continuations to epoch 9 and
+the fresh C run at lr8 for both horizons); launch = PI's call.
+
 ### DOS study phase 1 RESULT (2026-11-16 01:30): LR bracket lr16/32/64/128 at batch 48, WSD stable runs + cooled branches at C/36 (cd1) and C/12 (cd3)
 
 Cells `P5E.Sc12.lr{16,32,64,128}dosw` (7240814-17, 1 GPU each, 9.0-9.2 h for 3 epochs = 1,247,040 images, 2026-11-15

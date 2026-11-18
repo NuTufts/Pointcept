@@ -2211,6 +2211,44 @@ for _tag, _mom, _alpha, _what in (("lr16m997",  "0.997",  "1.3", "EMA horizon x2
     _dosw_branch(_cell, 1, 1732, "cd1")      # C/36 point: 20% of 8,660
     _dosw_branch(_cell, 3, 5196, "cd3")      # C/12 point: 20% of 25,980
 
+# Phase 4 DRAFTS (2026-11-18, after phase 3 RESULT; launch = PI's call). Two routes to the horizon decision and the C run:
+#  (a) CONTINUATIONS of the phase-3 horizon cells from model/epoch_3.pth to epoch 9 (C/4 = 3.74M images, ~18 h at 1.3 s/it) with
+#      cd9 branches (20 % = 15,588 steps): same run dir / run id (the snapshot ladder stays in one place), a config with EPOCH=9 and
+#      identical stable settings (constant LR / momentum / WD, so the loaded scheduler state is harmless). Launch:
+#        sbatch --export=ALL,RESUME=0 --job-name=p1g_<cell>_e9 submit_pretrain_1gpu.sbatch <e9 cfg> <run dir> resume=True weight=<run dir>/model/epoch_3.pth
+#  (b) FRESH C runs (36 epochs = 15.0M images, ~108 h = 3 chain links of 47.5 h on one GPU) at the drift rate lr8 = 0.8e-3, batch 48,
+#      alpha 1.3, momentum 0.9985 (x4, the phase-3 trend) or 0.997 (x2, conservative); branches cd9 / cd18 / cd36 (20 %).
+def _dosw_continuation(parent, epochs, fname, hdr):
+    """Same run id / save_path as the parent (resume from its model/epoch_N.pth), more epochs, identical stable settings."""
+    c = DOSW_CELLS[parent]
+    _dosw_cell(parent, c["run_tail"], fname, hdr, lr=c["lr"], epochs=epochs, batch=c["batch"], momentum=c["momentum"],
+               model_extra=c["model_extra"], runtime_extra=c["runtime_extra"], ga=c.get("ga", 1), warmup=c.get("warmup"),
+               zipf_alpha=c.get("zipf_alpha", "1.3"))
+    P5E_TIER_CELLS.pop()      # the parent is already listed under its original config file
+
+
+for _tag, _mom in (("lr16m997", "0.997"), ("lr16m9985", "0.9985")):
+    _cell = f"P5E.Sc12.{_tag}dosw"
+    _dosw_continuation(_cell, 9, f"pretrain-sonata-p5e-sc12-{_tag}dosw-e9-mc-lm-416k.py",
+                       f"DOS study phase 4 (a): CONTINUATION of {_cell} (teacher momentum {_mom}) from model/epoch_3.pth to epoch 9\n"
+                       f"(C/4 = 3,741,120 images) under the same stable settings (constant lr 1.6e-3 / momentum / WD 0.04, no cooldown);\n"
+                       f"same run dir. Cooled read-out at C/4 from the cd9 branch. Launch with resume=True weight=<run dir>/model/epoch_3.pth.")
+    _dosw_branch(_cell, 9, 15588, "cd9")     # C/4 point: 20% of 77,940
+
+for _tag, _mom, _what in (("lr8m9985", "0.9985", "x4 (the phase-3 trend: x2 = x4 at C/12, x4 still climbing)"),
+                          ("lr8m997",  "0.997",  "x2 (conservative: best cooled C/12 probe 0.5817)")):
+    _cell = f"P5E.Sc1.{_tag}dosw"
+    _dosw_cell(_cell, f"mc_lm_416k_c1_{_tag}_dosw", f"pretrain-sonata-p5e-sc1-{_tag}dosw-mc-lm-416k.py",
+               f"DOS study phase 4 (b): the open-horizon S run at C. Full DOS objective (observable input + softmap + Zipf 1.3),\n"
+               f"batch 48, lr=0.8e-3 (the per-image LR optimum drifts down with compute: lr32 at C/36 -> lr8-lr16 at C/12 -> lr8 at C),\n"
+               f"teacher momentum {_mom} = EMA horizon {_what}, WARM-UP / STABLE schedule (1,560-step warm-up, then constant\n"
+               f"LR / momentum / WD 0.04, NO cooldown) for 36 epochs of the 416k list (C = 14,964,480 images). Cooled read-outs from\n"
+               f"the cd9 / cd18 / cd36 branch configs (20 % cooldowns); probes / LDA along the uncooled snapshot ladder.",
+               lr=0.8e-3, epochs=36, momentum=_mom)
+    _dosw_branch(_cell, 9, 15588, "cd9")       # C/4 point
+    _dosw_branch(_cell, 18, 31176, "cd18")     # C/2 point
+    _dosw_branch(_cell, 36, 62352, "cd36")     # C point
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the

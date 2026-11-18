@@ -154,4 +154,16 @@ model_last is the DOS backbone for larformer retraining. Phase 5 = the uniform W
   m9985 0.5217 (-0.029), a10 0.5496, a16 0.5499 (alpha = null at C/36). Uncooled 831k: m997 0.5692 (59 evals) vs lr16 0.5632 /
   m994@b96 0.5658 -> the x2 horizon at batch 48 already leads before 1M images; m9985 0.5566 (-0.007) still behind. Held-out cd1
   array 7323786 (cmds_dosw_phase3_cd1_2026-11-18.txt); cd3 analyses + the 8 cooled probes awaited by a scratchpad waiter.
+- 2026-11-18 07:30: PHASE 3 RESULT (block "DOS study phase 3 RESULT" in P5E_GRID_RESULTS.md). Cooled C/12 probe: horizon x2 (0.997 at
+  batch 48) **0.5817**, x4 (0.9985) **0.5798** vs base 0.5718 and the batch-96 x2 control 0.5799 -> x2 = x4 at C/12, both +0.008..0.010
+  (the two best probes of the study); x2 at batch 48 = the batch-96 control on EVERY axis (loss 3.211 / 3.210, effP 2584 / 2607, MI
+  0.076 / 0.075) -> the horizon-in-images convention is exact. Early cost scales with the horizon (cd1 -0.013 / -0.029, proton / michel)
+  and the x4 ladder is still climbing at 1.25M (+0.018 per 831k -> 1.25M vs +0.009 for x2), best pion of any cell (0.300). Zipf alpha
+  1.0 / 1.6: probe 0.5745 / 0.5745 (= base + 0.003 = noise) while effP spans 3003 / 1973 / 1112 -> not a probe lever, alpha stays 1.3.
+  Loss + prototype statistics again run opposite to the probe (slower teacher: +0.05 / +0.22 loss, more prototypes, more class MI).
+  PHASE 4 DRAFTED (configs committed, NOT launched): (a) continuations `pretrain-sonata-p5e-sc12-lr16m{997,9985}dosw-e9-*.py` (same run
+  dir, epoch 9 = C/4, ~18 h each) + cd9 branches -> settles x2 vs x4 at C/4 for ~40 GPU-h; (b) fresh C runs `P5E.Sc1.lr8m9985dosw`
+  (recommended: x4) and `P5E.Sc1.lr8m997dosw` (x2) at lr 0.8e-3, batch 48, 36 epochs (~108 h = 3 chain links of 47.5 h), branches
+  cd9 / cd18 / cd36. Recommendation: launch (a) now and (b) with 0.9985 now; (a)'s C/4 read-out (~2026-11-19 evening) arrives at the
+  C run's epoch 3-4, early enough to switch momentum on continuation if x2 wins there. LDA array 7332237 on the phase-3 probe dirs.
 
