@@ -31,7 +31,8 @@ def load(run_dir, lv, seed, term, lst, table):
         rows.append(dict(images=int(m.group(1)), Hq=bt["entropy_pointwise"], loss=d["lists"][lst]["official"]["loss"],
                          I_over_H=tab["mutual_information"]["I_over_H_class"], effP=tab["mutual_information"]["effective_prototypes"],
                          by_class={c: tab["by_class"][c] for c in tab["by_class"]},
-                         loss_by_class={c: bt["by_class"][c]["loss"] for c in bt["by_class"]}))
+                         # softmap cells report a mass-weighted per-point loss (~0.01 nats): plot each class relative to the run's mean
+                         loss_by_class={c: bt["by_class"][c]["loss"] / bt["loss_pointwise"] for c in bt["by_class"]}))
     rows.sort(key=lambda r: r["images"])
     return rows
 
@@ -43,6 +44,7 @@ def main():
     ap.add_argument("--term", default="mask_loss"); ap.add_argument("--list", default="val")
     ap.add_argument("--label-version", default="asis"); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True); ap.add_argument("--title", default="")
+    ap.add_argument("--vline", action="append", default=[], help="images:label, vertical marker on every panel")
     args = ap.parse_args()
     labels = args.label or [os.path.basename(r.rstrip("/")).split("-")[0] for r in args.run_dir]
     runs = [(lab, load(r, args.label_version, args.seed, args.term, args.list, args.table)) for lab, r in zip(labels, args.run_dir)]
@@ -71,7 +73,8 @@ def main():
                   + " ".join(f"{c[:3]}={r['by_class'][c]['prototypes_plurality_normalised']}" for c in CLASSES if c in r["by_class"]))
     ax_plur.set_title(f"prototypes won by plurality (class-normalised, {args.table})", loc="left", fontsize=10.5)
     ax_eff.set_title("effective prototypes per class", loc="left", fontsize=10.5)
-    ax_lossc.set_title(f"held-out {args.term} per class", loc="left", fontsize=10.5)
+    ax_lossc.set_title(f"held-out {args.term} per class / run mean (unit-free)", loc="left", fontsize=10.5)
+    ax_lossc.axhline(1.0, color="#BBBBBB", lw=0.8)
     ax_hq.set_title("target entropy H(q) and held-out loss (nats)", loc="left", fontsize=10.5)
     ax_ih.set_title("I(class; prototype) / H(class)", loc="left", fontsize=10.5)
     ax_rare.set_title("prototypes won: rare group vs muon+ghost", loc="left", fontsize=10.5)
@@ -79,6 +82,11 @@ def main():
         ax.set_xscale("log"); ax.grid(True, color="#E6E6E6", lw=0.6); ax.set_axisbelow(True)
         for sp in ("top", "right"): ax.spines[sp].set_visible(False)
         ax.set_xlabel("images seen", fontsize=9); ax.tick_params(labelsize=8.5)
+    for v in args.vline:
+        xv, lab = v.split(":", 1)
+        for ax in axes.ravel():
+            ax.axvline(float(xv), color="#888888", lw=0.9, ls=(0, (2, 3)))
+        axes[0, 0].annotate(lab, (float(xv), axes[0, 0].get_ylim()[1]), fontsize=7.5, color="#666666", ha="right", va="top", rotation=90, xytext=(-2, 0), textcoords="offset points")
     hc = [plt.Line2D([], [], color=COLORS[c], lw=2) for c in CLASSES]
     hr = [plt.Line2D([], [], color="#444444", ls=LS[i], lw=1.6) for i in range(len(runs))]
     ax_plur.legend(hc + hr, CLASSES + [lab for lab, _ in runs], fontsize=7.5, ncol=2, frameon=False)
