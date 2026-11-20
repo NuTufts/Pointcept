@@ -376,71 +376,158 @@
   },
   {
    "images": 7066560,
-   "nval": 62,
-   "miou": 0.5951,
+   "nval": 64,
+   "miou": 0.5923,
    "per_class": {
-    "electron": 0.683,
-    "muon": 0.9118,
-    "pion": 0.2726,
-    "proton": 0.7761,
-    "gamma": 0.483,
-    "michel": 0.4671,
-    "delta": 0.6043,
-    "led": 0.5626
+    "electron": 0.6911,
+    "muon": 0.911,
+    "pion": 0.2754,
+    "proton": 0.7743,
+    "gamma": 0.4857,
+    "michel": 0.4546,
+    "delta": 0.6036,
+    "led": 0.5427
    },
-   "complete": false,
+   "complete": true,
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
   },
   {
    "images": 7482240,
-   "nval": 61,
-   "miou": 0.5973,
+   "nval": 64,
+   "miou": 0.5917,
    "per_class": {
-    "electron": 0.6806,
-    "muon": 0.9114,
-    "pion": 0.2746,
-    "proton": 0.7751,
-    "gamma": 0.4765,
-    "michel": 0.4627,
-    "delta": 0.6188,
-    "led": 0.579
+    "electron": 0.6888,
+    "muon": 0.9111,
+    "pion": 0.2754,
+    "proton": 0.7717,
+    "gamma": 0.4839,
+    "michel": 0.4561,
+    "delta": 0.6038,
+    "led": 0.5426
    },
-   "complete": false,
+   "complete": true,
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
   },
   {
    "images": 7897920,
-   "nval": 48,
-   "miou": 0.5864,
+   "nval": 64,
+   "miou": 0.5917,
    "per_class": {
-    "electron": 0.6788,
-    "muon": 0.9121,
-    "pion": 0.2727,
-    "proton": 0.7705,
-    "gamma": 0.4705,
-    "michel": 0.4493,
-    "delta": 0.5889,
-    "led": 0.5487
+    "electron": 0.6891,
+    "muon": 0.911,
+    "pion": 0.2758,
+    "proton": 0.7711,
+    "gamma": 0.4839,
+    "michel": 0.4568,
+    "delta": 0.6039,
+    "led": 0.5425
    },
-   "complete": false,
+   "complete": true,
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
   },
   {
    "images": 8313600,
-   "nval": 9,
-   "miou": 0.5697,
+   "nval": 64,
+   "miou": 0.5901,
    "per_class": {
-    "electron": 0.6639,
-    "muon": 0.9057,
-    "pion": 0.2517,
-    "proton": 0.7537,
-    "gamma": 0.4359,
-    "michel": 0.4241,
-    "delta": 0.5831,
-    "led": 0.5391
+    "electron": 0.6846,
+    "muon": 0.9112,
+    "pion": 0.2762,
+    "proton": 0.7719,
+    "gamma": 0.4775,
+    "michel": 0.4541,
+    "delta": 0.6038,
+    "led": 0.5416
+   },
+   "complete": true,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 8729280,
+   "nval": 64,
+   "miou": 0.5899,
+   "per_class": {
+    "electron": 0.6841,
+    "muon": 0.911,
+    "pion": 0.2751,
+    "proton": 0.769,
+    "gamma": 0.4781,
+    "michel": 0.4595,
+    "delta": 0.6027,
+    "led": 0.54
+   },
+   "complete": true,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 9144960,
+   "nval": 64,
+   "miou": 0.5885,
+   "per_class": {
+    "electron": 0.683,
+    "muon": 0.9102,
+    "pion": 0.273,
+    "proton": 0.7674,
+    "gamma": 0.4793,
+    "michel": 0.4539,
+    "delta": 0.6023,
+    "led": 0.5392
+   },
+   "complete": true,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 9976320,
+   "nval": 64,
+   "miou": 0.5862,
+   "per_class": {
+    "electron": 0.6783,
+    "muon": 0.9088,
+    "pion": 0.2732,
+    "proton": 0.7636,
+    "gamma": 0.4731,
+    "michel": 0.4534,
+    "delta": 0.6006,
+    "led": 0.5388
+   },
+   "complete": true,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 10807680,
+   "nval": 10,
+   "miou": 0.5666,
+   "per_class": {
+    "electron": 0.6532,
+    "muon": 0.9056,
+    "pion": 0.2428,
+    "proton": 0.7425,
+    "gamma": 0.4379,
+    "michel": 0.4311,
+    "delta": 0.5778,
+    "led": 0.5418
    },
    "complete": false,
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  }
+ ],
+ "  its 20% cooldown branches (cd9, cd18, cd36)": [
+  {
+   "images": 4489344,
+   "nval": 59,
+   "miou": 0.6089,
+   "per_class": {
+    "electron": 0.713,
+    "muon": 0.9147,
+    "pion": 0.2936,
+    "proton": 0.785,
+    "gamma": 0.5086,
+    "michel": 0.4582,
+    "delta": 0.6256,
+    "led": 0.5726
+   },
+   "complete": false,
+   "run": "P5E.Sc1.b192lr16m994dosw.cd9-mc_lm_416k_c1_b192lr16m994_dosw_cd9-s0"
   }
  ],
  "DOS, batch 48, x4 horizon, C/12 run continued to epoch 9: uncooled (P5E.Sc12.lr16m9985dosw)": [
@@ -720,19 +807,19 @@
   },
   {
    "images": 4489344,
-   "nval": 31,
-   "miou": 0.5855,
+   "nval": 64,
+   "miou": 0.5853,
    "per_class": {
-    "electron": 0.6856,
-    "muon": 0.9108,
-    "pion": 0.2801,
-    "proton": 0.7604,
-    "gamma": 0.4839,
-    "michel": 0.4128,
-    "delta": 0.6051,
-    "led": 0.5451
+    "electron": 0.6906,
+    "muon": 0.9115,
+    "pion": 0.2848,
+    "proton": 0.7614,
+    "gamma": 0.4797,
+    "michel": 0.4134,
+    "delta": 0.6004,
+    "led": 0.5406
    },
-   "complete": false,
+   "complete": true,
    "run": "P5E.Sc12.lr16m9985dosw.cd9-mc_lm_416k_c12_lr16m9985_dosw_cd9-s0"
   }
  ],

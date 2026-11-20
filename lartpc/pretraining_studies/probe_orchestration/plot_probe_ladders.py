@@ -49,6 +49,10 @@ def main():
     series = [
         dict(label="DOS, batch 192, C run: constant LR, uncooled (P5E.Sc1.b192lr16m994dosw)",
              runs=["P5E.Sc1.b192lr16m994dosw-*"], color="#0072B2", marker="o", ls="-", z=5),
+        dict(label="  its 20% cooldown branches (cd9, cd18, cd36)",
+             runs=["P5E.Sc1.b192lr16m994dosw.cd9-*", "P5E.Sc1.b192lr16m994dosw.cd18-*",
+                   "P5E.Sc1.b192lr16m994dosw.cd36-*"], color="#0072B2",
+             marker="D", ls="none", z=7, cooled=True),
         dict(label="DOS, batch 48, x4 horizon, C/12 run continued to epoch 9: uncooled (P5E.Sc12.lr16m9985dosw)",
              runs=["P5E.Sc12.lr16m9985dosw-*"], color="#E69F00", marker="s", ls="-", z=4),
         dict(label="  its 20% cooldown branches (cd3, cd9)",
