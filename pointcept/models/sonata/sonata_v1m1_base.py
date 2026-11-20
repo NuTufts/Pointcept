@@ -139,6 +139,7 @@ class Sonata(PointModel):
         gram_loss_weight=0.0,
         gram_teacher_refresh_iters=None,
         gram_start_iter=0,
+        gram_teacher_weight=None,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -175,6 +176,11 @@ class Sonata(PointModel):
             int(gram_teacher_refresh_iters) if gram_teacher_refresh_iters else None
         )
         self.gram_start_iter = int(gram_start_iter)
+        # gram_teacher_weight (2026-11-20, PI): path of a checkpoint whose EMA teacher backbone becomes the
+        # Gram teacher instead of the teacher loaded with the branch -- the DINOv3 refinement recipe (Sec. 4.2:
+        # resume a LATE, degraded model and anchor its features to an EARLY teacher's Gram structure).
+        # None (default) = copy of the teacher at the first anchored step, as above.
+        self.gram_teacher_weight = gram_teacher_weight
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -528,9 +534,27 @@ class Sonata(PointModel):
             return False
         return (sched.iter - 1) >= self.gram_start_iter
 
+    @staticmethod
+    def gram_teacher_state_dict(path):
+        # the EMA teacher backbone of a Sonata checkpoint (keys 'module.teacher.backbone.*' or 'teacher.backbone.*')
+        ck = torch.load(path, map_location="cpu", weights_only=False)
+        sd = ck["state_dict"] if isinstance(ck, dict) and "state_dict" in ck else ck
+        prefix = "teacher.backbone."
+        out = {}
+        for k, v in sd.items():
+            if k.startswith("module."):
+                k = k[len("module."):]
+            if k.startswith(prefix):
+                out[k[len(prefix):]] = v
+        if not out:
+            raise RuntimeError(f"no '{prefix}*' keys in {path}")
+        return out
+
     def _gram_teacher(self):
         if not self._gram_teacher_holder:
             gt = copy.deepcopy(self.teacher.backbone)
+            if self.gram_teacher_weight:
+                gt.load_state_dict(self.gram_teacher_state_dict(self.gram_teacher_weight), strict=True)
             for p in gt.parameters():
                 p.requires_grad_(False)
             self._gram_teacher_holder.append(gt)

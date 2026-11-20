@@ -25,6 +25,7 @@ import os
 OUT_DIR = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "configs", "lartpc", "p05"
 ))
+REPO_ROOT = "/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept"  # run dirs for branch weights
 
 FILELIST_DIR = "/projects/u6jo/work/pointcept/lartpc/filelists"
 MC_TRAIN = f"{FILELIST_DIR}/h5list_v3_mc_only_train.txt"
@@ -2304,7 +2305,7 @@ GRAM_W = 10.0
 GRAM_REFRESH_ITERS = 500
 
 
-def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None):
+def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None):
     """Gram-anchoring BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under this
     config (resume=True weight=...), same constant schedules as the parent, plus the Gram anchoring term; StopAtIter
     after n_epochs more epochs. Launch like the cooldown branches (RESUME=0, resume=True weight=<parent>/model/epoch_E.pth)."""
@@ -2321,6 +2322,13 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None):
     fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
     anchor = ("FROZEN at the branch point" if refresh is None
               else f"REFRESHED by the current EMA teacher every {int(refresh):,} optimizer steps")
+    gt_kw = ""
+    if gram_teacher_epoch is not None:
+        # DINOv3 refinement (Sec. 4.2): the Gram teacher is an EARLIER checkpoint's EMA teacher, not the branch point's
+        gt_path = f"{REPO_ROOT}/sonata/p5e/{parent}-{c['run_tail']}-s0/model/epoch_{gram_teacher_epoch}.pth"
+        anchor = (f"the EMA teacher of model/epoch_{gram_teacher_epoch}.pth ({gram_teacher_epoch * ipe * c['batch']:,} images), "
+                  + ("FROZEN" if refresh is None else f"then REFRESHED by the current EMA teacher every {int(refresh):,} steps"))
+        gt_kw = f'\n    gram_teacher_weight="{gt_path}",  # early-teacher anchor (restoration branch)'
     hdr = (f"GRAM-ANCHORING BRANCH of {parent} (DINOv3 Sec. 4): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
            f"{bstep * c['batch']:,} images) at the parent's constant LR / momentum / WD, plus gram_loss_weight={weight:g} x the\n"
            f"within-cloud Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features\n"
@@ -2335,7 +2343,7 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None):
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
                              f"\n    gram_loss_weight={weight:g},   # Gram anchoring (DINOv3 Eq. 2), per point pair"
                              f"\n    gram_teacher_refresh_iters={'None' if refresh is None else int(refresh)},  # None = frozen anchor"
-                             f"\n    gram_start_iter=0,          # on from the first branch step"),
+                             f"\n    gram_start_iter=0,          # on from the first branch step" + gt_kw),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
          **WIDTH_S)
     P5E_TIER_CELLS.append((cell, run_id, fname))
@@ -2347,6 +2355,18 @@ _gram_branch(_cell, 5, 2, "g5r", GRAM_W, GRAM_REFRESH_ITERS)      #             
 _gram_branch(_cell, 10, 2, "g10f", GRAM_W)                        # probe peak (4.16M): frozen anchor
 _gram_branch(_cell, 10, 2, "g10r", GRAM_W, GRAM_REFRESH_ITERS)    #                    refreshed anchor
 _gram_branch(_cell, 5, 2, "g5f30", 30.0)                          # weight sensitivity: w 30 (gradient share 1.0)
+# RESTORATION branches (PI 2026-11-20 09:00, the DINOv3 Sec. 4.2 recipe proper): resume the LATE, degraded model and anchor
+# its features to an EARLY teacher's Gram structure. The g5*/g10* branches above anchor at the branch point (prevention) and
+# at epoch 5 the degradation had not started in the losses (train-log min at epoch 13; effP peak 2,804 at epoch 5, probe peak
+# 0.5991 at epoch 10) -> g5f = parent within noise (2026-11-20 08:30). Here: from epoch 36 (14.96M, probe 0.585 / effP ~1,100)
+# with the epoch-5 teacher (effP peak) or the epoch-10 teacher (probe peak); from epoch 18 with the epoch-5 teacher as the
+# mid-run point. Two epochs each at the parent's constant schedules; cooldown branches of these can follow. Weight: the
+# gram_loss starts at the measured epoch-5 -> epoch-36 drift (gram_drift_ep5_ep36.json) instead of the masking floor, so
+# w x drift is the initial anchoring pressure; w 10 default, w 30 sensitivity. NOT launched by the generator.
+_gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)       # late model, effP-peak teacher
+_gram_branch(_cell, 36, 2, "r36t10", GRAM_W, gram_teacher_epoch=10)     # late model, probe-peak teacher
+_gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
+_gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,

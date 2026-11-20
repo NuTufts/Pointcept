@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gram-anchoring branches of the DOS C run (PI 2026-11-20). DRY RUN by default (prints the sbatch lines);
-#   GO=1 bash launch_gram_branches.sh [tags...]        submits (default tags: g5f g5r g10f g10r g5f30)
+#   GO=1 bash launch_gram_branches.sh [tags...]        submits (default tags: g5f g5r g10f g10r g5f30; restoration: r36t5 r36t10 r18t5 r36t5w30)
 # Each branch: 4 GPUs (H200 or B200, DDP, total batch 192 = the parent's recipe), 2 epochs ~2.2 h (1.48 s/step
 # x 4,330 steps + ~17 % for the Gram teacher), resume=True weight=<C run>/model/epoch_<5|10>.pth, RESUME=0 so the
 # launcher adds no model_last resume; dump_run_config.py writes <run dir>/config.py for the analysis scripts.
@@ -13,7 +13,7 @@ CCELL=P5E.Sc1.b192lr16m994dosw
 CRUN=$REPO/sonata/p5e/${CCELL}-mc_lm_416k_c1_b192lr16m994_dosw-s0
 GPUOPTS="--partition=gpu,blackwell --constraint=h200|b200 --gres=gpu:4 --cpus-per-task=56 --mem=400G --time=03:30:00"
 CONT=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
-declare -A EP=([g5f]=5 [g5r]=5 [g5f30]=5 [g10f]=10 [g10r]=10)
+declare -A EP=([g5f]=5 [g5r]=5 [g5f30]=5 [g10f]=10 [g10r]=10 [r36t5]=36 [r36t10]=36 [r36t5w30]=36 [r18t5]=18)   # r* = restoration branches (late model, early Gram teacher)
 TAGS=${*:-g5f g5r g10f g10r g5f30}
 cd $PO
 for tag in $TAGS; do
