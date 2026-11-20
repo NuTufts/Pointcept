@@ -494,18 +494,52 @@
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
   },
   {
-   "images": 10807680,
-   "nval": 10,
-   "miou": 0.5666,
+   "images": 10392000,
+   "nval": 18,
+   "miou": 0.5758,
    "per_class": {
-    "electron": 0.6532,
-    "muon": 0.9056,
-    "pion": 0.2428,
-    "proton": 0.7425,
-    "gamma": 0.4379,
-    "michel": 0.4311,
-    "delta": 0.5778,
-    "led": 0.5418
+    "electron": 0.6595,
+    "muon": 0.9071,
+    "pion": 0.2571,
+    "proton": 0.7537,
+    "gamma": 0.4689,
+    "michel": 0.4434,
+    "delta": 0.5753,
+    "led": 0.5411
+   },
+   "complete": false,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 10807680,
+   "nval": 42,
+   "miou": 0.5851,
+   "per_class": {
+    "electron": 0.676,
+    "muon": 0.9091,
+    "pion": 0.265,
+    "proton": 0.7593,
+    "gamma": 0.4655,
+    "michel": 0.4585,
+    "delta": 0.5944,
+    "led": 0.5531
+   },
+   "complete": false,
+   "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
+  },
+  {
+   "images": 11223360,
+   "nval": 31,
+   "miou": 0.5862,
+   "per_class": {
+    "electron": 0.6686,
+    "muon": 0.9089,
+    "pion": 0.2681,
+    "proton": 0.7593,
+    "gamma": 0.4766,
+    "michel": 0.4599,
+    "delta": 0.6049,
+    "led": 0.543
    },
    "complete": false,
    "run": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0"
@@ -514,19 +548,19 @@
  "  its 20% cooldown branches (cd9, cd18, cd36)": [
   {
    "images": 4489344,
-   "nval": 59,
-   "miou": 0.6089,
+   "nval": 64,
+   "miou": 0.6042,
    "per_class": {
-    "electron": 0.713,
-    "muon": 0.9147,
+    "electron": 0.709,
+    "muon": 0.9149,
     "pion": 0.2936,
-    "proton": 0.785,
-    "gamma": 0.5086,
-    "michel": 0.4582,
-    "delta": 0.6256,
-    "led": 0.5726
+    "proton": 0.7832,
+    "gamma": 0.5137,
+    "michel": 0.4595,
+    "delta": 0.6151,
+    "led": 0.5447
    },
-   "complete": false,
+   "complete": true,
    "run": "P5E.Sc1.b192lr16m994dosw.cd9-mc_lm_416k_c1_b192lr16m994_dosw_cd9-s0"
   }
  ],
