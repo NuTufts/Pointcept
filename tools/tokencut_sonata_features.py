@@ -45,6 +45,7 @@ def cells_of(data):
     n_cells = len(rep)
     maj_cls = np.full(n_cells, -1, np.int64)
     maj_inst = np.full(n_cells, -1, np.int64)
+    maj_org = np.full(n_cells, -1, np.int64)
     for c in range(n_cells):
         pts = np.where(cell_of == c)[0]
         l = data.labels[pts]; l = l[l >= 0]
@@ -54,8 +55,10 @@ def cells_of(data):
         if len(i):
             u, cnt = np.unique(i, return_counts=True)
             maj_inst[c] = u[cnt.argmax()]
+        if data.origin is not None:
+            maj_org[c] = np.bincount(data.origin[pts]).argmax()
     feats = {m: data.feats[m][rep] for m in data.labels_of}
-    return cell_of, cell_xyz, rep, maj_cls, maj_inst, feats
+    return cell_of, cell_xyz, rep, maj_cls, maj_inst, maj_org, feats
 
 
 # ------------------------------------------------------------------------------------------------ cuts
@@ -201,17 +204,25 @@ def instance_silhouette(f, inst):
     return float(sil[keep].mean())
 
 
-def score(pred, maj_inst, maj_cls, f=None):
-    ok_i = maj_inst >= 0
-    ok_c = maj_cls >= 0
-    out = dict(n_clusters=int(len(np.unique(pred))))
+ORIGIN_CODE = dict(neutrino=1, cosmic=2)
+
+
+def score(pred, maj_inst, maj_cls, f=None, keep=None):
+    """keep: optional boolean mask of the cells that enter the scores (e.g. neutrino-origin cells only); the
+    clustering itself is always of the cells it was run on."""
+    if keep is None:
+        keep = np.ones(len(pred), bool)
+    ok_i = (maj_inst >= 0) & keep
+    ok_c = (maj_cls >= 0) & keep
+    out = dict(n_clusters=int(len(np.unique(pred))), n_cells_scored=int(keep.sum()))
     if ok_i.sum() > 1:
         out.update(ari_instance=adjusted_rand(pred[ok_i], maj_inst[ok_i]), purity_instance=purity(pred[ok_i], maj_inst[ok_i]),
                    completeness_instance=completeness(pred[ok_i], maj_inst[ok_i]), n_instances=int(len(np.unique(maj_inst[ok_i]))))
     if ok_c.sum() > 1:
         out.update(ari_class=adjusted_rand(pred[ok_c], maj_cls[ok_c]), purity_class=purity(pred[ok_c], maj_cls[ok_c]))
     if f is not None:
-        out["silhouette_instance"] = instance_silhouette(f, maj_inst)
+        inst = np.where(keep, maj_inst, -1)
+        out["silhouette_instance"] = instance_silhouette(f, inst) if (inst >= 0).sum() > 1 else float("nan")
     return out
 
 
@@ -219,17 +230,30 @@ def score(pred, maj_inst, maj_cls, f=None):
 def run_event(path, args):
     data = SimData(path)
     models = args.models.split(",") if args.models else data.labels_of
-    cell_of, cell_xyz, rep, maj_cls, maj_inst, feats = cells_of(data)
-    res = dict(npz=path, entry=data.meta.get("entry"), n_points=int(data.n), n_cells=int(len(rep)),
-               n_instances=int(len(np.unique(maj_inst[maj_inst >= 0]))), mode=args.mode, tau=args.tau, tau_mode=args.tau_mode, models={})
+    cell_of, cell_xyz, rep, maj_cls, maj_inst, maj_org, feats = cells_of(data)
+    n_all = len(rep)
+    # --cluster-origin: run the clustering on that origin's cells only (others get cluster id -1 in the figure);
+    # --score-origin: score (ARI / purity / completeness / silhouette) on that origin's cells only
+    sub = np.ones(n_all, bool) if args.cluster_origin == "all" else maj_org == ORIGIN_CODE[args.cluster_origin]
+    keep = np.ones(n_all, bool) if args.score_origin == "all" else maj_org == ORIGIN_CODE[args.score_origin]
+    if data.origin is None and (args.cluster_origin != "all" or args.score_origin != "all"):
+        raise RuntimeError(f"{path}: no origin field (run visualize_sonata_similarity.py merge-fields first)")
+    counts = {k: int((maj_org == v).sum()) for k, v in ORIGIN_CODE.items()}
+    res = dict(npz=path, entry=data.meta.get("entry"), n_points=int(data.n), n_cells=int(n_all), n_cells_clustered=int(sub.sum()),
+               n_cells_scored=int(keep.sum()), cells_by_origin=counts,
+               n_instances=int(len(np.unique(maj_inst[(maj_inst >= 0) & keep]))), mode=args.mode, tau=args.tau, tau_mode=args.tau_mode,
+               cluster_origin=args.cluster_origin, score_origin=args.score_origin, models={})
     preds = {}
     for m in models:
+        f = feats[m][sub]
         if args.mode == "recursive":
-            pred, log = tokencut_recursive(feats[m], args.tau, args.eps, args.max_objects, args.min_cells, args.ncut_max, args.tau_mode)
+            pred_sub, log = tokencut_recursive(f, args.tau, args.eps, args.max_objects, args.min_cells, args.ncut_max, args.tau_mode)
         else:
-            pred, log = spectral_kway(feats[m], args.tau, args.eps, args.max_objects, args.seed, args.tau_mode)
+            pred_sub, log = spectral_kway(f, args.tau, args.eps, args.max_objects, args.seed, args.tau_mode)
+        pred = np.full(n_all, -1, np.int64)
+        pred[sub] = pred_sub
         preds[m] = pred
-        res["models"][m] = dict(score(pred, maj_inst, maj_cls, feats[m]), log=log)
+        res["models"][m] = dict(score(pred[sub], maj_inst[sub], maj_cls[sub], feats[m][sub], keep[sub]), log=log)
     return data, models, cell_of, cell_xyz, maj_cls, maj_inst, preds, res
 
 
@@ -297,6 +321,10 @@ def main():
     ap.add_argument("--min-cells", type=int, default=8)
     ap.add_argument("--ncut-max", type=float, default=0.8, help="stop recursing when the best cut's NCut value exceeds this")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--cluster-origin", default="all", choices=["all", "neutrino", "cosmic"],
+                    help="cluster only the cells of this true origin (needs the origin field in the npz)")
+    ap.add_argument("--score-origin", default="all", choices=["all", "neutrino", "cosmic"],
+                    help="score only the cells of this true origin (clustering unchanged)")
     ap.add_argument("--projection", default="zy", choices=["zy", "zx", "xy", "yz", "xz", "yx"])
     ap.add_argument("--marker-size", type=float, default=2.5)
     ap.add_argument("--dpi", type=int, default=130)
@@ -314,7 +342,9 @@ def main():
         if out:
             draw_event(data, models, cell_of, cell_xyz, maj_cls, maj_inst, preds, res, args, out)
             print(f"wrote {out}")
-        print(f"event {res['entry']}: {res['n_cells']:,} cells, {res['n_instances']} instances")
+        cb = res["cells_by_origin"]
+        print(f"event {res['entry']}: {res['n_cells']:,} cells ({cb['neutrino']:,} neutrino / {cb['cosmic']:,} cosmic), "
+              f"{res['n_cells_clustered']:,} clustered, {res['n_cells_scored']:,} scored, {res['n_instances']} instances")
         for m in models:
             s = res["models"][m]
             print(f"  {m:>30s}: k {s['n_clusters']:2d}  ARI {s.get('ari_instance', float('nan')):.3f}  purity {s.get('purity_instance', float('nan')):.3f}"

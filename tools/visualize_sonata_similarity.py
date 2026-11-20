@@ -92,7 +92,7 @@ def build_event_pipeline(data_cfg_path, entry, data_list=None, label_version=Non
             continue
         if t["type"] == "Collect":
             keys = list(t["keys"])
-            for k in ("origin_coord", "instance", "adc"):  # detector-cm coords; true instances; raw wire-plane ADC
+            for k in ("origin_coord", "instance", "adc", "origin"):  # cm coords; true instances; raw ADC; nu/cosmic origin
                 if k not in keys:
                     keys.append(k)
             t["keys"] = tuple(keys)
@@ -178,12 +178,13 @@ def cmd_extract(args):
     labels = batch["segment"].numpy().astype(np.int64)
     instances = batch["instance"].numpy().astype(np.int64) if "instance" in batch else np.full(len(labels), -1, np.int64)
     adc = batch["adc"].numpy().astype(np.float32) if "adc" in batch else np.zeros((len(labels), 3), np.float32)  # (N, 3): U, V, Y planes
+    origin = batch["origin"].numpy().astype(np.int64) if "origin" in batch else np.zeros(len(labels), np.int64)  # 0 none, 1 neutrino, 2 cosmic
     n = len(coords_cm)
     print(f"event {args.entry} of {dcfg.data_list_file}: {n:,} points after GridSample ({time.time() - t0:.0f}s)", flush=True)
     class_names = list(names) if names else [str(i) for i in range(int(labels.max()) + 1)]
     tree = cKDTree(coords_cm)
 
-    out = dict(coords=coords_cm, labels=labels, instances=instances, adc=adc, class_names=np.array(class_names))
+    out = dict(coords=coords_cm, labels=labels, instances=instances, adc=adc, origin=origin, class_names=np.array(class_names))
     meta = dict(entry=args.entry, data_list=dcfg.data_list_file, data_cfg=os.path.abspath(args.data_cfg),
                 label_version=dcfg.get("label_version", "asis"), n_points=int(n), models=[])
     for spec in args.model:
@@ -230,10 +231,13 @@ def cmd_merge_fields(args):
         z["labels"] = batch["segment"].numpy().astype(np.int64)
         z["instances"] = batch["instance"].numpy().astype(np.int64) if "instance" in batch else np.full(len(coords), -1, np.int64)
         z["adc"] = batch["adc"].numpy().astype(np.float32) if "adc" in batch else np.zeros((len(coords), 3), np.float32)
-        meta["merged_fields"] = ["labels", "instances", "adc"]
+        z["origin"] = batch["origin"].numpy().astype(np.int64) if "origin" in batch else np.zeros(len(coords), np.int64)
+        meta["merged_fields"] = ["labels", "instances", "adc", "origin"]
         z["meta"] = np.array(json.dumps(meta))
         np.savez_compressed(path, **z)
-        print(f"{path}: merged labels / instances / adc for {len(coords):,} points (coords match)")
+        o = z["origin"]
+        print(f"{path}: merged labels / instances / adc / origin for {len(coords):,} points (coords match); "
+              f"origin: {int((o == 1).sum()):,} neutrino, {int((o == 2).sum()):,} cosmic, {int((o == 0).sum()):,} untagged")
 
 
 # ------------------------------------------------------------------------------------------ shared (CPU)
@@ -244,6 +248,7 @@ class SimData:
         self.labels = z["labels"]
         self.instances = z["instances"] if "instances" in z.files else np.full(len(self.labels), -1, np.int64)
         self.adc = z["adc"] if "adc" in z.files else None  # (N, 3) raw wire-plane ADC: U, V, Y (collection)
+        self.origin = z["origin"] if "origin" in z.files else None  # 0 untagged, 1 neutrino, 2 cosmic
         self.class_names = [str(c) for c in z["class_names"]]
         self.meta = json.loads(str(z["meta"]))
         self.labels_of = [m["label"] for m in self.meta["models"]]
