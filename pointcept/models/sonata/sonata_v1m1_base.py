@@ -136,6 +136,9 @@ class Sonata(PointModel):
         student_input="masked_tokens",
         target_mode="assignment",
         softmap_num_iter=3,
+        gram_loss_weight=0.0,
+        gram_teacher_refresh_iters=None,
+        gram_start_iter=0,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -151,6 +154,28 @@ class Sonata(PointModel):
         self.student_input = student_input
         self.target_mode = target_mode
         self.softmap_num_iter = softmap_num_iter
+        # Gram anchoring (2026-11-20, PI; DINOv3 arXiv 2508.10104 Sec. 4, Eq. 2). Default 0 = off,
+        # code path and checkpoint keys unchanged. gram_loss_weight > 0 adds, on the global views of
+        # the mask branch, the squared Frobenius distance between the within-cloud Gram matrices of
+        # the student's and a "Gram teacher's" L2-normalised pre-head point features (the up-cast
+        # backbone features that the heads and the linear probe read), divided by the number of
+        # point pairs of the cloud and averaged over clouds (see gram_anchor_loss). The Gram
+        # teacher is a copy of the EMA teacher backbone taken when the term first runs (optimizer
+        # step >= gram_start_iter; a branch resumed from a checkpoint copies the loaded teacher)
+        # and, if gram_teacher_refresh_iters is set, replaced by the current EMA teacher every that
+        # many optimizer steps (DINOv3: every 10k of 1M); None = frozen anchor. The copy is NOT a
+        # registered submodule (held in a list), so state_dict/DDP are untouched and a run resumed
+        # mid-branch re-copies the current teacher. Training only: eval-mode forwards (held-out
+        # loss scripts) never add the term, so held-out losses stay comparable.
+        assert gram_loss_weight >= 0, gram_loss_weight
+        if gram_loss_weight > 0:
+            assert mask_loss_weight > 0, "Gram anchoring rides on the mask branch (mask_loss_weight > 0)"
+        self.gram_loss_weight = float(gram_loss_weight)
+        self.gram_teacher_refresh_iters = (
+            int(gram_teacher_refresh_iters) if gram_teacher_refresh_iters else None
+        )
+        self.gram_start_iter = int(gram_start_iter)
+        self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
         # (every prototype gets 1/K of the batch; code path unchanged). "zipf" =
@@ -492,6 +517,63 @@ class Sonata(PointModel):
             teacher_param_list = list(self.teacher.parameters())
             torch._foreach_mul_(teacher_param_list, m)
             torch._foreach_add_(teacher_param_list, student_param_list, alpha=1 - m)
+        self._gram_teacher_maybe_refresh()
+
+    # ---- Gram anchoring (2026-11-20) ----
+    def _gram_active(self):
+        if self.gram_loss_weight <= 0 or not self.training:
+            return False
+        sched = getattr(self, "momentum_scheduler", None)
+        if sched is None:  # before_train not run (analysis scripts): never anchor
+            return False
+        return (sched.iter - 1) >= self.gram_start_iter
+
+    def _gram_teacher(self):
+        if not self._gram_teacher_holder:
+            gt = copy.deepcopy(self.teacher.backbone)
+            for p in gt.parameters():
+                p.requires_grad_(False)
+            self._gram_teacher_holder.append(gt)
+        return self._gram_teacher_holder[0]
+
+    def _gram_teacher_maybe_refresh(self):
+        # called in after_step (optimizer-step boundary) AFTER the EMA update: replace the anchor by the
+        # current EMA teacher every gram_teacher_refresh_iters steps counted from gram_start_iter.
+        if self.gram_loss_weight <= 0 or self.gram_teacher_refresh_iters is None:
+            return
+        if not self._gram_teacher_holder:
+            return
+        step = self.momentum_scheduler.iter - 1  # the optimizer step just taken
+        since = step - self.gram_start_iter
+        if since > 0 and since % self.gram_teacher_refresh_iters == 0:
+            with torch.no_grad():
+                self._gram_teacher_holder[0].load_state_dict(self.teacher.backbone.state_dict())
+
+    @staticmethod
+    def gram_anchor_loss(feat_s, feat_g, seg):
+        """DINOv3 Gram anchoring (Eq. 2) per cloud: || X_S X_Sᵀ - X_G X_Gᵀ ||²_F / n², X = (n, d)
+        L2-normalised point features of the student (S) and the Gram teacher (G) at matched points,
+        averaged over clouds. Uses the d x d identity
+            ||X Xᵀ - Y Yᵀ||²_F = ||XᵀX||²_F + ||YᵀY||²_F - 2 ||XᵀY||²_F
+        so no n x n matrix is formed (linear in n, quadratic in d). feat_s, feat_g: (n, d) rows
+        matched 1:1; seg: (n,) sorted cloud index. Computed in fp32 (norms in fp64) outside autocast."""
+        with torch.autocast(device_type="cuda", enabled=False):
+            xs = F.normalize(feat_s.float(), dim=-1)
+            xg = F.normalize(feat_g.float(), dim=-1)
+            counts = torch.bincount(seg).tolist()
+            losses = []
+            for a, b in zip(xs.split(counts), xg.split(counts)):
+                n = a.shape[0]
+                if n == 0:
+                    continue
+                aa = a.t() @ a
+                bb = b.t() @ b
+                ab = a.t() @ b
+                losses.append(
+                    (aa.double().pow(2).sum() + bb.double().pow(2).sum() - 2.0 * ab.double().pow(2).sum())
+                    / float(n * n)
+                )
+            return torch.stack(losses).mean().float()
 
     @staticmethod
     def zipf_sinkhorn_softmap(sim, seg, temp, prior=None, num_iter=3):
@@ -750,6 +832,34 @@ class Sonata(PointModel):
                     )
                 result_dict["mask_loss"] = mask_loss
                 result_dict["loss"].append(mask_loss * self.mask_loss_weight)
+
+                if self._gram_active():
+                    # Gram teacher on a fresh copy of the global views (the teacher's Point was consumed);
+                    # student points matched 1:1 to the Gram teacher's up-cast points by coordinate.
+                    with torch.no_grad():
+                        gram_point_ = self._gram_teacher()(
+                            Point(
+                                feat=data_dict["global_feat"],
+                                coord=data_dict["global_coord"],
+                                origin_coord=data_dict["global_origin_coord"],
+                                offset=data_dict["global_offset"],
+                                grid_size=data_dict["grid_size"][0],
+                            )
+                        )
+                        gram_point_ = self.up_cast(gram_point_)
+                        gram_index = self.match_neighbour(
+                            mask_global_point_.origin_coord,
+                            mask_global_point_.offset,
+                            gram_point_.origin_coord,
+                            gram_point_.offset,
+                        )
+                    gram_loss = self.gram_anchor_loss(
+                        mask_global_point_.feat[gram_index[:, 0]],
+                        gram_point_.feat[gram_index[:, 1]],
+                        mask_global_point_.batch[gram_index[:, 0]],
+                    )
+                    result_dict["gram_loss"] = gram_loss
+                    result_dict["loss"].append(gram_loss * self.gram_loss_weight)
 
             if self.roll_mask_loss_weight > 0:
                 roll_global_point_ = self.roll_point(global_point_)

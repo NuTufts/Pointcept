@@ -2284,6 +2284,65 @@ _dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")       # C/4 point: 3,8
 _dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")    # C/2 point: 7,794 steps
 _dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")    # C point: 15,588 steps
 
+
+# Gram-anchoring BRANCHES of the C run (PI 2026-11-20; DINOv3 arXiv 2508.10104 Sec. 4). The C run's head locks in
+# (effective prototypes peak 2,804 at 2.08M = epoch 5, probe peaks 0.5991 at 4.16M = epoch 10, then both fall while
+# the feature rank keeps rising). Test: resume from epoch_5 / epoch_10 at the UNCHANGED constant LR / momentum / WD
+# and add the Gram anchoring term (model kwargs gram_loss_weight / gram_teacher_refresh_iters / gram_start_iter,
+# default off): within-cloud Gram matrices of the student's L2-normalised pre-head point features held to those of
+# a Gram teacher = the EMA teacher at the branch point, either FROZEN (tag *f) or REFRESHED by the current EMA
+# teacher every GRAM_REFRESH_ITERS optimizer steps (tag *r; DINOv3: every 1 % of the run). Two more epochs each,
+# snapshots at every epoch boundary -> effP / I/H / probe at matched images vs the parent's ladder (epoch 5 branches:
+# 2.9M / 4.16M vs 2,629 / 0.117 / 0.5947 and 2,262 / 0.110 / 0.5991; epoch 10 branches: 4.57M / 4.99M vs
+# 2,187 / 0.105 / 0.5987 and 2,108 / 0.102 / 0.5981). GRAM_W is set from the measured Gram drift between the
+# epoch-5 and epoch-10 teachers (gram_drift.py): w x drift ~ the 0.15-nat training-loss gain of the drift.
+GRAM_W = 10.0
+GRAM_REFRESH_ITERS = 500
+
+
+def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None):
+    """Gram-anchoring BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under this
+    config (resume=True weight=...), same constant schedules as the parent, plus the Gram anchoring term; StopAtIter
+    after n_epochs more epochs. Launch like the cooldown branches (RESUME=0, resume=True weight=<parent>/model/epoch_E.pth)."""
+    c = DOSW_CELLS[parent]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    ga = c.get("ga", 1)
+    assert ga == 1, "gram branches assume gradient_accumulation_steps == 1 (loader iterations == optimizer steps)"
+    bstep = branch_epoch * ipe
+    stop = (branch_epoch + n_epochs) * ipe
+    snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    cell = f"{parent}.{tag}"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    anchor = ("FROZEN at the branch point" if refresh is None
+              else f"REFRESHED by the current EMA teacher every {int(refresh):,} optimizer steps")
+    hdr = (f"GRAM-ANCHORING BRANCH of {parent} (DINOv3 Sec. 4): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
+           f"{bstep * c['batch']:,} images) at the parent's constant LR / momentum / WD, plus gram_loss_weight={weight:g} x the\n"
+           f"within-cloud Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features\n"
+           f"(per point pair; Gram teacher {anchor}). {n_epochs} more epochs: StopAtIter at step {stop:,} = {stop * c['batch']:,} images,\n"
+           f"snapshots at every epoch boundary (matched-images read-outs vs the parent's ladder). Everything else = {parent}.")
+    _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
+         WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (as the parent)
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
+                             f"\n    gram_loss_weight={weight:g},   # Gram anchoring (DINOv3 Eq. 2), per point pair"
+                             f"\n    gram_teacher_refresh_iters={'None' if refresh is None else int(refresh)},  # None = frozen anchor"
+                             f"\n    gram_start_iter=0,          # on from the first branch step"),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+_gram_branch(_cell, 5, 2, "g5f", GRAM_W)                          # effP peak (2.08M): frozen anchor
+_gram_branch(_cell, 5, 2, "g5r", GRAM_W, GRAM_REFRESH_ITERS)      #                   refreshed anchor
+_gram_branch(_cell, 10, 2, "g10f", GRAM_W)                        # probe peak (4.16M): frozen anchor
+_gram_branch(_cell, 10, 2, "g10r", GRAM_W, GRAM_REFRESH_ITERS)    #                    refreshed anchor
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the
