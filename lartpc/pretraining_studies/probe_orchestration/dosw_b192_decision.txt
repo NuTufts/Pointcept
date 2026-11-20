@@ -2,3 +2,6 @@
 2026-11-18T16:55:54 P5E.Sc1.b192lr16m994dosw link1  link2  (afternotok)
 2026-11-18T18:28:48 P5E.Sc1.b192lr16m994dosw link1 7356235 link2 7356236 (afternotok) -- launched by hand after the decider's sbatch failed (Invalid --mem specification: RESUME appended to --mem)
 2026-11-18T18:30:01 branch watcher 7356245 (branches-only mode for links 7356235/7356236)
+2026-11-19T02:47:40 P5E.Sc1.b192lr16m994dosw.cd9 7363932 (checkpoint present)
+2026-11-19T10:44:47 P5E.Sc1.b192lr16m994dosw.cd18 7368800 (checkpoint present)
+2026-11-20T02:37:25 P5E.Sc1.b192lr16m994dosw.cd36 7395857 (checkpoint present)
