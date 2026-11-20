@@ -331,6 +331,7 @@ def main():
     ap.add_argument("--out", default=None, help="figure path (single npz)")
     ap.add_argument("--out-dir", default=None, help="per-event figures <out-dir>/<npz stem>_tokencut.png (several npz)")
     ap.add_argument("--summary", default=None, help="json with per-event scores and per-model means")
+    ap.add_argument("--paired-ref", default=None, help="model label: also report paired per-event differences of every other model vs it")
     args = ap.parse_args()
 
     all_res = []
@@ -351,19 +352,45 @@ def main():
                   f"  completeness {s.get('completeness_instance', float('nan')):.3f}  class-purity {s.get('purity_class', float('nan')):.3f}"
                   f"  silhouette {s.get('silhouette_instance', float('nan')):.3f}")
     if len(all_res) > 1 or args.summary:
-        models = list(all_res[0]["models"])
-        means = {}
+        models = []  # union of model labels, in first-seen order (a file may lack some models)
+        for r in all_res:
+            models += [m for m in r["models"] if m not in models]
+        keys = ["n_clusters", "ari_instance", "purity_instance", "completeness_instance", "purity_class", "silhouette_instance"]
+        means, sems = {}, {}
         for m in models:
-            keys = ["n_clusters", "ari_instance", "purity_instance", "completeness_instance", "purity_class", "silhouette_instance"]
-            means[m] = {k: float(np.nanmean([r["models"][m].get(k, np.nan) for r in all_res])) for k in keys}
-        print(f"\nmean over {len(all_res)} events:")
+            vals = {k: np.array([r["models"][m].get(k, np.nan) for r in all_res if m in r["models"]], float) for k in keys}
+            means[m] = {k: float(np.nanmean(v)) for k, v in vals.items()}
+            means[m]["n_events"] = int(sum(m in r["models"] for r in all_res))
+            sems[m] = {k: float(np.nanstd(v, ddof=1) / np.sqrt(max((~np.isnan(v)).sum(), 1))) for k, v in vals.items()}
+        print(f"\nmean over {len(all_res)} events (+- SE of the mean):")
         for m in models:
-            s = means[m]
-            print(f"  {m:>30s}: k {s['n_clusters']:.1f}  ARI {s['ari_instance']:.3f}  purity {s['purity_instance']:.3f}"
-                  f"  completeness {s['completeness_instance']:.3f}  class-purity {s['purity_class']:.3f}  silhouette {s['silhouette_instance']:.3f}")
+            s, e = means[m], sems[m]
+            print(f"  {m:>40s}: n {s['n_events']:3d}  k {s['n_clusters']:.1f}  ARI {s['ari_instance']:.3f}+-{e['ari_instance']:.3f}"
+                  f"  purity {s['purity_instance']:.3f}  completeness {s['completeness_instance']:.3f}  class-purity {s['purity_class']:.3f}"
+                  f"  silhouette {s['silhouette_instance']:.3f}+-{e['silhouette_instance']:.3f}")
+        paired = {}
+        if args.paired_ref:
+            ref = args.paired_ref
+            if ref not in models:
+                raise SystemExit(f"--paired-ref {ref!r} not among the models: {models}")
+            print(f"\npaired differences (model - {ref!r}) over the events that have both; SE from the per-event differences:")
+            for m in models:
+                if m == ref:
+                    continue
+                paired[m] = {}
+                for k in ("ari_instance", "silhouette_instance", "purity_instance", "completeness_instance"):
+                    d = np.array([r["models"][m].get(k, np.nan) - r["models"][ref].get(k, np.nan) for r in all_res
+                                  if m in r["models"] and ref in r["models"]], float)
+                    d = d[~np.isnan(d)]
+                    se = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else float("nan")
+                    paired[m][k] = dict(mean=float(d.mean()) if len(d) else float("nan"), se=se, n=int(len(d)),
+                                        frac_positive=float((d > 0).mean()) if len(d) else float("nan"))
+                a, si = paired[m]["ari_instance"], paired[m]["silhouette_instance"]
+                print(f"  {m:>40s}: n {a['n']:3d}  dARI {a['mean']:+.3f}+-{a['se']:.3f} ({100 * a['frac_positive']:.0f} % >0)"
+                      f"  dsilhouette {si['mean']:+.3f}+-{si['se']:.3f} ({100 * si['frac_positive']:.0f} % >0)")
         if args.summary:
             with open(args.summary, "w") as fh:
-                json.dump(dict(args=vars(args), events=all_res, means=means), fh, indent=1)
+                json.dump(dict(args=vars(args), events=all_res, means=means, sems=sems, paired=paired), fh, indent=1)
             print(f"wrote {args.summary}")
 
 
