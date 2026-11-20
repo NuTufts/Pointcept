@@ -1,752 +1,488 @@
+#!/usr/bin/env python3
+"""Cosine-similarity maps of Sonata point features, several checkpoints side by side.
+
+The DINOv3 diagnostic for the loss of dense features: pick one point, colour every other point of the event by the
+cosine similarity of its feature to the picked point's. Local, physically meaningful features light up the picked
+point's own track / shower; "global" features light up scattered points all over the event. Here the same event
+(identical voxelisation) is pushed through several checkpoints -- e.g. the DOS C run at its effective-prototype
+peak (epoch 5), its probe peak (epoch 10), its late checkpoint (epoch 36), the uniform-Sonata twin, a Gram
+restoration branch -- and the maps are shown in one row per picked point, synchronised on the same point.
+
+Features = the up-cast pre-head point features of the EMA teacher backbone (what the linear probe and the Gram
+anchor read), L2-normalised. The input pipeline is a config's val pipeline (default: the P5E linear-probe config:
+true points only, no ghosts, ssnet labels) without the sphere crop, so the whole event is shown.
+
+Three sub-commands (features are extracted once, on a GPU, and viewed / plotted from the saved file):
+
+  extract   GPU. One event through N checkpoints -> <out>.npz
+      python3 tools/visualize_sonata_similarity.py extract --entry 0 --out exp/probes/analysis/simvis/ev0.npz \\
+          --model "DOS ep5=sonata/p5e/<dos run>:model/epoch_5.pth" \\
+          --model "DOS ep36=sonata/p5e/<dos run>:model/epoch_36.pth" \\
+          --model "uniform 15M=sonata/p5e/<uniform run>:snapshot/14964480.pth" \\
+          --model "random init=random:sonata/p5e/<dos run>"
+      --model LABEL=RUN_DIR:WEIGHT (WEIGHT relative to RUN_DIR or absolute; the model is built from RUN_DIR/config.py),
+      or LABEL=random:RUN_DIR for a randomly initialised model of that config.
+
+  figure    CPU. Static matplotlib panel: rows = picked points, columns = [true labels] + checkpoints.
+      python3 tools/visualize_sonata_similarity.py figure --npz ev0.npz --select-class muon,proton,gamma --out ev0.png
+      Pick points by index (--select 1234 --select 777), by position (--select-xyz x,y,z in cm) or by class
+      (--select-class muon,proton: a seeded random point of each class). --projection zy|zx|xy (detector cm).
+      Each panel's title carries a locality number: the median distance (cm) of the 1 % most similar points to
+      the picked point, and the fraction of them within --local-radius cm (default 10).
+
+  view      CPU. Interactive Dash app, one 3-D panel per checkpoint; clicking a point in any panel recolours all
+      panels by similarity to that point; cameras are kept in sync.
+      python3 tools/visualize_sonata_similarity.py view --npz ev0.npz --port 8050
+      (from a compute node: ssh -L 8050:<node>:8050, then http://localhost:8050)
 """
-Interactive Similarity Visualization of Sonata Encoder Features
-
-Extracts encoder features from a trained Sonata model and creates an
-interactive 3D visualization where clicking on a point colors all other
-points by their cosine similarity to the selected point.
-
-Uses Plotly/Dash for interactive visualization.
-
-Usage:
-    python tools/visualize_sonata_similarity.py \
-        --config configs/lartpc/pretrain-sonata-v1m1-lartpc.py \
-        --checkpoint exp/lartpc/sonata-v1m1/model_best.pth \
-        --data-list /path/to/val_split.txt \
-        --entry 0
-
-Author: Generated for LArTPC analysis
-"""
-
+import argparse
+import copy
+import json
 import os
 import sys
-import argparse
+import time
+
 import numpy as np
-import torch
 
-# Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO)
 
-# Add lardly to path
-lardly_path = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "..", "ubdl", "lardly"
-)
-if os.path.exists(lardly_path):
-    sys.path.insert(0, lardly_path)
-
-from pointcept.utils.config import Config
-from pointcept.models.builder import build_model
-from pointcept.datasets.transform import Compose, TRANSFORMS
-
-from sonata_vis_utils import (
-    assign_labels_to_output_points,
-    CLASS_NAMES,
-    NUM_CLASSES,
-    GHOST_LABEL,
-)
+DEFAULT_DATA_CFG = os.path.join(REPO, "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py")
+TOP_FRACTION = 0.01  # the "most similar" set used for the locality numbers
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(
-        description="Interactive similarity visualization of Sonata encoder features"
-    )
-    parser.add_argument(
-        "--config",
-        type=str,
-        required=True,
-        help="Path to config file (e.g., configs/lartpc/pretrain-sonata-v1m1-lartpc.py)",
-    )
-    parser.add_argument(
-        "--checkpoint",
-        type=str,
-        default=None,
-        help="Path to model checkpoint (.pth file). Not required if --random-init is used.",
-    )
-    parser.add_argument(
-        "--random-init",
-        action="store_true",
-        default=False,
-        help="Use randomly initialized model weights (baseline comparison)",
-    )
-    parser.add_argument(
-        "--data-list",
-        type=str,
-        default=None,
-        help="Path to file list (overrides config).",
-    )
-    parser.add_argument(
-        "--entry",
-        type=int,
-        default=0,
-        help="Event index to visualize",
-    )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Random seed for reproducibility",
-    )
-    parser.add_argument(
-        "--device",
-        type=str,
-        default="cuda" if torch.cuda.is_available() else "cpu",
-        help="Device for model inference",
-    )
-    parser.add_argument(
-        "--grid-size",
-        type=float,
-        default=None,
-        help="Grid size for voxelization (overrides config)",
-    )
-    parser.add_argument(
-        "--marker-size",
-        type=float,
-        default=2.0,
-        help="Size of scatter plot markers",
-    )
-    parser.add_argument(
-        "--opacity",
-        type=float,
-        default=0.8,
-        help="Opacity of scatter plot markers",
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=8050,
-        help="Port for Dash server",
-    )
-    parser.add_argument(
-        "--colormap",
-        type=str,
-        default="RdYlBu_r",
-        help="Colormap for similarity visualization (e.g., 'RdYlBu_r', 'viridis', 'plasma')",
-    )
-    parser.add_argument(
-        "--load-features",
-        type=str,
-        default=None,
-        help="Optional: load pre-extracted features from .npz file",
-    )
-    parser.add_argument(
-        "--save-features",
-        type=str,
-        default=None,
-        help="Optional: save extracted features to .npz file",
-    )
-    parser.add_argument(
-        "--label-threshold-factor",
-        type=float,
-        default=4.0,
-        help="Factor multiplied by grid_size to get label assignment threshold (default: 4.0)",
-    )
-    parser.add_argument(
-        "--true-points-only",
-        action='store_true',
-        default=False,
-        help="If provided, only show true energy deposition points (if MC)",
-    )
-    return parser.parse_args()
+# --------------------------------------------------------------------------------------------- extraction (GPU)
+def parse_model_spec(spec):
+    """'LABEL=RUN_DIR:WEIGHT' or 'LABEL=random:RUN_DIR' -> (label, run_dir, weight or None)."""
+    if "=" not in spec:
+        raise ValueError(f"--model needs LABEL=RUN_DIR:WEIGHT, got {spec!r}")
+    label, rest = spec.split("=", 1)
+    if rest.startswith("random:"):
+        return label, os.path.abspath(rest[len("random:"):]), None
+    if ":" not in rest:
+        raise ValueError(f"--model {spec!r}: no ':WEIGHT' (use LABEL=random:RUN_DIR for random init)")
+    run_dir, weight = rest.rsplit(":", 1)
+    run_dir = os.path.abspath(run_dir)
+    if not os.path.isabs(weight):
+        weight = os.path.join(run_dir, weight)
+    return label, run_dir, weight
 
 
-def build_inference_transform(cfg, grid_size=None):
-    """
-    Build a simplified transform pipeline for inference.
-    """
-    if grid_size is None:
-        grid_size = cfg.get("grid_size", 0.25)
+def build_event_pipeline(data_cfg_path, entry, data_list=None, label_version=None, keep_crop=False, seed=0):
+    """One event through a config's val pipeline (whole event: the sphere crop is dropped unless keep_crop),
+    with the detector-cm coordinates carried along as origin_coord. Returns the collated batch dict."""
+    from pointcept.utils.config import Config
+    from pointcept.utils.env import set_seed
+    from pointcept.datasets import build_dataset, point_collate_fn
 
-    transform_list = [
-        dict(
-            type="GridSample",
-            grid_size=grid_size,
-            hash_type="fnv",
-            mode="train",
-            return_grid_coord=True,
-        ),
-        dict(type="ToTensor"),
-        dict(type="Update", keys_dict={"grid_size": grid_size}),
-        dict(
-            type="Collect",
-            keys=("coord", "grid_coord", "segment", "name", "grid_size"),
-            offset_keys_dict=dict(offset="coord"),
-            feat_keys=("strength", "color"),
-        ),
-    ]
+    cfg = Config.fromfile(data_cfg_path)
+    dcfg = copy.deepcopy(cfg.data.val)
+    dcfg.loop = 1
+    if data_list:
+        dcfg.data_list_file = data_list
+    if label_version:
+        dcfg.label_version = label_version
+    tf = []
+    for t in dcfg.transform:
+        t = dict(t)
+        if t["type"] == "BiasedSphereCrop" and not keep_crop:
+            continue
+        if t["type"] == "Collect":
+            keys = list(t["keys"])
+            if "origin_coord" not in keys:
+                keys.append("origin_coord")
+            t["keys"] = tuple(keys)
+        tf.append(t)
+        if t["type"] == "GridSample":  # cm coordinates of the voxel-sampled points, before NormalizeCoord / CenterShift
+            tf.append(dict(type="Copy", keys_dict={"coord": "origin_coord"}))
+    dcfg.transform = tf
+    grid_size = next((float(t["grid_size"]) for t in tf if t["type"] == "GridSample"), None)
+    ds = build_dataset(dcfg)
+    if entry >= len(ds):
+        raise IndexError(f"--entry {entry} >= {len(ds)} events in {dcfg.data_list_file}")
+    set_seed(seed)  # GridSample 'train' mode picks one point per voxel at random
+    sample = ds[entry]
+    batch = point_collate_fn([sample], mix_prob=0)
+    if "grid_size" not in batch and grid_size is not None:
+        import torch
+        batch["grid_size"] = torch.tensor([grid_size])
+    return batch, dcfg, cfg.data.get("names", None)
 
-    return transform_list
 
+def load_model_for_features(run_dir, weight, device):
+    """Sonata model from <run_dir>/config.py; EMA teacher weights from the checkpoint (None = random init)."""
+    import torch
+    from pointcept.utils.config import Config
+    from pointcept.models import build_model
 
-def load_model(cfg, checkpoint_path, device, random_init=False):
-    """
-    Load Sonata model from checkpoint or with random initialization.
-    """
-    print(f"Building model: {cfg.model.type}")
+    cfg = Config.fromfile(os.path.join(run_dir, "config.py"))
     model = build_model(cfg.model)
-
-    if random_init:
-        print("Using RANDOMLY INITIALIZED model weights (no checkpoint loaded)")
-    else:
-        if checkpoint_path is None:
-            raise ValueError("checkpoint_path is required when random_init=False")
-        print(f"Loading checkpoint: {checkpoint_path}")
-        checkpoint = torch.load(checkpoint_path, map_location="cpu")
-
-        if "state_dict" in checkpoint:
-            state_dict = checkpoint["state_dict"]
-        elif "model" in checkpoint:
-            state_dict = checkpoint["model"]
-        else:
-            state_dict = checkpoint
-
-        new_state_dict = {}
-        for k, v in state_dict.items():
-            if k.startswith("module."):
-                new_state_dict[k[7:]] = v
-            else:
-                new_state_dict[k] = v
-
-        model.load_state_dict(new_state_dict, strict=False)
-        print(f"Model loaded successfully")
-
-    model = model.to(device)
-    model.eval()
-
-    return model
+    info = {}
+    if weight is not None:
+        ck = torch.load(weight, map_location="cpu", weights_only=False)
+        sd = ck["state_dict"] if "state_dict" in ck else ck
+        sd = {(k[7:] if k.startswith("module.") else k): v for k, v in sd.items()}
+        res = model.load_state_dict(sd, strict=False)
+        missing = [k for k in res.missing_keys if k.startswith("teacher.backbone.")]
+        if missing:
+            raise RuntimeError(f"{weight}: teacher backbone keys missing, e.g. {missing[:3]}")
+        info = dict(epoch=ck.get("epoch"), iter_in_epoch=ck.get("iter_in_epoch"))
+    model = model.to(device).eval()
+    return model, cfg, info
 
 
-@torch.no_grad()
-def extract_features(model, data_dict, device):
-    """
-    Extract encoder features from Sonata model.
-    """
-    input_dict = {
-        "coord": data_dict["coord"].to(device),
-        "feat": data_dict["feat"].to(device),
-        "offset": data_dict["offset"].to(device),
-    }
+def extract_features(model, batch, device):
+    """Up-cast pre-head teacher features for the batch; returns (features, origin_coord) in the model's point order."""
+    import torch
+    from pointcept.models.utils.structure import Point
 
-    if "grid_size" in data_dict:
-        grid_size = data_dict["grid_size"]
-        if isinstance(grid_size, torch.Tensor):
-            input_dict["grid_size"] = grid_size[0].item() if grid_size.numel() > 1 else grid_size.item()
-        else:
-            input_dict["grid_size"] = grid_size
-    else:
-        input_dict["grid_size"] = 0.25
-
-    if "grid_coord" in data_dict:
-        input_dict["grid_coord"] = data_dict["grid_coord"].to(device)
-
-    result = model.forward(input_dict, return_point=True)
-
-    return result["point"]
+    with torch.no_grad():
+        feat_in = batch["feat"].to(device)
+        point = Point(
+            feat=feat_in,
+            coord=batch["coord"].to(device),
+            origin_coord=batch["origin_coord"].to(device),
+            grid_coord=batch["grid_coord"].to(device),
+            offset=batch["offset"].to(device),
+            grid_size=float(batch["grid_size"][0]) if "grid_size" in batch else None,
+        )
+        if point["grid_size"] is None:
+            point.pop("grid_size")
+        out = model(point, return_point=True)["point"]
+        return out.feat.float().cpu().numpy(), out.origin_coord.float().cpu().numpy()
 
 
-def collate_fn(batch, in_channels=None):
-    """
-    Custom collate function for inference.
+def cmd_extract(args):
+    import torch
+    from scipy.spatial import cKDTree
 
-    Args:
-        batch: List of data dicts from the dataset
-        in_channels: Number of input feature channels to use. If None, uses all features.
-    """
-    coords = []
-    feats = []
-    segments = []
-    names = []
-    offset = 0
-    offsets = []
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    t0 = time.time()
+    batch, dcfg, names = build_event_pipeline(args.data_cfg, args.entry, args.data_list, args.label_version,
+                                              args.keep_crop, args.seed)
+    coords_cm = batch["origin_coord"].numpy().astype(np.float32)
+    labels = batch["segment"].numpy().astype(np.int64)
+    n = len(coords_cm)
+    print(f"event {args.entry} of {dcfg.data_list_file}: {n:,} points after GridSample ({time.time() - t0:.0f}s)", flush=True)
+    class_names = list(names) if names else [str(i) for i in range(int(labels.max()) + 1)]
+    tree = cKDTree(coords_cm)
 
-    for data in batch:
-        n = data["coord"].shape[0]
-        coords.append(data["coord"])
-        if in_channels is not None:
-            feats.append(data["feat"][:, :in_channels])
-        else:
-            feats.append(data["feat"])
-        if "segment" in data:
-            segments.append(data["segment"])
-        names.append(data.get("name", "unknown"))
-        offset += n
-        offsets.append(offset)
-
-    result = {
-        "coord": torch.cat(coords, dim=0),
-        "feat": torch.cat(feats, dim=0),
-        "offset": torch.tensor(offsets, dtype=torch.long),
-        "name": names,
-    }
-
-    if segments:
-        result["segment"] = torch.cat(segments, dim=0)
-
-    if "grid_coord" in batch[0]:
-        grid_coords = [data["grid_coord"] for data in batch]
-        result["grid_coord"] = torch.cat(grid_coords, dim=0)
-
-    if "grid_size" in batch[0]:
-        result["grid_size"] = batch[0]["grid_size"]
-
-    return result
+    out = dict(coords=coords_cm, labels=labels, class_names=np.array(class_names))
+    meta = dict(entry=args.entry, data_list=dcfg.data_list_file, data_cfg=os.path.abspath(args.data_cfg),
+                label_version=dcfg.get("label_version", "asis"), n_points=int(n), models=[])
+    for spec in args.model:
+        label, run_dir, weight = parse_model_spec(spec)
+        t1 = time.time()
+        model, cfg, info = load_model_for_features(run_dir, weight, device)
+        feat, oc = extract_features(model, batch, device)
+        del model
+        torch.cuda.empty_cache()
+        # the backbone may reorder points: map its output back to the input order by exact position match
+        d, idx = tree.query(oc, k=1)
+        if d.max() > 1e-3 or len(np.unique(idx)) != n:
+            raise RuntimeError(f"{label}: output points do not match the input points (max d {d.max():.3g}, "
+                               f"{len(np.unique(idx))}/{n} unique)")
+        feat_in_order = np.empty_like(feat)
+        feat_in_order[idx] = feat
+        feat_in_order /= np.clip(np.linalg.norm(feat_in_order, axis=1, keepdims=True), 1e-8, None)
+        key = f"feat::{label}"
+        out[key] = feat_in_order.astype(np.float16)
+        meta["models"].append(dict(label=label, run_dir=run_dir, weight=weight, dim=int(feat.shape[1]), **info))
+        print(f"  {label:>24s}: {os.path.relpath(weight, run_dir) if weight else 'random init'}  dim {feat.shape[1]}  "
+              f"({time.time() - t1:.0f}s)", flush=True)
+    out["meta"] = np.array(json.dumps(meta))
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    np.savez_compressed(args.out, **out)
+    print(f"wrote {args.out} ({os.path.getsize(args.out) / 1e6:.0f} MB, {len(meta['models'])} models)")
 
 
-def compute_cosine_similarity(features, reference_idx):
-    """
-    Compute cosine similarity between a reference point and all other points.
+# ------------------------------------------------------------------------------------------ shared (CPU)
+class SimData:
+    def __init__(self, path):
+        z = np.load(path, allow_pickle=False)
+        self.coords = z["coords"]
+        self.labels = z["labels"]
+        self.class_names = [str(c) for c in z["class_names"]]
+        self.meta = json.loads(str(z["meta"]))
+        self.labels_of = [m["label"] for m in self.meta["models"]]
+        self.feats = {m["label"]: z[f"feat::{m['label']}"].astype(np.float32) for m in self.meta["models"]}
+        self.n = len(self.coords)
 
-    Args:
-        features: (N, D) array of feature vectors
-        reference_idx: Index of the reference point
+    def class_name(self, lbl):
+        return self.class_names[lbl] if 0 <= lbl < len(self.class_names) else f"cls{lbl}"
 
-    Returns:
-        (N,) array of cosine similarities in range [-1, 1]
-    """
-    # Normalize features
-    norms = np.linalg.norm(features, axis=1, keepdims=True)
-    norms = np.clip(norms, 1e-8, None)  # Avoid division by zero
-    normalized = features / norms
+    def similarity(self, label, idx):
+        f = self.feats[label]
+        return f @ f[idx]
 
-    # Get reference vector
-    ref_vector = normalized[reference_idx]
+    def locality(self, sim, idx, radius):
+        """median distance (cm) of the top-1 % most similar points (self excluded) and the fraction within radius."""
+        k = max(10, int(round(TOP_FRACTION * (self.n - 1))))
+        order = np.argpartition(-sim, k + 1)[: k + 1]
+        order = order[order != idx][:k]
+        d = np.linalg.norm(self.coords[order] - self.coords[idx], axis=1)
+        return float(np.median(d)), float((d <= radius).mean()), k
 
-    # Compute cosine similarity (dot product of normalized vectors)
-    similarities = np.dot(normalized, ref_vector)
+    def pick_points(self, select, select_xyz, select_class, seed):
+        picks = []
+        for i in select or []:
+            picks.append(int(i))
+        for s in select_xyz or []:
+            xyz = np.array([float(v) for v in s.split(",")], dtype=np.float32)
+            picks.append(int(np.argmin(np.linalg.norm(self.coords - xyz, axis=1))))
+        rng = np.random.RandomState(seed)
+        for cname in (select_class.split(",") if select_class else []):
+            cname = cname.strip()
+            if cname not in self.class_names:
+                raise ValueError(f"class {cname!r} not in {self.class_names}")
+            cand = np.where(self.labels == self.class_names.index(cname))[0]
+            if len(cand) == 0:
+                print(f"[warn] no points of class {cname} in this event; skipped")
+                continue
+            picks.append(int(rng.choice(cand)))
+        return picks
 
-    return similarities
+
+CLASS_COLORS = ["#999999", "#0072B2", "#D55E00", "#E69F00", "#009E73", "#56B4E9", "#CC79A7", "#F0E442", "#000000"]
 
 
-def similarity_to_colors(similarities, colormap_name='RdYlBu_r'):
-    """
-    Convert similarity values to RGB colors using a colormap.
-
-    Args:
-        similarities: (N,) array of similarity values in [-1, 1]
-        colormap_name: Name of matplotlib colormap
-
-    Returns:
-        List of color strings for plotly
-    """
+def cmd_figure(args):
+    import matplotlib
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    import matplotlib.colors as mcolors
+    from matplotlib.colors import ListedColormap, BoundaryNorm
 
-    # Normalize similarities from [-1, 1] to [0, 1]
-    normalized = (similarities + 1) / 2
-    normalized = np.clip(normalized, 0, 1)
+    data = SimData(args.npz)
+    models = args.models.split(",") if args.models else data.labels_of
+    for m in models:
+        if m not in data.feats:
+            raise ValueError(f"model {m!r} not in {data.labels_of}")
+    picks = data.pick_points(args.select, args.select_xyz, args.select_class, args.seed)
+    if not picks:
+        raise SystemExit("nothing selected: use --select / --select-xyz / --select-class")
+    ax_of = {"x": 0, "y": 1, "z": 2}
+    h, v = ax_of[args.projection[0]], ax_of[args.projection[1]]
+    axis_name = {0: "x drift (cm)", 1: "y (cm)", 2: "z beam (cm)"}
 
-    # Get colormap
-    cmap = plt.get_cmap(colormap_name)
+    ncol = len(models) + 1
+    nrow = len(picks)
+    fig, axes = plt.subplots(nrow, ncol, figsize=(3.3 * ncol + 0.8, 3.1 * nrow + 0.6), squeeze=False)
+    present = sorted(set(int(l) for l in np.unique(data.labels) if l >= 0))
+    cmap_cls = ListedColormap([CLASS_COLORS[c % len(CLASS_COLORS)] for c in range(len(data.class_names))])
+    norm_cls = BoundaryNorm(np.arange(len(data.class_names) + 1) - 0.5, cmap_cls.N)
+    sc = None
+    for r, idx in enumerate(picks):
+        # column 0: true labels
+        ax = axes[r, 0]
+        ok = data.labels >= 0
+        ax.scatter(data.coords[ok, h], data.coords[ok, v], c=data.labels[ok], cmap=cmap_cls, norm=norm_cls,
+                   s=args.marker_size, linewidths=0, rasterized=True)
+        ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=160, c="black", edgecolors="white",
+                   linewidths=0.8, zorder=5)
+        ax.set_title(f"true labels; picked: {data.class_name(data.labels[idx])} #{idx}", fontsize=9)
+        for c, m in enumerate(models, start=1):
+            ax = axes[r, c]
+            sim = data.similarity(m, idx)
+            med, frac, k = data.locality(sim, idx, args.local_radius)
+            order = np.argsort(sim)  # most similar drawn last (on top)
+            sc = ax.scatter(data.coords[order, h], data.coords[order, v], c=sim[order], cmap=args.colormap,
+                            vmin=args.vmin, vmax=1.0, s=args.marker_size, linewidths=0, rasterized=True)
+            ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=160, c="black",
+                       edgecolors="white", linewidths=0.8, zorder=5)
+            ax.set_title(f"{m}\ntop 1 %: median {med:.1f} cm, {100 * frac:.0f} % within {args.local_radius:g} cm",
+                         fontsize=9)
+        for c in range(ncol):
+            ax = axes[r, c]
+            ax.set_aspect("equal")
+            ax.set_xlabel(axis_name[h], fontsize=8)
+            if c == 0:
+                ax.set_ylabel(axis_name[v], fontsize=8)
+            ax.tick_params(labelsize=7)
+    handles = [plt.Line2D([], [], marker="o", ls="", color=CLASS_COLORS[c % len(CLASS_COLORS)],
+                          label=data.class_name(c)) for c in present]
+    axes[0, 0].legend(handles=handles, fontsize=6, loc="upper right", frameon=True, ncol=2)
+    if sc is not None:
+        cb = fig.colorbar(sc, ax=axes[:, 1:].ravel().tolist(), fraction=0.015, pad=0.01)
+        cb.set_label("cosine similarity to the picked point", fontsize=8)
+    ev = data.meta.get("entry")
+    fig.suptitle(args.title or f"Feature cosine similarity, event {ev} ({data.n:,} points), {args.projection.upper()} projection",
+                 fontsize=11)
+    fig.savefig(args.out, dpi=args.dpi, bbox_inches="tight")
+    print(f"wrote {args.out}: {nrow} picked point(s) x {len(models)} models; picks {picks}")
+    for idx in picks:
+        row = [f"#{idx} {data.class_name(data.labels[idx])}"]
+        for m in models:
+            med, frac, _ = data.locality(data.similarity(m, idx), idx, args.local_radius)
+            row.append(f"{m}: {med:.1f} cm / {100 * frac:.0f} %")
+        print("  " + " | ".join(row))
 
-    # Map to colors
-    colors = cmap(normalized)
 
-    # Convert to plotly color strings
-    color_strings = [
-        f'rgb({int(c[0]*255)},{int(c[1]*255)},{int(c[2]*255)})'
-        for c in colors
-    ]
-
-    return color_strings, normalized
-
-
-def create_dash_app(coords, features, labels, class_names, args):
-    """
-    Create interactive Dash app for similarity visualization.
-    """
+# ---------------------------------------------------------------------------------------------- Dash viewer
+def cmd_view(args):
     import dash
-    from dash import dcc, html
-    from dash.dependencies import Input, Output, State
+    from dash import dcc, html, Input, Output, State, ALL  # noqa: F401
     import plotly.graph_objects as go
-    import json
+    from plotly.subplots import make_subplots
+    import matplotlib
+    import matplotlib.pyplot as plt
 
-    # Import detector outline
-    try:
-        from lardly.detectoroutline import DetectorOutline
-        detdata = DetectorOutline()
-        detector_traces = detdata.getlines()
-    except ImportError:
-        print("Warning: lardly not found, skipping detector outline")
-        detector_traces = []
+    data = SimData(args.npz)
+    models = args.models.split(",") if args.models else data.labels_of
+    n_m = len(models)
+    cmap = plt.get_cmap(args.colormap)
 
-    # Ghost class index
-    ghost_idx = GHOST_LABEL
+    def sim_colors(sim):
+        t = np.clip((sim - args.vmin) / (1.0 - args.vmin), 0, 1)
+        rgb = (cmap(t)[:, :3] * 255).astype(int)
+        return [f"rgb({r},{g},{b})" for r, g, b in rgb]
 
-    # Precompute masks
-    ghost_mask = labels == ghost_idx
-    non_ghost_mask = labels != ghost_idx
+    cls_colors = [CLASS_COLORS[int(l) % len(CLASS_COLORS)] if l >= 0 else "rgb(120,120,120)" for l in data.labels]
+    hover = [f"#{i} {data.class_name(l)}<br>({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f}) cm"
+             for i, (l, c) in enumerate(zip(data.labels, data.coords))]
+    filter_options = [{"label": "all points", "value": "all"}] + [
+        {"label": data.class_name(c), "value": str(c)} for c in sorted(set(int(l) for l in np.unique(data.labels) if l >= 0))]
 
-    # Initial colors (gray, no selection)
-    initial_colors = ['rgb(150,150,150)'] * len(coords)
-
-    # Normalize features once for faster similarity computation
-    norms = np.linalg.norm(features, axis=1, keepdims=True)
-    norms = np.clip(norms, 1e-8, None)
-    normalized_features = features / norms
-
-    # Create app
-    app = dash.Dash(
-        __name__,
-        meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}],
-    )
-
-    # Display filter options
-    filter_options = [
-        {"label": "All Points", "value": "all"},
-        {"label": "Non-Ghost Only", "value": "non_ghost"},
-        {"label": "Ghost Only", "value": "ghost"},
-    ]
-
-    init_label = "RANDOM INIT" if args.random_init else "trained"
-
-    # Layout
+    app = dash.Dash(__name__)
     app.layout = html.Div([
-        # Header
         html.Div([
-            html.H3(f"Sonata Feature Similarity Visualization [{init_label}]",
-                    style={"color": "white", "textAlign": "center", "marginBottom": "10px"}),
-            html.P("Click on any point to see similarity of all other points to it",
-                   style={"color": "#aaa", "textAlign": "center", "marginBottom": "10px", "fontSize": "14px"}),
+            html.H4(f"Sonata feature similarity, event {data.meta.get('entry')} ({data.n:,} points)",
+                    style={"color": "white", "margin": "4px"}),
             html.Div([
-                html.Label("Display Filter:", style={"color": "white", "marginRight": "10px"}),
-                dcc.Dropdown(
-                    id="display-filter",
-                    options=filter_options,
-                    value="all",
-                    style={"width": "200px", "display": "inline-block"},
-                    clearable=False,
-                ),
-                html.Span(id="point-count", style={"color": "white", "marginLeft": "20px"}),
-                html.Span(id="selected-info", style={"color": "#4CAF50", "marginLeft": "20px", "fontWeight": "bold"}),
-            ], style={"display": "flex", "alignItems": "center", "justifyContent": "center", "marginBottom": "10px"}),
-        ], style={"backgroundColor": "#141414", "padding": "10px"}),
-
-        # Store for selected point
-        dcc.Store(id="selected-point-idx", data=None),
-
-        # 3D Plot
-        html.Div([
-            dcc.Graph(
-                id="det3d",
-                style={"height": "80vh"},
-                config={"scrollZoom": True},
-            )
-        ]),
-
-        # Colorbar legend
-        html.Div([
-            html.Div([
-                html.Span("Low Similarity", style={"color": "white", "fontSize": "12px"}),
-                html.Div(style={
-                    "width": "200px",
-                    "height": "20px",
-                    "background": "linear-gradient(to right, #313695, #4575b4, #74add1, #abd9e9, #e0f3f8, #ffffbf, #fee090, #fdae61, #f46d43, #d73027, #a50026)",
-                    "margin": "0 10px",
-                    "display": "inline-block",
-                    "verticalAlign": "middle",
-                }),
-                html.Span("High Similarity", style={"color": "white", "fontSize": "12px"}),
-            ], style={"textAlign": "center", "padding": "10px"}),
-        ], style={"backgroundColor": "#141414"}),
-
+                html.Label("show:", style={"color": "white", "marginRight": "6px"}),
+                dcc.Dropdown(id="filter", options=filter_options, value="all", clearable=False,
+                             style={"width": "180px", "display": "inline-block"}),
+                html.Span(id="info", style={"color": "#4CAF50", "marginLeft": "20px", "fontWeight": "bold"}),
+            ], style={"display": "flex", "alignItems": "center"}),
+            html.P("click a point in any panel; all panels recolour by cosine similarity to it (camera is shared)",
+                   style={"color": "#aaa", "margin": "4px", "fontSize": "13px"}),
+        ], style={"backgroundColor": "#141414", "padding": "6px"}),
+        dcc.Store(id="selected", data=None),
+        dcc.Store(id="camera", data=None),
+        dcc.Graph(id="panels", style={"height": "82vh"}, config={"scrollZoom": True}),
     ], style={"backgroundColor": "#141414", "height": "100vh"})
 
-    @app.callback(
-        Output("selected-point-idx", "data"),
-        Input("det3d", "clickData"),
-        State("selected-point-idx", "data"),
-        State("display-filter", "value"),
-    )
-    def update_selected_point(click_data, current_idx, filter_value):
-        if click_data is None:
-            return current_idx
-
-        # Get clicked point info
-        point_data = click_data.get("points", [{}])[0]
-
-        # Check if it's a scatter point (not detector outline)
-        curve_number = point_data.get("curveNumber", 0)
-
-        # Detector traces come first, so scatter is after them
-        if curve_number < len(detector_traces):
-            return current_idx  # Clicked on detector, ignore
-
-        # Get the point index within the displayed points
-        point_number = point_data.get("pointNumber", None)
-        if point_number is None:
-            return current_idx
-
-        # Map back to original index based on filter
+    def mask_for(filter_value):
         if filter_value == "all":
-            return int(point_number)
-        elif filter_value == "non_ghost":
-            indices = np.where(non_ghost_mask)[0]
-            if point_number < len(indices):
-                return int(indices[point_number])
-        elif filter_value == "ghost":
-            indices = np.where(ghost_mask)[0]
-            if point_number < len(indices):
-                return int(indices[point_number])
+            return np.ones(data.n, dtype=bool)
+        return data.labels == int(filter_value)
 
-        return current_idx
+    @app.callback(Output("selected", "data"), Input("panels", "clickData"), State("selected", "data"), State("filter", "value"))
+    def on_click(click, current, filter_value):
+        if not click:
+            return current
+        p = click["points"][0]
+        panel = p.get("curveNumber", 0) // 2  # two traces per panel (points, picked marker)
+        if panel >= n_m:
+            return current
+        shown = np.where(mask_for(filter_value))[0]
+        pn = p.get("pointNumber")
+        if pn is None or pn >= len(shown):
+            return current
+        return int(shown[pn])
 
-    @app.callback(
-        [Output("det3d", "figure"),
-         Output("point-count", "children"),
-         Output("selected-info", "children")],
-        [Input("display-filter", "value"),
-         Input("selected-point-idx", "data")]
-    )
-    def update_figure(filter_value, selected_idx):
-        # Determine which points to show
-        if filter_value == "all":
-            mask = np.ones(len(coords), dtype=bool)
-        elif filter_value == "non_ghost":
-            mask = non_ghost_mask
-        elif filter_value == "ghost":
-            mask = ghost_mask
-        else:
-            mask = np.ones(len(coords), dtype=bool)
+    @app.callback(Output("camera", "data"), Input("panels", "relayoutData"), State("camera", "data"))
+    def on_relayout(relayout, cam):
+        if not relayout:
+            return cam
+        for k, v in relayout.items():
+            if k.endswith("camera"):
+                return v
+        return cam
 
-        n_points = mask.sum()
+    @app.callback(Output("panels", "figure"), Output("info", "children"),
+                  Input("filter", "value"), Input("selected", "data"), Input("camera", "data"))
+    def draw(filter_value, sel, cam):
+        mask = mask_for(filter_value)
+        xyz = data.coords[mask]
+        hv = [hover[i] for i in np.where(mask)[0]]
+        fig = make_subplots(rows=1, cols=n_m, specs=[[{"type": "scene"}] * n_m], subplot_titles=models,
+                            horizontal_spacing=0.01)
+        info = "no point selected"
+        for c, m in enumerate(models, start=1):
+            if sel is not None:
+                sim = data.similarity(m, sel)
+                colors = sim_colors(sim)
+                colors = [colors[i] for i in np.where(mask)[0]]
+                med, frac, _ = data.locality(sim, sel, args.local_radius)
+                fig.layout.annotations[c - 1].text = f"{m}  (top 1 %: median {med:.1f} cm, {100 * frac:.0f} % < {args.local_radius:g} cm)"
+            else:
+                colors = [cls_colors[i] for i in np.where(mask)[0]]
+            fig.add_trace(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers",
+                                       marker=dict(color=colors, size=args.marker_size, opacity=args.opacity),
+                                       hovertext=hv, hoverinfo="text", showlegend=False), row=1, col=c)
+            if sel is not None:
+                s = data.coords[sel]
+                fig.add_trace(go.Scatter3d(x=[s[0]], y=[s[1]], z=[s[2]], mode="markers",
+                                           marker=dict(color="rgb(0,255,0)", size=args.marker_size * 4, symbol="diamond",
+                                                       line=dict(color="white", width=2)),
+                                           hoverinfo="skip", showlegend=False), row=1, col=c)
+            else:
+                fig.add_trace(go.Scatter3d(x=[], y=[], z=[], mode="markers", showlegend=False), row=1, col=c)
+        if sel is not None:
+            s = data.coords[sel]
+            info = f"picked #{sel} ({data.class_name(data.labels[sel])}) at ({s[0]:.1f}, {s[1]:.1f}, {s[2]:.1f}) cm"
+        axis = dict(showbackground=True, backgroundcolor="#141414", gridcolor="rgb(90,90,90)", color="white")
+        scene = dict(xaxis=dict(axis, title="x"), yaxis=dict(axis, title="y"), zaxis=dict(axis, title="z"),
+                     aspectmode="data")
+        if cam:
+            scene["camera"] = cam
+        for c in range(1, n_m + 1):
+            fig.update_layout({("scene" if c == 1 else f"scene{c}"): scene})
+        fig.update_layout(paper_bgcolor="#141414", font=dict(color="white", size=11), margin=dict(t=40, b=0, l=0, r=0),
+                          uirevision="keep")
+        return fig, info
 
-        # Compute colors based on selection
-        if selected_idx is not None and 0 <= selected_idx < len(coords):
-            # Compute cosine similarity to selected point
-            ref_vector = normalized_features[selected_idx]
-            similarities = np.dot(normalized_features, ref_vector)
-
-            # Convert to colors
-            color_values, _ = similarity_to_colors(similarities, args.colormap)
-            colors_to_use = [color_values[i] for i in range(len(coords)) if mask[i]]
-
-            # Get selected point info
-            selected_class = class_names[labels[selected_idx]] if labels[selected_idx] < len(class_names) else "unknown"
-            selected_info = f"Selected: Point #{selected_idx} ({selected_class}) at ({coords[selected_idx, 0]:.1f}, {coords[selected_idx, 1]:.1f}, {coords[selected_idx, 2]:.1f})"
-        else:
-            # No selection - gray colors
-            colors_to_use = ['rgb(150,150,150)'] * n_points
-            selected_info = "No point selected - click on a point"
-
-        # Create scatter trace
-        masked_coords = coords[mask]
-
-        # Custom data for hover
-        masked_labels = labels[mask]
-        masked_indices = np.where(mask)[0]
-
-        hover_text = [
-            f"Point #{idx}<br>Class: {class_names[lbl] if lbl < len(class_names) else 'unknown'}<br>"
-            f"Pos: ({masked_coords[i, 0]:.1f}, {masked_coords[i, 1]:.1f}, {masked_coords[i, 2]:.1f})"
-            for i, (idx, lbl) in enumerate(zip(masked_indices, masked_labels))
-        ]
-
-        scatter_trace = go.Scatter3d(
-            x=masked_coords[:, 0],
-            y=masked_coords[:, 1],
-            z=masked_coords[:, 2],
-            mode="markers",
-            marker=dict(
-                color=colors_to_use,
-                size=args.marker_size,
-                opacity=args.opacity,
-            ),
-            hovertext=hover_text,
-            hoverinfo="text",
-            name="Points",
-        )
-
-        # Add marker for selected point if visible
-        traces = []
-
-        # Add detector traces
-        for trace in detector_traces:
-            traces.append(go.Scatter3d(
-                x=trace["x"],
-                y=trace["y"],
-                z=trace["z"],
-                mode="lines",
-                line=dict(color=trace["line"]["color"], width=2),
-                name="Detector",
-                showlegend=False,
-                hoverinfo="skip",
-            ))
-
-        # Add main scatter
-        traces.append(scatter_trace)
-
-        # Add selected point marker (larger, with border effect)
-        if selected_idx is not None and 0 <= selected_idx < len(coords):
-            # Check if selected point is in current filter
-            if mask[selected_idx]:
-                traces.append(go.Scatter3d(
-                    x=[coords[selected_idx, 0]],
-                    y=[coords[selected_idx, 1]],
-                    z=[coords[selected_idx, 2]],
-                    mode="markers",
-                    marker=dict(
-                        color='rgb(0, 255, 0)',
-                        size=args.marker_size * 4,
-                        opacity=1.0,
-                        symbol='diamond',
-                        line=dict(color='white', width=2),
-                    ),
-                    name="Selected",
-                    hoverinfo="skip",
-                ))
-
-        # Layout
-        axis_template = {
-            "showbackground": True,
-            "backgroundcolor": "#141414",
-            "gridcolor": "rgb(100, 100, 100)",
-            "zerolinecolor": "rgb(150, 150, 150)",
-        }
-
-        layout = go.Layout(
-            height=800,
-            margin=dict(t=0, b=0, l=0, r=0),
-            font=dict(size=12, color="white"),
-            showlegend=False,
-            plot_bgcolor="#141414",
-            paper_bgcolor="#141414",
-            scene=dict(
-                xaxis=dict(**axis_template, title="X (drift)"),
-                yaxis=dict(**axis_template, title="Y (vertical)"),
-                zaxis=dict(**axis_template, title="Z (beam)"),
-                aspectratio=dict(x=1, y=1, z=4),
-                camera=dict(eye=dict(x=1.5, y=1.5, z=1.5), up=dict(x=0, y=1, z=0)),
-            ),
-        )
-
-        fig = go.Figure(data=traces, layout=layout)
-
-        point_count_text = f"Showing {n_points:,} points"
-
-        return fig, point_count_text, selected_info
-
-    return app
+    print(f"serving {len(models)} panels on port {args.port}: {models}")
+    app.run(debug=False, host=args.host, port=args.port)
 
 
+# ------------------------------------------------------------------------------------------------ main
 def main():
-    args = parse_args()
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
 
-    # Class names for LArTPC (from shared module)
-    class_names = CLASS_NAMES
+    e = sub.add_parser("extract", help="GPU: features of one event through N checkpoints -> npz")
+    e.add_argument("--model", action="append", required=True, help="LABEL=RUN_DIR:WEIGHT or LABEL=random:RUN_DIR (repeat)")
+    e.add_argument("--entry", type=int, default=0)
+    e.add_argument("--data-cfg", default=DEFAULT_DATA_CFG, help="config whose data.val pipeline is used (default: P5E probe cfg)")
+    e.add_argument("--data-list", default=None, help="override the file list")
+    e.add_argument("--label-version", default=None)
+    e.add_argument("--keep-crop", action="store_true", help="keep the BiasedSphereCrop of the val pipeline")
+    e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--out", required=True)
+    e.set_defaults(func=cmd_extract)
 
-    # Check if loading pre-extracted features
-    if args.load_features is not None:
-        print(f"Loading pre-extracted features from {args.load_features}")
-        data = np.load(args.load_features)
-        features = data["features"]
-        labels = data["labels"]
-        coords = data["coords"]
-        print(f"Loaded {len(features)} points with {features.shape[1]} feature dimensions")
-    else:
-        # Load config
-        print(f"Loading config: {args.config}")
-        cfg = Config.fromfile(args.config)
+    f = sub.add_parser("figure", help="CPU: static panel figure from an npz")
+    f.add_argument("--npz", required=True)
+    f.add_argument("--models", default=None, help="comma-separated subset / order of model labels")
+    f.add_argument("--select", action="append", help="point index (repeat)")
+    f.add_argument("--select-xyz", action="append", help="x,y,z in cm -> nearest point (repeat)")
+    f.add_argument("--select-class", default=None, help="comma-separated class names: one seeded random point each")
+    f.add_argument("--seed", type=int, default=0)
+    f.add_argument("--projection", default="zy", choices=["zy", "zx", "xy", "yz", "xz", "yx"])
+    f.add_argument("--colormap", default="viridis")
+    f.add_argument("--vmin", type=float, default=0.0, help="similarity at the bottom of the colour scale")
+    f.add_argument("--local-radius", type=float, default=10.0, help="cm, for the 'fraction within' number")
+    f.add_argument("--marker-size", type=float, default=1.5)
+    f.add_argument("--dpi", type=int, default=130)
+    f.add_argument("--title", default=None)
+    f.add_argument("--out", required=True)
+    f.set_defaults(func=cmd_figure)
 
-        # Override grid size if specified
-        grid_size = args.grid_size if args.grid_size is not None else cfg.get("grid_size", 0.25)
+    v = sub.add_parser("view", help="CPU: interactive Dash viewer")
+    v.add_argument("--npz", required=True)
+    v.add_argument("--models", default=None)
+    v.add_argument("--colormap", default="viridis")
+    v.add_argument("--vmin", type=float, default=0.0)
+    v.add_argument("--local-radius", type=float, default=10.0)
+    v.add_argument("--marker-size", type=float, default=2.0)
+    v.add_argument("--opacity", type=float, default=0.85)
+    v.add_argument("--port", type=int, default=8050)
+    v.add_argument("--host", default="0.0.0.0")
+    v.set_defaults(func=cmd_view)
 
-        # Build inference transform
-        transform = build_inference_transform(cfg, grid_size)
-
-        # Determine data list file
-        data_list = args.data_list
-
-        print(f"Building dataset with data list: {data_list}")
-
-        # Build dataset
-        from pointcept.datasets.lartpc import LArTPCDataset
-
-        dataset = LArTPCDataset(
-            split="val",
-            data_list_file=data_list,
-            transform=transform,
-            use_reco_coords=True,
-            use_edep_as_strength=True,
-            label_mode="pid",
-            coord_scale=1.0,
-            log_transform_edep=True,
-            include_ghosts=True,
-            exclude_other=True,
-            true_points_only=args.true_points_only,
-            test_mode=False,
-            loop=1,
-        )
-
-        print(f"Dataset size: {len(dataset)} events")
-        print(f"Loading event {args.entry}...")
-
-        # Load model
-        model = load_model(cfg, args.checkpoint, args.device, random_init=args.random_init)
-
-        # Get input feature dimension from config
-        in_channels = cfg.model.backbone.in_channels
-        print(f"Model expects {in_channels} input feature channels")
-
-        # Get single event
-        data = dataset[args.entry]
-        batch_data = collate_fn([data], in_channels=in_channels)
-
-        n_points_input = batch_data["coord"].shape[0]
-        print(f"Input points: {n_points_input}")
-
-        # Extract features
-        point = extract_features(model, batch_data, args.device)
-
-        features = point.feat.cpu().numpy()
-        coords = point.coord.cpu().numpy()
-        n_points_output = features.shape[0]
-
-        print(f"Output points: {n_points_output}, feature dim: {features.shape[1]}")
-
-        # Assign labels to output points using shared function
-        if "segment" in batch_data:
-            input_coords = batch_data["coord"].cpu().numpy()
-            input_labels = batch_data["segment"].cpu().numpy()
-
-            labels = assign_labels_to_output_points(
-                output_coords=coords,
-                input_coords=input_coords,
-                input_labels=input_labels,
-                grid_size=grid_size,
-                threshold_factor=args.label_threshold_factor,
-                ghost_label=GHOST_LABEL,
-                use_gpu=True,
-                verbose=True,
-            )
-        else:
-            labels = np.zeros(n_points_output, dtype=np.int64)
-
-        # Save features if requested
-        if args.save_features is not None:
-            print(f"Saving features to {args.save_features}")
-            np.savez(
-                args.save_features,
-                features=features,
-                labels=labels,
-                coords=coords,
-            )
-
-    # Print class distribution
-    print("\nClass distribution:")
-    unique, counts = np.unique(labels, return_counts=True)
-    for cls_idx, count in zip(unique, counts):
-        if 0 <= cls_idx < len(class_names):
-            print(f"  {class_names[cls_idx]}: {count} ({100*count/len(labels):.1f}%)")
-
-    print(f"\nTotal points: {len(coords)}")
-
-    # Create visualization
-    print(f"\nStarting Dash server on port {args.port}...")
-    print(f"Open http://localhost:{args.port} in your browser")
-    print("Click on any point to visualize similarity to other points")
-    app = create_dash_app(coords, features, labels, class_names, args)
-    app.run(debug=True, port=args.port)
+    args = ap.parse_args()
+    args.func(args)
 
 
 if __name__ == "__main__":
