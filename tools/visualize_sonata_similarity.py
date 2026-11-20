@@ -89,8 +89,9 @@ def build_event_pipeline(data_cfg_path, entry, data_list=None, label_version=Non
             continue
         if t["type"] == "Collect":
             keys = list(t["keys"])
-            if "origin_coord" not in keys:
-                keys.append("origin_coord")
+            for k in ("origin_coord", "instance"):  # detector-cm coords; true particle (track-id) instances
+                if k not in keys:
+                    keys.append(k)
             t["keys"] = tuple(keys)
         tf.append(t)
         if t["type"] == "GridSample":  # cm coordinates of the voxel-sampled points, before NormalizeCoord / CenterShift
@@ -172,12 +173,13 @@ def cmd_extract(args):
                                               args.keep_crop, args.seed)
     coords_cm = batch["origin_coord"].numpy().astype(np.float32)
     labels = batch["segment"].numpy().astype(np.int64)
+    instances = batch["instance"].numpy().astype(np.int64) if "instance" in batch else np.full(len(labels), -1, np.int64)
     n = len(coords_cm)
     print(f"event {args.entry} of {dcfg.data_list_file}: {n:,} points after GridSample ({time.time() - t0:.0f}s)", flush=True)
     class_names = list(names) if names else [str(i) for i in range(int(labels.max()) + 1)]
     tree = cKDTree(coords_cm)
 
-    out = dict(coords=coords_cm, labels=labels, class_names=np.array(class_names))
+    out = dict(coords=coords_cm, labels=labels, instances=instances, class_names=np.array(class_names))
     meta = dict(entry=args.entry, data_list=dcfg.data_list_file, data_cfg=os.path.abspath(args.data_cfg),
                 label_version=dcfg.get("label_version", "asis"), n_points=int(n), models=[])
     for spec in args.model:
@@ -214,6 +216,7 @@ class SimData:
         z = np.load(path, allow_pickle=False)
         self.coords = z["coords"]
         self.labels = z["labels"]
+        self.instances = z["instances"] if "instances" in z.files else np.full(len(self.labels), -1, np.int64)
         self.class_names = [str(c) for c in z["class_names"]]
         self.meta = json.loads(str(z["meta"]))
         self.labels_of = [m["label"] for m in self.meta["models"]]
