@@ -48,7 +48,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 
 DEFAULT_DATA_CFG = os.path.join(REPO, "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py")
-TOP_FRACTION = 0.01  # the "most similar" set used for the locality numbers
+TOP_FRACTION = 0.02  # the "most similar" set (fraction of feature cells) used for the locality numbers
 
 
 # --------------------------------------------------------------------------------------------- extraction (GPU)
@@ -149,7 +149,17 @@ def extract_features(model, batch, device):
         if point["grid_size"] is None:
             point.pop("grid_size")
         out = model(point, return_point=True)["point"]
-        return out.feat.float().cpu().numpy(), out.origin_coord.float().cpu().numpy()
+        # Sonata's return_point stops at up_cast_level (level 2 for S: 4x pooled, ~1 cm cells) -- the resolution the
+        # heads and the linear probe read. Carry those features down to every input point through the remaining
+        # pooling inverses (each fine point takes its cell's feature), so the map covers the whole event exactly.
+        n_levels = 0
+        while "pooling_parent" in out.keys():
+            parent = out.pop("pooling_parent")
+            inverse = out.pop("pooling_inverse")
+            parent.feat = out.feat[inverse]
+            out = parent
+            n_levels += 1
+        return out.feat.float().cpu().numpy(), out.origin_coord.float().cpu().numpy(), n_levels
 
 
 def cmd_extract(args):
@@ -174,7 +184,7 @@ def cmd_extract(args):
         label, run_dir, weight = parse_model_spec(spec)
         t1 = time.time()
         model, cfg, info = load_model_for_features(run_dir, weight, device)
-        feat, oc = extract_features(model, batch, device)
+        feat, oc, n_down = extract_features(model, batch, device)
         del model
         torch.cuda.empty_cache()
         # the backbone may reorder points: map its output back to the input order by exact position match
@@ -187,9 +197,11 @@ def cmd_extract(args):
         feat_in_order /= np.clip(np.linalg.norm(feat_in_order, axis=1, keepdims=True), 1e-8, None)
         key = f"feat::{label}"
         out[key] = feat_in_order.astype(np.float16)
-        meta["models"].append(dict(label=label, run_dir=run_dir, weight=weight, dim=int(feat.shape[1]), **info))
+        n_cells = len(np.unique(feat_in_order.round(5), axis=0))
+        meta["models"].append(dict(label=label, run_dir=run_dir, weight=weight, dim=int(feat.shape[1]),
+                                   levels_broadcast=int(n_down), n_feature_cells=int(n_cells), **info))
         print(f"  {label:>24s}: {os.path.relpath(weight, run_dir) if weight else 'random init'}  dim {feat.shape[1]}  "
-              f"({time.time() - t1:.0f}s)", flush=True)
+              f"{n_cells:,} feature cells broadcast over {n_down} pooling level(s)  ({time.time() - t1:.0f}s)", flush=True)
     out["meta"] = np.array(json.dumps(meta))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     np.savez_compressed(args.out, **out)
@@ -215,13 +227,35 @@ class SimData:
         f = self.feats[label]
         return f @ f[idx]
 
+    def _cells(self):
+        """Feature cells: the backbone's output lives on ~1 cm cells broadcast to the points (see extract); the
+        locality numbers are computed per cell so the picked point's own cell does not dominate them."""
+        if not hasattr(self, "_cell_of"):
+            f0 = self.feats[self.labels_of[0]]
+            _, first, inv = np.unique(f0.round(4), axis=0, return_index=True, return_inverse=True)
+            self._cell_of = inv.reshape(-1)
+            n_cells = len(first)
+            cnt = np.bincount(self._cell_of, minlength=n_cells).astype(np.float64)
+            self._cell_xyz = np.stack([np.bincount(self._cell_of, weights=self.coords[:, a], minlength=n_cells) / cnt
+                                       for a in range(3)], axis=1)
+            self._cell_rep = first  # one representative point per cell
+        return self._cell_of, self._cell_xyz, self._cell_rep
+
     def locality(self, sim, idx, radius):
-        """median distance (cm) of the top-1 % most similar points (self excluded) and the fraction within radius."""
-        k = max(10, int(round(TOP_FRACTION * (self.n - 1))))
-        order = np.argpartition(-sim, k + 1)[: k + 1]
-        order = order[order != idx][:k]
-        d = np.linalg.norm(self.coords[order] - self.coords[idx], axis=1)
-        return float(np.median(d)), float((d <= radius).mean()), k
+        """Over feature cells (own cell excluded): median distance (cm) of the TOP_FRACTION most similar cells to the
+        picked point and the fraction of them within radius; returns (median, fraction, k)."""
+        cell_of, cell_xyz, rep = self._cells()
+        csim = sim[rep]
+        own = cell_of[idx]
+        csim = csim.copy(); csim[own] = -np.inf
+        k = max(10, int(round(TOP_FRACTION * (len(rep) - 1))))
+        k = min(k, len(rep) - 1)
+        top = np.argpartition(-csim, k)[:k]
+        d = np.linalg.norm(cell_xyz[top] - self.coords[idx], axis=1)
+        lt = self.labels[rep[top]]
+        lt = lt[lt >= 0]  # cells whose representative point is unlabelled (ignore index) do not count
+        same = float((lt == self.labels[idx]).mean()) if self.labels[idx] >= 0 and len(lt) else float("nan")
+        return float(np.median(d)), float((d <= radius).mean()), k, same
 
     def pick_points(self, select, select_xyz, select_class, seed):
         picks = []
@@ -246,6 +280,39 @@ class SimData:
 CLASS_COLORS = ["#999999", "#0072B2", "#D55E00", "#E69F00", "#009E73", "#56B4E9", "#CC79A7", "#F0E442", "#000000"]
 
 
+def _draw_panel(ax, data, idx, h, v, model, args, cmap_cls, norm_cls, window=None, msize=None):
+    """One panel: true labels (model None) or similarity to point idx for one model. Returns the scatter."""
+    msize = msize or args.marker_size
+    if window is None:
+        sel = np.ones(data.n, dtype=bool)
+    else:
+        c = data.coords[idx]
+        sel = (np.abs(data.coords[:, h] - c[h]) <= window) & (np.abs(data.coords[:, v] - c[v]) <= window)
+    xy = data.coords[sel]
+    if model is None:
+        ok = data.labels[sel] >= 0
+        sc = ax.scatter(xy[ok, h], xy[ok, v], c=data.labels[sel][ok], cmap=cmap_cls, norm=norm_cls, s=msize,
+                        linewidths=0, rasterized=True)
+        title = f"true labels; picked {data.class_name(data.labels[idx])} #{idx}"
+    else:
+        sim = data.similarity(model, idx)
+        med, frac, _, same = data.locality(sim, idx, args.local_radius)
+        order = np.argsort(sim[sel])
+        sc = ax.scatter(xy[order, h], xy[order, v], c=sim[sel][order], cmap=args.colormap, vmin=args.vmin, vmax=1.0,
+                        s=msize, linewidths=0, rasterized=True)
+        title = (f"{model}\ntop {100 * TOP_FRACTION:g} % cells: med {med:.0f} cm | {100 * frac:.0f} % <{args.local_radius:g} cm"
+                 f" | {100 * same:.0f} % same cls")
+    ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=140, c="black", edgecolors="white",
+               linewidths=0.8, zorder=5)
+    ax.set_title(title, fontsize=7)
+    ax.set_aspect("equal")
+    if window is not None:
+        c = data.coords[idx]
+        ax.set_xlim(c[h] - window, c[h] + window); ax.set_ylim(c[v] - window, c[v] + window)
+    ax.tick_params(labelsize=6)
+    return sc
+
+
 def cmd_figure(args):
     import matplotlib
     matplotlib.use("Agg")
@@ -263,57 +330,72 @@ def cmd_figure(args):
     ax_of = {"x": 0, "y": 1, "z": 2}
     h, v = ax_of[args.projection[0]], ax_of[args.projection[1]]
     axis_name = {0: "x drift (cm)", 1: "y (cm)", 2: "z beam (cm)"}
-
-    ncol = len(models) + 1
-    nrow = len(picks)
-    fig, axes = plt.subplots(nrow, ncol, figsize=(3.3 * ncol + 0.8, 3.1 * nrow + 0.6), squeeze=False)
     present = sorted(set(int(l) for l in np.unique(data.labels) if l >= 0))
     cmap_cls = ListedColormap([CLASS_COLORS[c % len(CLASS_COLORS)] for c in range(len(data.class_names))])
     norm_cls = BoundaryNorm(np.arange(len(data.class_names) + 1) - 0.5, cmap_cls.N)
-    sc = None
-    for r, idx in enumerate(picks):
-        # column 0: true labels
-        ax = axes[r, 0]
-        ok = data.labels >= 0
-        ax.scatter(data.coords[ok, h], data.coords[ok, v], c=data.labels[ok], cmap=cmap_cls, norm=norm_cls,
-                   s=args.marker_size, linewidths=0, rasterized=True)
-        ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=160, c="black", edgecolors="white",
-                   linewidths=0.8, zorder=5)
-        ax.set_title(f"true labels; picked: {data.class_name(data.labels[idx])} #{idx}", fontsize=9)
-        for c, m in enumerate(models, start=1):
-            ax = axes[r, c]
-            sim = data.similarity(m, idx)
-            med, frac, k = data.locality(sim, idx, args.local_radius)
-            order = np.argsort(sim)  # most similar drawn last (on top)
-            sc = ax.scatter(data.coords[order, h], data.coords[order, v], c=sim[order], cmap=args.colormap,
-                            vmin=args.vmin, vmax=1.0, s=args.marker_size, linewidths=0, rasterized=True)
-            ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=160, c="black",
-                       edgecolors="white", linewidths=0.8, zorder=5)
-            ax.set_title(f"{m}\ntop 1 %: median {med:.1f} cm, {100 * frac:.0f} % within {args.local_radius:g} cm",
-                         fontsize=9)
-        for c in range(ncol):
-            ax = axes[r, c]
-            ax.set_aspect("equal")
-            ax.set_xlabel(axis_name[h], fontsize=8)
-            if c == 0:
-                ax.set_ylabel(axis_name[v], fontsize=8)
-            ax.tick_params(labelsize=7)
     handles = [plt.Line2D([], [], marker="o", ls="", color=CLASS_COLORS[c % len(CLASS_COLORS)],
                           label=data.class_name(c)) for c in present]
-    axes[0, 0].legend(handles=handles, fontsize=6, loc="upper right", frameon=True, ncol=2)
-    if sc is not None:
-        cb = fig.colorbar(sc, ax=axes[:, 1:].ravel().tolist(), fraction=0.015, pad=0.01)
-        cb.set_label("cosine similarity to the picked point", fontsize=8)
     ev = data.meta.get("entry")
-    fig.suptitle(args.title or f"Feature cosine similarity, event {ev} ({data.n:,} points), {args.projection.upper()} projection",
-                 fontsize=11)
+    rows_models = [None] + models
+
+    # ---- full-event figure: rows = true labels + models, columns = picked points (wide events stay legible)
+    ext = data.coords.max(0) - data.coords.min(0)
+    ratio = max(ext[h], 1.0) / max(ext[v], 1.0)
+    pw = min(max(3.0 * ratio ** 0.5, 3.0), 7.0)        # panel width (in), panel height from the event's aspect
+    ph = max(pw / ratio, 1.6) + 0.55
+    fig, axes = plt.subplots(len(rows_models), len(picks), figsize=(pw * len(picks) + 1.2, ph * len(rows_models) + 0.5),
+                             squeeze=False, constrained_layout=True)
+    sc = None
+    for r, m in enumerate(rows_models):
+        for c, idx in enumerate(picks):
+            s_ = _draw_panel(axes[r, c], data, idx, h, v, m, args, cmap_cls, norm_cls)
+            if m is not None:
+                sc = s_
+            if r == len(rows_models) - 1:
+                axes[r, c].set_xlabel(axis_name[h], fontsize=7)
+            if c == 0:
+                axes[r, c].set_ylabel(axis_name[v], fontsize=7)
+    axes[0, 0].legend(handles=handles, fontsize=6, loc="best", frameon=True, ncol=2)
+    if sc is not None:
+        cb = fig.colorbar(sc, ax=axes[1:, :].ravel().tolist(), fraction=0.02, pad=0.01)
+        cb.set_label("cosine similarity to the picked point", fontsize=8)
+    fig.suptitle(args.title or f"Feature cosine similarity to a picked point -- event {ev} ({data.n:,} points), "
+                 f"{args.projection.upper()} projection", fontsize=11)
     fig.savefig(args.out, dpi=args.dpi, bbox_inches="tight")
-    print(f"wrote {args.out}: {nrow} picked point(s) x {len(models)} models; picks {picks}")
+    plt.close(fig)
+    print(f"wrote {args.out}: {len(picks)} picked point(s) x {len(models)} models; picks {picks}")
+
+    # ---- zoom figure: rows = picked points, columns = true labels + models, +-zoom cm around the pick
+    if args.zoom:
+        zout = os.path.splitext(args.out)[0] + f"_zoom{args.zoom:g}.png"
+        ncol = len(rows_models)
+        fig, axes = plt.subplots(len(picks), ncol, figsize=(3.1 * ncol + 1.0, 3.4 * len(picks) + 0.5), squeeze=False,
+                                 constrained_layout=True)
+        for r, idx in enumerate(picks):
+            for c, m in enumerate(rows_models):
+                s_ = _draw_panel(axes[r, c], data, idx, h, v, m, args, cmap_cls, norm_cls, window=args.zoom,
+                                 msize=args.marker_size * 4)
+                if m is not None:
+                    sc = s_
+                if r == len(picks) - 1:
+                    axes[r, c].set_xlabel(axis_name[h], fontsize=7)
+                if c == 0:
+                    axes[r, c].set_ylabel(axis_name[v], fontsize=7)
+        axes[0, 0].legend(handles=handles, fontsize=6, loc="best", frameon=True, ncol=2)
+        if sc is not None:
+            cb = fig.colorbar(sc, ax=axes[:, 1:].ravel().tolist(), fraction=0.015, pad=0.01)
+            cb.set_label("cosine similarity to the picked point", fontsize=8)
+        fig.suptitle(f"Zoom +-{args.zoom:g} cm around each picked point -- event {ev}, {args.projection.upper()} projection",
+                     fontsize=11)
+        fig.savefig(zout, dpi=args.dpi, bbox_inches="tight")
+        plt.close(fig)
+        print(f"wrote {zout}")
+
     for idx in picks:
         row = [f"#{idx} {data.class_name(data.labels[idx])}"]
         for m in models:
-            med, frac, _ = data.locality(data.similarity(m, idx), idx, args.local_radius)
-            row.append(f"{m}: {med:.1f} cm / {100 * frac:.0f} %")
+            med, frac, _, same = data.locality(data.similarity(m, idx), idx, args.local_radius)
+            row.append(f"{m}: {med:.0f} cm / {100 * frac:.0f} % / {100 * same:.0f} % same class")
         print("  " + " | ".join(row))
 
 
@@ -403,8 +485,9 @@ def cmd_view(args):
                 sim = data.similarity(m, sel)
                 colors = sim_colors(sim)
                 colors = [colors[i] for i in np.where(mask)[0]]
-                med, frac, _ = data.locality(sim, sel, args.local_radius)
-                fig.layout.annotations[c - 1].text = f"{m}  (top 1 %: median {med:.1f} cm, {100 * frac:.0f} % < {args.local_radius:g} cm)"
+                med, frac, _, same = data.locality(sim, sel, args.local_radius)
+                fig.layout.annotations[c - 1].text = (f"{m}  (top {100 * TOP_FRACTION:g} % cells: median {med:.0f} cm, "
+                                                      f"{100 * frac:.0f} % < {args.local_radius:g} cm, {100 * same:.0f} % same class)")
             else:
                 colors = [cls_colors[i] for i in np.where(mask)[0]]
             fig.add_trace(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers",
@@ -463,7 +546,8 @@ def main():
     f.add_argument("--colormap", default="viridis")
     f.add_argument("--vmin", type=float, default=0.0, help="similarity at the bottom of the colour scale")
     f.add_argument("--local-radius", type=float, default=10.0, help="cm, for the 'fraction within' number")
-    f.add_argument("--marker-size", type=float, default=1.5)
+    f.add_argument("--marker-size", type=float, default=2.5)
+    f.add_argument("--zoom", type=float, default=None, help="cm: also write a +-zoom window figure around each pick")
     f.add_argument("--dpi", type=int, default=130)
     f.add_argument("--title", default=None)
     f.add_argument("--out", required=True)
