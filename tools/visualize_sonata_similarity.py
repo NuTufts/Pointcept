@@ -30,6 +30,9 @@ Three sub-commands (features are extracted once, on a GPU, and viewed / plotted 
       Each panel's title carries a locality number: the median distance (cm) of the 1 % most similar points to
       the picked point, and the fraction of them within --local-radius cm (default 10).
 
+  merge-fields   CPU. Re-run only the data pipeline and merge labels / instances / raw ADC into existing npz files
+      (same voxelisation seed; the coordinates are checked), so the GPU extraction is not repeated for truth-side changes.
+
   view      CPU. Interactive Dash app, one 3-D panel per checkpoint; clicking a point in any panel recolours all
       panels by similarity to that point; cameras are kept in sync.
       python3 tools/visualize_sonata_similarity.py view --npz ev0.npz --port 8050
@@ -89,13 +92,13 @@ def build_event_pipeline(data_cfg_path, entry, data_list=None, label_version=Non
             continue
         if t["type"] == "Collect":
             keys = list(t["keys"])
-            for k in ("origin_coord", "instance"):  # detector-cm coords; true particle (track-id) instances
+            for k in ("origin_coord", "instance", "adc"):  # detector-cm coords; true instances; raw wire-plane ADC
                 if k not in keys:
                     keys.append(k)
             t["keys"] = tuple(keys)
         tf.append(t)
-        if t["type"] == "GridSample":  # cm coordinates of the voxel-sampled points, before NormalizeCoord / CenterShift
-            tf.append(dict(type="Copy", keys_dict={"coord": "origin_coord"}))
+        if t["type"] == "GridSample":  # cm coordinates and raw (pre-log) ADC of the voxel-sampled points
+            tf.append(dict(type="Copy", keys_dict={"coord": "origin_coord", "strength": "adc"}))
     dcfg.transform = tf
     grid_size = next((float(t["grid_size"]) for t in tf if t["type"] == "GridSample"), None)
     ds = build_dataset(dcfg)
@@ -174,12 +177,13 @@ def cmd_extract(args):
     coords_cm = batch["origin_coord"].numpy().astype(np.float32)
     labels = batch["segment"].numpy().astype(np.int64)
     instances = batch["instance"].numpy().astype(np.int64) if "instance" in batch else np.full(len(labels), -1, np.int64)
+    adc = batch["adc"].numpy().astype(np.float32) if "adc" in batch else np.zeros((len(labels), 3), np.float32)  # (N, 3): U, V, Y planes
     n = len(coords_cm)
     print(f"event {args.entry} of {dcfg.data_list_file}: {n:,} points after GridSample ({time.time() - t0:.0f}s)", flush=True)
     class_names = list(names) if names else [str(i) for i in range(int(labels.max()) + 1)]
     tree = cKDTree(coords_cm)
 
-    out = dict(coords=coords_cm, labels=labels, instances=instances, class_names=np.array(class_names))
+    out = dict(coords=coords_cm, labels=labels, instances=instances, adc=adc, class_names=np.array(class_names))
     meta = dict(entry=args.entry, data_list=dcfg.data_list_file, data_cfg=os.path.abspath(args.data_cfg),
                 label_version=dcfg.get("label_version", "asis"), n_points=int(n), models=[])
     for spec in args.model:
@@ -210,6 +214,28 @@ def cmd_extract(args):
     print(f"wrote {args.out} ({os.path.getsize(args.out) / 1e6:.0f} MB, {len(meta['models'])} models)")
 
 
+def cmd_merge_fields(args):
+    """CPU: re-run the event pipeline (no model) and merge the label-side fields (adc, instances, labels) into an
+    existing npz, so a feature file never has to be re-extracted on a GPU when only the truth / ADC side changes.
+    The voxelisation is re-done with the same seed and checked against the stored coordinates."""
+    for path in args.npz:
+        z = dict(np.load(path, allow_pickle=False))
+        meta = json.loads(str(z["meta"]))
+        batch, dcfg, names = build_event_pipeline(meta.get("data_cfg", args.data_cfg), meta["entry"], meta.get("data_list"),
+                                                  meta.get("label_version"), False, args.seed)
+        coords = batch["origin_coord"].numpy().astype(np.float32)
+        if coords.shape != z["coords"].shape or np.abs(coords - z["coords"]).max() > 1e-3:
+            raise RuntimeError(f"{path}: re-voxelised coordinates differ from the stored ones (shape {coords.shape} vs "
+                               f"{z['coords'].shape}); re-extract on a GPU instead")
+        z["labels"] = batch["segment"].numpy().astype(np.int64)
+        z["instances"] = batch["instance"].numpy().astype(np.int64) if "instance" in batch else np.full(len(coords), -1, np.int64)
+        z["adc"] = batch["adc"].numpy().astype(np.float32) if "adc" in batch else np.zeros((len(coords), 3), np.float32)
+        meta["merged_fields"] = ["labels", "instances", "adc"]
+        z["meta"] = np.array(json.dumps(meta))
+        np.savez_compressed(path, **z)
+        print(f"{path}: merged labels / instances / adc for {len(coords):,} points (coords match)")
+
+
 # ------------------------------------------------------------------------------------------ shared (CPU)
 class SimData:
     def __init__(self, path):
@@ -217,6 +243,7 @@ class SimData:
         self.coords = z["coords"]
         self.labels = z["labels"]
         self.instances = z["instances"] if "instances" in z.files else np.full(len(self.labels), -1, np.int64)
+        self.adc = z["adc"] if "adc" in z.files else None  # (N, 3) raw wire-plane ADC: U, V, Y (collection)
         self.class_names = [str(c) for c in z["class_names"]]
         self.meta = json.loads(str(z["meta"]))
         self.labels_of = [m["label"] for m in self.meta["models"]]
@@ -260,6 +287,23 @@ class SimData:
         same = float((lt == self.labels[idx]).mean()) if self.labels[idx] >= 0 and len(lt) else float("nan")
         return float(np.median(d)), float((d <= radius).mean()), k, same
 
+    def sim_adc_corr(self, sim, idx, plane=2):
+        """Pearson r between the similarity to the picked point and log10(ADC) of the collection plane over the
+        cells of the picked point's own instance (own cell excluded): is the similarity tracking local charge?"""
+        if self.adc is None or self.instances[idx] < 0:
+            return float("nan")
+        cell_of, _, rep = self._cells()
+        same = np.where((self.instances[rep] == self.instances[idx]) & (np.arange(len(rep)) != cell_of[idx]))[0]
+        if len(same) < 5:
+            return float("nan")
+        # cell ADC = mean over the cell's points
+        cnt = np.bincount(cell_of, minlength=len(rep)).astype(float)
+        cell_adc = np.bincount(cell_of, weights=self.adc[:, plane], minlength=len(rep)) / np.maximum(cnt, 1)
+        x = np.log10(np.clip(cell_adc[same], 1e-2, None)); y = sim[rep[same]]
+        if x.std() < 1e-9 or y.std() < 1e-9:
+            return float("nan")
+        return float(np.corrcoef(x, y)[0, 1])
+
     def pick_points(self, select, select_xyz, select_class, seed):
         picks = []
         for i in select or []:
@@ -297,14 +341,22 @@ def _draw_panel(ax, data, idx, h, v, model, args, cmap_cls, norm_cls, window=Non
         sc = ax.scatter(xy[ok, h], xy[ok, v], c=data.labels[sel][ok], cmap=cmap_cls, norm=norm_cls, s=msize,
                         linewidths=0, rasterized=True)
         title = f"true labels; picked {data.class_name(data.labels[idx])} #{idx}"
+    elif model == "adc":
+        from matplotlib.colors import LogNorm
+        a = np.clip(data.adc[sel, args.adc_plane], 1.0, None)
+        order = np.argsort(a)
+        sc = ax.scatter(xy[order, h], xy[order, v], c=a[order], cmap="magma", norm=LogNorm(vmin=max(args.adc_min, 1.0), vmax=args.adc_max),
+                        s=msize, linewidths=0, rasterized=True)
+        title = f"{['U', 'V', 'Y (collection)'][args.adc_plane]} plane ADC (log colour)"
     else:
         sim = data.similarity(model, idx)
         med, frac, _, same = data.locality(sim, idx, args.local_radius)
+        r_adc = data.sim_adc_corr(sim, idx, args.adc_plane)
         order = np.argsort(sim[sel])
         sc = ax.scatter(xy[order, h], xy[order, v], c=sim[sel][order], cmap=args.colormap, vmin=args.vmin, vmax=1.0,
                         s=msize, linewidths=0, rasterized=True)
         title = (f"{model}\ntop {100 * TOP_FRACTION:g} % cells: med {med:.0f} cm | {100 * frac:.0f} % <{args.local_radius:g} cm"
-                 f" | {100 * same:.0f} % same cls")
+                 f" | {100 * same:.0f} % same cls\nr(sim, log ADC) along the picked instance = {r_adc:.2f}")
     ax.scatter([data.coords[idx, h]], [data.coords[idx, v]], marker="*", s=140, c="black", edgecolors="white",
                linewidths=0.8, zorder=5)
     ax.set_title(title, fontsize=7)
@@ -339,7 +391,7 @@ def cmd_figure(args):
     handles = [plt.Line2D([], [], marker="o", ls="", color=CLASS_COLORS[c % len(CLASS_COLORS)],
                           label=data.class_name(c)) for c in present]
     ev = data.meta.get("entry")
-    rows_models = [None] + models
+    rows_models = [None] + (["adc"] if data.adc is not None and not args.no_adc else []) + models
 
     # ---- full-event figure: rows = true labels + models, columns = picked points (wide events stay legible)
     ext = data.coords.max(0) - data.coords.min(0)
@@ -352,15 +404,18 @@ def cmd_figure(args):
     for r, m in enumerate(rows_models):
         for c, idx in enumerate(picks):
             s_ = _draw_panel(axes[r, c], data, idx, h, v, m, args, cmap_cls, norm_cls)
-            if m is not None:
+            if m is not None and m != "adc":
                 sc = s_
+            elif m == "adc" and c == len(picks) - 1:
+                fig.colorbar(s_, ax=axes[r, :].ravel().tolist(), fraction=0.02, pad=0.01).set_label("ADC", fontsize=7)
             if r == len(rows_models) - 1:
                 axes[r, c].set_xlabel(axis_name[h], fontsize=7)
             if c == 0:
                 axes[r, c].set_ylabel(axis_name[v], fontsize=7)
     axes[0, 0].legend(handles=handles, fontsize=6, loc="best", frameon=True, ncol=2)
     if sc is not None:
-        cb = fig.colorbar(sc, ax=axes[1:, :].ravel().tolist(), fraction=0.02, pad=0.01)
+        r0 = len(rows_models) - len(models)
+        cb = fig.colorbar(sc, ax=axes[r0:, :].ravel().tolist(), fraction=0.02, pad=0.01)
         cb.set_label("cosine similarity to the picked point", fontsize=8)
     fig.suptitle(args.title or f"Feature cosine similarity to a picked point -- event {ev} ({data.n:,} points), "
                  f"{args.projection.upper()} projection", fontsize=11)
@@ -378,15 +433,18 @@ def cmd_figure(args):
             for c, m in enumerate(rows_models):
                 s_ = _draw_panel(axes[r, c], data, idx, h, v, m, args, cmap_cls, norm_cls, window=args.zoom,
                                  msize=args.marker_size * 4)
-                if m is not None:
+                if m is not None and m != "adc":
                     sc = s_
+                elif m == "adc" and r == len(picks) - 1:
+                    fig.colorbar(s_, ax=axes[:, c].ravel().tolist(), fraction=0.05, pad=0.01, location="bottom").set_label("ADC", fontsize=7)
                 if r == len(picks) - 1:
                     axes[r, c].set_xlabel(axis_name[h], fontsize=7)
                 if c == 0:
                     axes[r, c].set_ylabel(axis_name[v], fontsize=7)
         axes[0, 0].legend(handles=handles, fontsize=6, loc="best", frameon=True, ncol=2)
         if sc is not None:
-            cb = fig.colorbar(sc, ax=axes[:, 1:].ravel().tolist(), fraction=0.015, pad=0.01)
+            c0 = ncol - len(models)
+            cb = fig.colorbar(sc, ax=axes[:, c0:].ravel().tolist(), fraction=0.015, pad=0.01)
             cb.set_label("cosine similarity to the picked point", fontsize=8)
         fig.suptitle(f"Zoom +-{args.zoom:g} cm around each picked point -- event {ev}, {args.projection.upper()} projection",
                      fontsize=11)
@@ -538,6 +596,12 @@ def main():
     e.add_argument("--out", required=True)
     e.set_defaults(func=cmd_extract)
 
+    mf = sub.add_parser("merge-fields", help="CPU: merge labels / instances / ADC from the data pipeline into existing npz files")
+    mf.add_argument("--npz", nargs="+", required=True)
+    mf.add_argument("--data-cfg", default=DEFAULT_DATA_CFG)
+    mf.add_argument("--seed", type=int, default=0)
+    mf.set_defaults(func=cmd_merge_fields)
+
     f = sub.add_parser("figure", help="CPU: static panel figure from an npz")
     f.add_argument("--npz", required=True)
     f.add_argument("--models", default=None, help="comma-separated subset / order of model labels")
@@ -551,6 +615,9 @@ def main():
     f.add_argument("--local-radius", type=float, default=10.0, help="cm, for the 'fraction within' number")
     f.add_argument("--marker-size", type=float, default=2.5)
     f.add_argument("--zoom", type=float, default=None, help="cm: also write a +-zoom window figure around each pick")
+    f.add_argument("--adc-plane", type=int, default=2, help="wire plane for the ADC panel / correlation: 0 U, 1 V, 2 Y (collection)")
+    f.add_argument("--adc-min", type=float, default=5.0); f.add_argument("--adc-max", type=float, default=1000.0)
+    f.add_argument("--no-adc", action="store_true", help="omit the ADC panel")
     f.add_argument("--dpi", type=int, default=130)
     f.add_argument("--title", default=None)
     f.add_argument("--out", required=True)
