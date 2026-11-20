@@ -2294,8 +2294,12 @@ _dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")    # C point: 15,58
 # teacher every GRAM_REFRESH_ITERS optimizer steps (tag *r; DINOv3: every 1 % of the run). Two more epochs each,
 # snapshots at every epoch boundary -> effP / I/H / probe at matched images vs the parent's ladder (epoch 5 branches:
 # 2.9M / 4.16M vs 2,629 / 0.117 / 0.5947 and 2,262 / 0.110 / 0.5991; epoch 10 branches: 4.57M / 4.99M vs
-# 2,187 / 0.105 / 0.5987 and 2,108 / 0.102 / 0.5981). GRAM_W is set from the measured Gram drift between the
-# epoch-5 and epoch-10 teachers (gram_drift.py): w x drift ~ the 0.15-nat training-loss gain of the drift.
+# 2,187 / 0.105 / 0.5987 and 2,108 / 0.102 / 0.5981). GRAM_W sized 2026-11-20 01:10 from two measurements on the
+# C run (probe_orchestration/gram_drift.py, gram_grad_ratio.py; jsons in the run dir): (a) Gram drift between the
+# epoch-5 and epoch-10 teachers 7.1e-3 (student-vs-teacher 2.4e-4) -> w x drift = 0.07 (w 10) / 0.21 (w 30) vs the
+# 0.15-nat training-loss gain of that drift; (b) at the branch start (train mode, masked student, zero drift) the
+# term's gradient on the student backbone is 3.2 % of the distillation gradient per unit weight -> w 10 = 0.3 share,
+# w 30 = 1.0. Default w 10; g5f30 = the w 30 sensitivity point. Cost: +~17 % step time (one extra teacher forward).
 GRAM_W = 10.0
 GRAM_REFRESH_ITERS = 500
 
@@ -2342,6 +2346,7 @@ _gram_branch(_cell, 5, 2, "g5f", GRAM_W)                          # effP peak (2
 _gram_branch(_cell, 5, 2, "g5r", GRAM_W, GRAM_REFRESH_ITERS)      #                   refreshed anchor
 _gram_branch(_cell, 10, 2, "g10f", GRAM_W)                        # probe peak (4.16M): frozen anchor
 _gram_branch(_cell, 10, 2, "g10r", GRAM_W, GRAM_REFRESH_ITERS)    #                    refreshed anchor
+_gram_branch(_cell, 5, 2, "g5f30", 30.0)                          # weight sensitivity: w 30 (gradient share 1.0)
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
