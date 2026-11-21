@@ -2455,6 +2455,50 @@ _mix_branch(_cell, 5, 2, "m5a1", 1.0)      #                    mix 1.0
 _mix_branch(_cell, 13, 2, "m13a1", 1.0)    # loss / H(q) minimum (5.4M): does the per-point term reverse the late broadening?
 _mix_branch(_cell, 5, 2, "z5a1", 1.0, prior="zipf")     # PI 2026-11-21: Zipf marginal on the assignment term (rare-class capacity) vs m5a1
 _mix_branch(_cell, 13, 2, "z13a1", 1.0, prior="zipf")   #                                                                 vs m13a1
+
+
+def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margin=0.9):
+    """PROTOTYPE-REPULSION BRANCH of a DOS stable cell (PI 2026-11-21): resume from <parent>/model/epoch_<branch_epoch>.pth at
+    the parent's constant schedules, with prototype_repulsion_weight x a term that keeps the student prototype directions
+    apart ("koleo": -mean_k log(nearest-neighbour distance of prototype k), DINOv2's KoLeo on the prototype matrix; "hinge":
+    squared cosine hinge above margin). Diagnosis behind it: the DOS C run's prototype vectors duplicate (4,096 -> 932
+    distinct directions at cos 0.99 by epoch 15, 246 by epoch 36; prototype_merge_scan.py) because the soft-map target
+    gives identical prototypes identical targets; this term acts on the head only (no change to the dense-feature objective),
+    unlike the mixed assignment term that spreads prototypes over points. StopAtIter after n_epochs."""
+    c = DOSW_CELLS[parent]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    assert c.get("ga", 1) == 1, "repulsion branches assume gradient_accumulation_steps == 1"
+    bstep = branch_epoch * ipe
+    stop = (branch_epoch + n_epochs) * ipe
+    snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    cell = f"{parent}.{tag}"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    hdr = (f"PROTOTYPE-REPULSION BRANCH of {parent}: resume from model/epoch_{branch_epoch}.pth (step {bstep:,} = {bstep * c['batch']:,} images)\n"
+           f"at the parent's constant LR / momentum / WD, with prototype_repulsion_weight={weight:g} x the '{mode}' prototype-repulsion term\n"
+           f"on the student mask/unmask prototype matrices (logged as proto_repulsion_loss); the soft-map objective is unchanged.\n"
+           f"{n_epochs} more epochs: StopAtIter at step {stop:,} = {stop * c['batch']:,} images, snapshots at every epoch boundary\n"
+           f"(decision axis: distinct prototype directions / effP of the teacher argmax (hook), then silhouette and the probe). Everything else = {parent}.")
+    _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
+         WD_HOOK_EXTRA=", cooldown_iters=0",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
+                             f"\n    prototype_repulsion_weight={weight:g},   # x the prototype-repulsion term on the student prototype matrices"
+                             f"\n    prototype_repulsion=\"{mode}\","
+                             + (f"\n    prototype_repulsion_margin={margin:g}," if mode == "hinge" else "")),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+_rep_branch(_cell, 13, 2, "pk13w01", 0.1)   # PI 2026-11-21: KoLeo on the prototype matrix, DINOv2 weight, from the duplicated head (932 distinct @0.99)
+_rep_branch(_cell, 13, 2, "pk13w1", 1.0)    #   same, weight 1 (KoLeo value 2.6 ~ soft-map loss 3.0 at ep13)
+_rep_branch(_cell, 5, 2, "pk5w01", 0.1)     #   prevention from the effP peak (ep5: 3,961 distinct), vs m5a1 / g5f
 _gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
 

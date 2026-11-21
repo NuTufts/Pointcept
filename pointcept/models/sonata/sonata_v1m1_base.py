@@ -147,6 +147,10 @@ class Sonata(PointModel):
         koleo_scope="cloud",
         assignment_mix_weight=0.0,
         assignment_mix_prior="uniform",
+        prototype_repulsion_weight=0.0,
+        prototype_repulsion="koleo",
+        prototype_repulsion_margin=0.9,
+        prototype_repulsion_eps=1e-8,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -223,6 +227,21 @@ class Sonata(PointModel):
         # point types and the tail keeps prototypes for the rare ones. Default "uniform" = unchanged behaviour.
         assert assignment_mix_prior in ("uniform", "zipf"), assignment_mix_prior
         self.assignment_mix_prior = assignment_mix_prior
+        # Prototype repulsion (2026-11-21, PI): a term that keeps the STUDENT prototype directions apart. Diagnosis: along
+        # the DOS C run the prototype vectors duplicate (distinct directions at cos > 0.99: 4,096 -> 932 at epoch 15 ->
+        # 246 at epoch 36; prototype_merge_scan.py) while teacher/student stay aligned by index (cos 0.9995). The soft-map
+        # target S~(i,k) is a diagonal rescaling of exp(cos/tau) column-normalised, so two identical prototypes have
+        # identical targets and nothing in the objective separates them (the uniform-marginal assignment loss does, by
+        # equipartition). "koleo": -mean_k log(min_{j!=k} ||q_k - q_j|| + eps) on the unit prototype rows (DINOv2's KoLeo
+        # applied to the prototype matrix instead of features); "hinge": mean_k sum_{j!=k} relu(cos(q_k, q_j) - margin)^2
+        # (acts on near-duplicates only). Applied to every student head (mask / unmask), averaged, weight x loss added to
+        # the objective, logged as proto_repulsion_loss; the teacher follows by EMA. Default 0 = byte-identical path.
+        assert prototype_repulsion_weight >= 0, prototype_repulsion_weight
+        assert prototype_repulsion in ("koleo", "hinge"), prototype_repulsion
+        self.prototype_repulsion_weight = float(prototype_repulsion_weight)
+        self.prototype_repulsion = prototype_repulsion
+        self.prototype_repulsion_margin = float(prototype_repulsion_margin)
+        self.prototype_repulsion_eps = float(prototype_repulsion_eps)
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -674,6 +693,21 @@ class Sonata(PointModel):
         point_loss = -torch.sum(target * log_pred, dim=-1) / pred_sim.shape[-1]
         return torch_scatter.segment_coo(point_loss, index=seg, reduce="sum").mean()
 
+    @staticmethod
+    def prototype_repulsion_loss(weight, mode="koleo", margin=0.9, eps=1e-8):
+        """weight: (K, d) prototype matrix (the weight-normed Linear's effective weight, so gradients reach its direction
+        parameter). Rows are L2-normalised; K x K cosine matrix in fp32 (4,096^2 = 64 MB)."""
+        with torch.autocast(device_type="cuda", enabled=False):
+            q = F.normalize(weight.float(), dim=1)
+            c = q @ q.t()
+            eye = torch.eye(c.shape[0], dtype=torch.bool, device=c.device)
+            if mode == "koleo":
+                d = torch.sqrt((2.0 - 2.0 * c).clamp(min=1e-12))
+                dmin = d.masked_fill(eye, float("inf")).min(dim=1).values
+                return -torch.log(dmin + eps).mean()
+            pen = F.relu(c.masked_fill(eye, -1.0) - margin) ** 2
+            return pen.sum(dim=1).mean()
+
     def assignment_loss(self, pred_sim, teacher_sim, seg):
         """Per-point assignment loss of the "assignment" target_mode with a UNIFORM prototype marginal: Sinkhorn target
         over prototypes (teacher_temp) vs the student's per-point log-softmax (student_temp), mean per cloud, mean over
@@ -1019,6 +1053,17 @@ class Sonata(PointModel):
                 )
                 result_dict["koleo_loss"] = koleo_loss
                 result_dict["loss"].append(koleo_loss * self.koleo_loss_weight)
+
+            if self.prototype_repulsion_weight > 0 and self.training:
+                # prototype repulsion on every student head's prototype matrix (see __init__)
+                heads = [self.student[k] for k in ("mask_head", "unmask_head") if k in self.student]
+                rep_loss = torch.stack([
+                    self.prototype_repulsion_loss(h.prototype.weight, self.prototype_repulsion,
+                                                  self.prototype_repulsion_margin, self.prototype_repulsion_eps)
+                    for h in heads
+                ]).mean()
+                result_dict["proto_repulsion_loss"] = rep_loss
+                result_dict["loss"].append(rep_loss * self.prototype_repulsion_weight)
 
             if self.roll_mask_loss_weight > 0:
                 roll_global_point_ = self.roll_point(global_point_)
