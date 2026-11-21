@@ -43,3 +43,27 @@ assert after < loss, (after.item(), loss.item())
 src = inspect.getsource(Sonata.forward)
 assert "self.prototype_repulsion_weight > 0 and self.training" in src and "proto_repulsion_loss" in src
 print(f"prototype repulsion OK: koleo random {kol.item():.3f}, duplicated {kol_dup.item():.3f} -> after one step {after.item():.3f}; hinge dup(m0.9) {hinge_dup.item():.4f}")
+
+# ---- "decorr" mode (2026-11-21, PI: Barlow-Twins-type decorrelation along the prototype axis) ----
+assert sig["prototype_repulsion_detach_features"].default is False and sig["prototype_repulsion_num_points"].default == 16384
+n, K2 = 4000, 64
+sim = torch.randn(n, K2)
+dec = Sonata.prototype_decorrelation_loss(sim, 10**9)
+floor = (K2 - 1) / n
+assert 0.3 * floor < dec.item() < 3 * floor, (dec.item(), floor)          # independent columns: finite-sample floor
+sim_dup = sim.clone(); sim_dup[:, 1::2] = 2.0 * sim_dup[:, 0::2] + 0.3    # every odd column = affine copy of the even one
+dec_dup = Sonata.prototype_decorrelation_loss(sim_dup, 10**9)
+assert abs(dec_dup.item() - (1.0 + floor)) < 0.1, (dec_dup.item(), floor)  # one perfectly correlated sibling per column -> +1
+assert torch.allclose(Sonata.prototype_decorrelation_loss(sim * 5 + 3, 10**9), dec)   # affine invariance per column
+torch.manual_seed(1); dec_sub = Sonata.prototype_decorrelation_loss(sim_dup, 1000)      # subsample path
+assert abs(dec_sub.item() - (1.0 + (K2 - 1) / 1000)) < 0.2, dec_sub.item()
+l, c = Sonata.prototype_decorrelation_loss(sim_dup, 10**9, return_corr=True); assert c.shape == (K2, K2) and torch.allclose(torch.diagonal(c), torch.ones(K2), atol=1e-4)
+# gradient reaches the similarity (hence features and prototypes) and one step lowers the duplication
+s2 = sim_dup.clone().requires_grad_(True); l2 = Sonata.prototype_decorrelation_loss(s2, 10**9); l2.backward()
+assert torch.isfinite(s2.grad).all() and s2.grad.abs().sum() > 0
+with torch.no_grad(): s3 = s2 - 50.0 * s2.grad
+assert Sonata.prototype_decorrelation_loss(s3, 10**9) < l2, "step did not lower it"
+# detach variant in the forward: head MLP under no_grad, similarity recomputed from the prototype layer only
+src = inspect.getsource(Sonata.forward)
+assert 'self.prototype_repulsion == "decorr"' in src and "prototype_repulsion_detach_features" in src and "with torch.no_grad():" in src
+print(f"decorr OK: random {dec.item():.3f} (floor {floor:.3f}), duplicated {dec_dup.item():.3f}, subsample {dec_sub.item():.3f}")

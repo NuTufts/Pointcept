@@ -151,6 +151,8 @@ class Sonata(PointModel):
         prototype_repulsion="koleo",
         prototype_repulsion_margin=0.9,
         prototype_repulsion_eps=1e-8,
+        prototype_repulsion_num_points=16384,
+        prototype_repulsion_detach_features=False,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -237,7 +239,16 @@ class Sonata(PointModel):
         # (acts on near-duplicates only). Applied to every student head (mask / unmask), averaged, weight x loss added to
         # the objective, logged as proto_repulsion_loss; the teacher follows by EMA. Default 0 = byte-identical path.
         assert prototype_repulsion_weight >= 0, prototype_repulsion_weight
-        assert prototype_repulsion in ("koleo", "hinge"), prototype_repulsion
+        # "decorr" (2026-11-21, PI: Barlow-Twins-type): the K columns of the STUDENT mask-head similarity (n points x K) are
+        # z-scored over a random subsample of the batch's points, C = Z^T Z / n (K x K correlation), loss = mean_k sum_{j!=k}
+        # C_kj^2. Two prototypes pay for firing on the same points (usage-side duplication, the degeneracy the checkpoints
+        # show), a prototype that fires on nothing earns nothing. KoLeo on the prototype vectors (pk13w01) spread the
+        # directions but moved them off the feature manifold (effP fell). prototype_repulsion_detach_features=True
+        # recomputes the similarity from detached up-cast features (head MLP under no_grad) so only the prototype
+        # matrix is pushed (head-only intervention); False = gradient to features and prototypes (Barlow Twins proper).
+        assert prototype_repulsion in ("koleo", "hinge", "decorr"), prototype_repulsion
+        self.prototype_repulsion_num_points = int(prototype_repulsion_num_points)
+        self.prototype_repulsion_detach_features = bool(prototype_repulsion_detach_features)
         self.prototype_repulsion_weight = float(prototype_repulsion_weight)
         self.prototype_repulsion = prototype_repulsion
         self.prototype_repulsion_margin = float(prototype_repulsion_margin)
@@ -708,6 +719,22 @@ class Sonata(PointModel):
             pen = F.relu(c.masked_fill(eye, -1.0) - margin) ** 2
             return pen.sum(dim=1).mean()
 
+    @staticmethod
+    def prototype_decorrelation_loss(pred_sim, num_points=16384, eps=1e-6, return_corr=False):
+        """Barlow-Twins-type decorrelation along the prototype axis. pred_sim: (n, K) student prototype similarities of
+        the points of a batch; up to num_points random rows; each column z-scored over those points; C = Z^T Z / n;
+        loss = mean over k of sum_{j != k} C_kj^2 (the finite-sample floor is ~(K-1)/n). fp32 outside autocast."""
+        with torch.autocast(device_type="cuda", enabled=False):
+            x = pred_sim.float()
+            n = x.shape[0]
+            if n > num_points:
+                x = x[torch.randperm(n, device=x.device)[:num_points]]
+            z = (x - x.mean(dim=0, keepdim=True)) / (x.std(dim=0, unbiased=False, keepdim=True) + eps)
+            c = z.t() @ z / z.shape[0]
+            off = c - torch.diag_embed(torch.diagonal(c))
+            loss = (off ** 2).sum() / c.shape[0]
+            return (loss, c) if return_corr else loss
+
     def assignment_loss(self, pred_sim, teacher_sim, seg):
         """Per-point assignment loss of the "assignment" target_mode with a UNIFORM prototype marginal: Sinkhorn target
         over prototypes (teacher_temp) vs the student's per-point log-softmax (student_temp), mean per cloud, mean over
@@ -1056,12 +1083,22 @@ class Sonata(PointModel):
 
             if self.prototype_repulsion_weight > 0 and self.training:
                 # prototype repulsion on every student head's prototype matrix (see __init__)
-                heads = [self.student[k] for k in ("mask_head", "unmask_head") if k in self.student]
-                rep_loss = torch.stack([
-                    self.prototype_repulsion_loss(h.prototype.weight, self.prototype_repulsion,
-                                                  self.prototype_repulsion_margin, self.prototype_repulsion_eps)
-                    for h in heads
-                ]).mean()
+                if self.prototype_repulsion == "decorr":
+                    sim = mask_pred_sim
+                    if self.prototype_repulsion_detach_features:
+                        h = self.student.mask_head
+                        with torch.no_grad():
+                            emb = h.mlp(mask_global_point_.feat)
+                            emb = nn.functional.normalize(emb, dim=-1, p=2, eps=1e-6 if emb.dtype == torch.float16 else 1e-12)
+                        sim = h.prototype(emb)
+                    rep_loss = self.prototype_decorrelation_loss(sim, self.prototype_repulsion_num_points, 1e-6)
+                else:
+                    heads = [self.student[k] for k in ("mask_head", "unmask_head") if k in self.student]
+                    rep_loss = torch.stack([
+                        self.prototype_repulsion_loss(h.prototype.weight, self.prototype_repulsion,
+                                                      self.prototype_repulsion_margin, self.prototype_repulsion_eps)
+                        for h in heads
+                    ]).mean()
                 result_dict["proto_repulsion_loss"] = rep_loss
                 result_dict["loss"].append(rep_loss * self.prototype_repulsion_weight)
 
