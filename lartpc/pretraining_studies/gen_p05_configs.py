@@ -2457,7 +2457,7 @@ _mix_branch(_cell, 5, 2, "z5a1", 1.0, prior="zipf")     # PI 2026-11-21: Zipf ma
 _mix_branch(_cell, 13, 2, "z13a1", 1.0, prior="zipf")   #                                                                 vs m13a1
 
 
-def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margin=0.9):
+def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margin=0.9, corr_margin=0.0, detach=False):
     """PROTOTYPE-REPULSION BRANCH of a DOS stable cell (PI 2026-11-21): resume from <parent>/model/epoch_<branch_epoch>.pth at
     the parent's constant schedules, with prototype_repulsion_weight x a term that keeps the student prototype directions
     apart ("koleo": -mean_k log(nearest-neighbour distance of prototype k), DINOv2's KoLeo on the prototype matrix; "hinge":
@@ -2489,7 +2489,9 @@ def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margi
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
                              f"\n    prototype_repulsion_weight={weight:g},   # x the prototype-repulsion term on the student prototype matrices"
                              f"\n    prototype_repulsion=\"{mode}\","
-                             + (f"\n    prototype_repulsion_margin={margin:g}," if mode == "hinge" else "")),
+                             + (f"\n    prototype_repulsion_margin={margin:g}," if mode == "hinge" else "")
+                             + (f"\n    prototype_repulsion_corr_margin={corr_margin:g},   # hinge on |corr| of the student similarity columns over points (0 = plain Barlow Twins)" if mode == "decorr" else "")
+                             + (f"\n    prototype_repulsion_detach_features=True,   # head-only: similarities recomputed from detached up-cast features" if mode == "decorr" and detach else "")),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
          **WIDTH_S)
     P5E_TIER_CELLS.append((cell, run_id, fname))
@@ -2499,6 +2501,9 @@ def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margi
 _rep_branch(_cell, 13, 2, "pk13w01", 0.1)   # PI 2026-11-21: KoLeo on the prototype matrix, DINOv2 weight, from the duplicated head (932 distinct @0.99)
 _rep_branch(_cell, 13, 2, "pk13w1", 1.0)    #   same, weight 1 (KoLeo value 2.6 ~ soft-map loss 3.0 at ep13)
 _rep_branch(_cell, 5, 2, "pk5w01", 0.1)     #   prevention from the effP peak (ep5: 3,961 distinct), vs m5a1 / g5f
+_rep_branch(_cell, 13, 2, "pd13h9w02", 0.2, mode="decorr", corr_margin=0.9, detach=True)    # PI 2026-11-21 BT-type: hinge on |corr| > 0.9 of the student similarity columns, head-only, w 0.2 = equal pull on the prototypes at ep13
+_rep_branch(_cell, 13, 2, "pd13h9w1", 1.0, mode="decorr", corr_margin=0.9, detach=True)     #   same, w 1.0 (~6x the objective's pull)
+_rep_branch(_cell, 13, 2, "pd13h9w02f", 0.2, mode="decorr", corr_margin=0.9, detach=False)  #   full gradient (features too): Barlow-Twins-proper hinge
 _gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
 
