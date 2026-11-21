@@ -1,0 +1,4 @@
+lartpc/pretraining_studies/probe_orchestration/prototype_grad_ratio.py --run-dir sonata/p5e/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0 --weight model/epoch_13.pth --label 'DOS C ep13'
+lartpc/pretraining_studies/probe_orchestration/prototype_grad_ratio.py --run-dir sonata/p5e/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0 --weight model/epoch_5.pth --label 'DOS C ep5'
+lartpc/pretraining_studies/probe_orchestration/prototype_grad_ratio.py --run-dir sonata/p5e/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0 --weight model/epoch_36.pth --label 'DOS C ep36'
+lartpc/pretraining_studies/probe_orchestration/prototype_grad_ratio.py --run-dir sonata/p5e/P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0 --weight model/epoch_36.pth --label 'uniform lr8 ep36'
