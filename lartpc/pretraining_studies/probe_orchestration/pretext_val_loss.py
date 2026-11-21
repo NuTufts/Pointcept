@@ -50,6 +50,9 @@ def parse():
                     help="eval (default) = model.eval(): no drop_path, deterministic student; "
                          "train = model.train() (drop_path on, as during training; the EMA update lives in "
                          "after_step so nothing is modified); droppath = eval + only the DropPath modules in train mode")
+    ap.add_argument("--mask-size-cm", type=float, default=None,
+                    help="override the mask patch (island) size, in cm (scaled by the config's coord_scale); default = the run's mask_size_base")
+    ap.add_argument("--mask-ratio", type=float, default=None, help="override the mask ratio; default = the run's mask_ratio_base")
     ap.add_argument("--amp", action="store_true", help="run the forward under fp16 autocast, as a training run with enable_amp=True did")
     return ap.parse_args()
 
@@ -87,6 +90,11 @@ def main():
     model.mask_size = model.mask_size_base
     model.mask_ratio = model.mask_ratio_base
     model.teacher_temp = model.teacher_temp_base
+    coord_scale = float(cfg.get("coord_scale", 1.0))
+    if args.mask_size_cm is not None:  # island-size diagnostic (2026-11-20): evaluate at a different patch size / ratio
+        model.mask_size = args.mask_size_cm / coord_scale
+    if args.mask_ratio is not None:
+        model.mask_ratio = args.mask_ratio
     model.eval()
     if args.model_mode == "train":
         model.train()
@@ -96,9 +104,10 @@ def main():
             if isinstance(m, DropPath):
                 m.train()
     print(f"[{run}] {os.path.relpath(weight, run_dir)} (epoch {ep}, iter {it}) loaded in {time.time()-t0:.0f}s; "
-          f"mask_size {model.mask_size:.4g} mask_ratio {model.mask_ratio} teacher_temp {model.teacher_temp}", flush=True)
+          f"mask_size {model.mask_size:.4g} (= {model.mask_size * coord_scale:.3g} cm) mask_ratio {model.mask_ratio} teacher_temp {model.teacher_temp}", flush=True)
 
     results = dict(run_id=run, weight=weight, epoch=ep, iter_in_epoch=it, seed=args.seed,
+                   mask_size_cm=float(model.mask_size * coord_scale), mask_ratio=float(model.mask_ratio),
                    subset_seed=args.subset_seed, n_events=args.n_events, batch_size=args.batch_size,
                    num_workers=args.num_workers, mode=args.model_mode, amp=args.amp, lists={}, label_version=None)
     init_fn = functools.partial(worker_init_fn, num_workers=args.num_workers, rank=0, seed=args.seed)
