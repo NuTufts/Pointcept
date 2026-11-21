@@ -31,8 +31,14 @@ loss = kl(f5, c5, seg5); loss.backward(); assert f5.grad is not None and torch.i
 with torch.no_grad():
     f6 = f5 - 0.5 * f5.grad
 assert kl(f6, c5, seg5).item() < loss.item(), (kl(f6, c5, seg5).item(), loss.item())
+# (6b) batch scope: two clouds with the SAME features far apart in space -> pooled search finds the cross-cloud twin
+fb = torch.cat([f, f]); cb = torch.cat([c, c + 100.0]); segb = torch.cat([torch.zeros(300, dtype=torch.long), torch.ones(300, dtype=torch.long)])
+lb_cloud = kl(fb, cb, segb, scope="cloud").item(); lb_batch = kl(fb, cb, segb, scope="batch").item()
+assert abs(lb_cloud - l1) < 1e-4, (lb_cloud, l1)   # per cloud: each cloud alone = the random value
+assert lb_batch > 10.0, lb_batch                    # pooled: every point has an exact twin in the other cloud
+lb_batch_r = kl(fb, cb, segb, scope="batch", exclude_radius=0.35).item(); assert lb_batch_r > 10.0  # exclusion is within-cloud only
 # (6) defaults are off
 m = Sonata.__init__.__defaults__
 import inspect
-sig = inspect.signature(Sonata.__init__); assert sig.parameters["koleo_loss_weight"].default == 0.0
-print(f"koleo_loss OK: random {l1:+.3f}, collapsed {l2:.2f}, duplicates {l3a:.1f} -> excluded {l3b:+.3f}, two clouds {lm:+.3f}, grad step {loss.item():.3f} -> {kl(f6, c5, seg5).item():.3f}")
+sig = inspect.signature(Sonata.__init__); assert sig.parameters["koleo_loss_weight"].default == 0.0 and sig.parameters["koleo_scope"].default == "cloud"
+print(f"koleo_loss OK: batch scope twins {lb_batch:.1f} (per cloud {lb_cloud:+.3f}); random {l1:+.3f}, collapsed {l2:.2f}, duplicates {l3a:.1f} -> excluded {l3b:+.3f}, two clouds {lm:+.3f}, grad step {loss.item():.3f} -> {kl(f6, c5, seg5).item():.3f}")

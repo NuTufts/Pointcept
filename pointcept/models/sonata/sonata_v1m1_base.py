@@ -144,6 +144,7 @@ class Sonata(PointModel):
         koleo_num_points=512,
         koleo_exclude_radius=0.0,
         koleo_eps=1e-8,
+        koleo_scope="cloud",
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -198,6 +199,12 @@ class Sonata(PointModel):
         self.koleo_num_points = int(koleo_num_points)
         self.koleo_exclude_radius = float(koleo_exclude_radius)
         self.koleo_eps = float(koleo_eps)
+        # koleo_scope: "cloud" = nearest neighbour searched within each cloud's sample (within-event spreading);
+        # "batch" = the per-cloud samples are pooled and the nearest neighbour is searched over the whole (local) batch,
+        # as DINOv2 does over the images of a batch (dataset-level spreading: features of different events must not
+        # share directions). The spatial exclusion applies within a cloud in both scopes.
+        assert koleo_scope in ("cloud", "batch"), koleo_scope
+        self.koleo_scope = koleo_scope
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -681,14 +688,36 @@ class Sonata(PointModel):
         return q.t()
 
     @staticmethod
-    def koleo_loss(feat, coord, seg, num_points=512, exclude_radius=0.0, eps=1e-8):
+    def koleo_loss(feat, coord, seg, num_points=512, exclude_radius=0.0, eps=1e-8, scope="cloud"):
         """KoLeo regulariser per cloud (DINOv2 Sec. 4; Sablayrolles et al. 2019, Kozachenko-Leonenko entropy
         estimator): sample up to num_points points of the cloud, L2-normalise their features x_i, find each point's
         nearest FEATURE neighbour j != i (if exclude_radius > 0, also excluding points within that spatial radius),
         loss = -mean_i log(||x_i - x_j|| + eps). Averaged over clouds. feat: (n, d); coord: (n, 3), same units as
-        mask_size; seg: (n,) sorted cloud index. fp32 outside autocast; forms an m x m matrix, m <= num_points."""
+        mask_size; seg: (n,) sorted cloud index. fp32 outside autocast; forms an m x m matrix, m <= num_points per
+        cloud (scope "cloud") or m <= num_points x clouds for the pooled search (scope "batch", neighbours in any cloud;
+        the spatial exclusion still applies within a cloud only)."""
         with torch.autocast(device_type="cuda", enabled=False):
             counts = torch.bincount(seg).tolist()
+            if scope == "batch":
+                fs, cs, ss = [], [], []
+                for b, (f, c) in enumerate(zip(feat.split(counts), coord.split(counts))):
+                    n = f.shape[0]
+                    if n == 0:
+                        continue
+                    if n > num_points:
+                        idx = torch.randperm(n, device=f.device)[:num_points]
+                        f, c = f[idx], c[idx]
+                    fs.append(f); cs.append(c); ss.append(torch.full((f.shape[0],), b, dtype=torch.long, device=f.device))
+                if not fs or sum(x.shape[0] for x in fs) < 2:
+                    return feat.float().sum() * 0.0
+                x = F.normalize(torch.cat(fs).float(), dim=-1); c = torch.cat(cs).float(); sb = torch.cat(ss)
+                d = torch.sqrt((2.0 - 2.0 * (x @ x.t())).clamp(min=1e-12))
+                excl = torch.eye(x.shape[0], dtype=torch.bool, device=x.device)
+                if exclude_radius > 0:
+                    excl |= (sb[:, None] == sb[None, :]) & (torch.cdist(c, c) < exclude_radius)
+                dmin = d.masked_fill(excl, float("inf")).min(dim=1).values
+                ok = torch.isfinite(dmin)
+                return -torch.log(dmin[ok] + eps).mean() if ok.any() else feat.float().sum() * 0.0
             losses = []
             for f, c in zip(feat.split(counts), coord.split(counts)):
                 n = f.shape[0]
@@ -942,6 +971,7 @@ class Sonata(PointModel):
                     self.koleo_num_points,
                     self.koleo_exclude_radius,
                     self.koleo_eps,
+                    self.koleo_scope,
                 )
                 result_dict["koleo_loss"] = koleo_loss
                 result_dict["loss"].append(koleo_loss * self.koleo_loss_weight)
