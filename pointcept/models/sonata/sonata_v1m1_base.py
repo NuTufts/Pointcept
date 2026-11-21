@@ -146,6 +146,7 @@ class Sonata(PointModel):
         koleo_eps=1e-8,
         koleo_scope="cloud",
         assignment_mix_weight=0.0,
+        assignment_mix_prior="uniform",
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -216,6 +217,12 @@ class Sonata(PointModel):
         # <term>_softmap_loss / <term>_assign_loss (the <term>_loss entry stays the total that enters the objective).
         assert assignment_mix_weight >= 0, assignment_mix_weight
         self.assignment_mix_weight = float(assignment_mix_weight)
+        # assignment_mix_prior (2026-11-21, PI): the prototype marginal of the mixed-in assignment term's Sinkhorn target.
+        # "uniform" = 1/K per prototype (the 2026-11-20 branches: capacity moved to muon/ghost, led halved); "zipf" = the
+        # model's Zipf prototype_prior (requires sinkhorn_prior="zipf"), so a few heavy prototypes can absorb the dominant
+        # point types and the tail keeps prototypes for the rare ones. Default "uniform" = unchanged behaviour.
+        assert assignment_mix_prior in ("uniform", "zipf"), assignment_mix_prior
+        self.assignment_mix_prior = assignment_mix_prior
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -672,7 +679,11 @@ class Sonata(PointModel):
         over prototypes (teacher_temp) vs the student's per-point log-softmax (student_temp), mean per cloud, mean over
         clouds. pred_sim / teacher_sim: (n, K) matched rows; seg: (n,) cloud index."""
         with torch.no_grad():
-            target = self.sinkhorn_knopp(teacher_sim, self.teacher_temp, prior=None)
+            prior = None
+            if getattr(self, "assignment_mix_prior", "uniform") == "zipf":
+                assert self.prototype_prior is not None, "assignment_mix_prior='zipf' needs sinkhorn_prior='zipf'"
+                prior = self.prototype_prior
+            target = self.sinkhorn_knopp(teacher_sim, self.teacher_temp, prior=prior)
         point_loss = -torch.sum(
             target * F.log_softmax(pred_sim.float() / self.student_temp, dim=-1).clamp(min=-100), dim=-1
         )
