@@ -71,6 +71,8 @@ class PrototypeUsageLogger(HookBase):
         self.trainer.logger.info(f"[PrototypeUsageLogger] Sonata has teacher: {hasattr(sonata_module, 'teacher')}")
         self.trainer.logger.info(f"[PrototypeUsageLogger] Sonata has student: {hasattr(sonata_module, 'student')}")
 
+        self._sonata = sonata_module  # temperatures for the per-point / soft-marginal statistics (2026-11-20)
+
         # Register hooks on teacher heads
         if hasattr(sonata_module, 'teacher') and isinstance(sonata_module.teacher, torch.nn.ModuleDict):
             self.trainer.logger.info(f"[PrototypeUsageLogger] Teacher keys: {list(sonata_module.teacher.keys())}")
@@ -110,12 +112,13 @@ class PrototypeUsageLogger(HookBase):
                 return
             
             # Calculate statistics
+            temp = getattr(self._sonata, "teacher_temp" if name.startswith("teacher") else "student_temp", None) if hasattr(self, "_sonata") else None
             if isinstance(output, tuple):
                 stats = {}
                 for i, o in enumerate(output):
-                    stats[f"output_{i}"] = self._get_stats(o)
+                    stats[f"output_{i}"] = self._get_stats(o, temp)
             else:
-                stats = self._get_stats(output)
+                stats = self._get_stats(output, temp)
 
             # Log to console (brief summary)
             if isinstance(stats, dict) and 'used_count' in stats:
@@ -123,7 +126,9 @@ class PrototypeUsageLogger(HookBase):
                     f"[{self.prefix}/{name}] used={stats['used_count']} "
                     f"unused={stats['unused_percent']:.1f}% "
                     f"tokens/proto={stats['tokens_per_prototype']:.1f} "
-                    f"entropy={stats['assignment_entropy']:.2f}"
+                    f"entropy={stats['assignment_entropy']:.2f} "
+                    f"effP={stats['effective_prototypes']:.0f} effP_soft={stats['effective_prototypes_soft']:.0f} "
+                    f"H_point={stats['point_entropy']:.2f}"
                 )
 
             # Log to tensorboard if available
@@ -161,14 +166,37 @@ class PrototypeUsageLogger(HookBase):
 
         return hook_fn
 
-    def _get_stats(self, output):
-        """Calculate statistics from output with proper distributed synchronization."""
+    def _get_stats(self, output, temp=None):
+        """Calculate statistics from output with proper distributed synchronization.
+
+        2026-11-20 additions (the DOS C-run collapse was visible here only as a falling assignment_entropy):
+          effective_prototypes       exp(entropy of the batch's ARGMAX marginal) = the ladder's effP(argmax); the
+                                     hubness collapse reads 2,800 -> 800 on the DOS C run while used_count stays high
+          effective_prototypes_soft  exp(entropy of the batch's mean softmax(logits / temp)) = the soft marginal
+                                     (uniform by construction of the Sinkhorn / soft-map targets; stays ~4,000)
+          point_entropy              mean per-point entropy of softmax(logits / temp), nats (ln 4096 = 8.32); the
+                                     per-point target breadth: ~3.7 on the uniform objective, ~5.5 on soft-map
+        temp = the module's current teacher_temp (student heads: student_temp); the softmax is computed in chunks."""
         import torch.distributed as dist
         from pointcept.utils.comm import get_world_size
         
         with torch.no_grad():
             # Get assignments by taking argmax of logits
             assignments = output.argmax(dim=-1)  # (tokens,)
+            if temp is None:
+                temp = 0.07
+            soft_sum = torch.zeros(output.shape[-1], dtype=torch.float64, device=output.device)
+            ent_sum = torch.zeros((), dtype=torch.float64, device=output.device)
+            for i in range(0, output.shape[0], 65536):
+                p = torch.softmax(output[i:i + 65536].float() / float(temp), dim=-1)
+                soft_sum += p.sum(0).double()
+                ent_sum += -(p * torch.log(p.clamp(min=1e-30))).sum().double()
+            n_local = torch.tensor(float(output.shape[0]), dtype=torch.float64, device=output.device)
+            if get_world_size() > 1:
+                dist.all_reduce(soft_sum, op=dist.ReduceOp.SUM); dist.all_reduce(ent_sum, op=dist.ReduceOp.SUM); dist.all_reduce(n_local, op=dist.ReduceOp.SUM)
+            soft_p = soft_sum / soft_sum.sum().clamp(min=1e-30)
+            soft_entropy = -(soft_p * torch.log(soft_p.clamp(min=1e-30))).sum()
+            point_entropy = ent_sum / n_local.clamp(min=1)
             
             # Total number of prototypes
             total_prototypes = output.shape[-1]
@@ -201,7 +229,10 @@ class PrototypeUsageLogger(HookBase):
                 "used_count": used_count,
                 "unused_percent": unused_percent,
                 "tokens_per_prototype": tokens_per_prototype,
-                "assignment_entropy": entropy.item()
+                "assignment_entropy": entropy.item(),
+                "effective_prototypes": float(torch.exp(entropy).item()),
+                "effective_prototypes_soft": float(torch.exp(soft_entropy).item()),
+                "point_entropy": float(point_entropy.item()),
             }
         return stats
     
