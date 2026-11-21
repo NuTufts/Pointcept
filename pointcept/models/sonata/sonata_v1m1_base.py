@@ -145,6 +145,7 @@ class Sonata(PointModel):
         koleo_exclude_radius=0.0,
         koleo_eps=1e-8,
         koleo_scope="cloud",
+        assignment_mix_weight=0.0,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -205,6 +206,16 @@ class Sonata(PointModel):
         # share directions). The spatial exclusion applies within a cloud in both scopes.
         assert koleo_scope in ("cloud", "batch"), koleo_scope
         self.koleo_scope = koleo_scope
+        # Mixed target (2026-11-20, PI): in softmap mode, add assignment_mix_weight x the per-POINT assignment loss
+        # (uniform-prior Sinkhorn target over prototypes at teacher_temp, CE against the student's per-point softmax at
+        # student_temp, mean per cloud, mean over clouds = the "assignment" target_mode's loss) to every term's soft-map
+        # loss. Motivation: the soft-map target normalises each prototype over points and leaves the per-point
+        # distribution unconstrained (H(q) ~5.5 nats, argmax hubness, dead prototypes along the DOS C run), while the
+        # per-point Sinkhorn target keeps the per-point codes sharp (H(q) 3.7 nats, effP(argmax) ~3,700 stable). Default 0
+        # = byte-identical soft-map path; no effect in assignment mode; no checkpoint keys. Logged per term as
+        # <term>_softmap_loss / <term>_assign_loss (the <term>_loss entry stays the total that enters the objective).
+        assert assignment_mix_weight >= 0, assignment_mix_weight
+        self.assignment_mix_weight = float(assignment_mix_weight)
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -656,6 +667,26 @@ class Sonata(PointModel):
         point_loss = -torch.sum(target * log_pred, dim=-1) / pred_sim.shape[-1]
         return torch_scatter.segment_coo(point_loss, index=seg, reduce="sum").mean()
 
+    def assignment_loss(self, pred_sim, teacher_sim, seg):
+        """Per-point assignment loss of the "assignment" target_mode with a UNIFORM prototype marginal: Sinkhorn target
+        over prototypes (teacher_temp) vs the student's per-point log-softmax (student_temp), mean per cloud, mean over
+        clouds. pred_sim / teacher_sim: (n, K) matched rows; seg: (n,) cloud index."""
+        with torch.no_grad():
+            target = self.sinkhorn_knopp(teacher_sim, self.teacher_temp, prior=None)
+        point_loss = -torch.sum(
+            target * F.log_softmax(pred_sim.float() / self.student_temp, dim=-1).clamp(min=-100), dim=-1
+        )
+        return torch_scatter.segment_coo(point_loss, index=seg, reduce="mean").mean()
+
+    def mixed_target_loss(self, pred_sim, teacher_sim, seg):
+        """Soft-map loss of a term, plus assignment_mix_weight x the per-point assignment loss when that weight is > 0.
+        Returns (total, softmap, assign); assign is None when the mix is off (then total is the plain soft-map loss)."""
+        softmap = self.softmap_loss(pred_sim, teacher_sim, seg)
+        if self.assignment_mix_weight <= 0:
+            return softmap, softmap, None
+        assign = self.assignment_loss(pred_sim, teacher_sim, seg)
+        return softmap + self.assignment_mix_weight * assign, softmap, assign
+
     @staticmethod
     def sinkhorn_knopp(feat, temp, num_iter=3, prior=None):
         """prior: None = uniform marginal (1/k per prototype, original code path);
@@ -926,11 +957,13 @@ class Sonata(PointModel):
                         reduce="mean",
                     ).mean()
                 else:
-                    mask_loss = self.softmap_loss(
+                    mask_loss, _sm, _as = self.mixed_target_loss(
                         mask_pred_sim[match_index[:, 0]],
                         global_point_.feat[match_index[:, 1]],
                         mask_global_point_.batch[match_index[:, 0]],
                     )
+                    if _as is not None:
+                        result_dict["mask_softmap_loss"], result_dict["mask_assign_loss"] = _sm, _as
                 result_dict["mask_loss"] = mask_loss
                 result_dict["loss"].append(mask_loss * self.mask_loss_weight)
 
@@ -1008,11 +1041,13 @@ class Sonata(PointModel):
                         reduce="mean",
                     ).mean()
                 else:
-                    roll_mask_loss = self.softmap_loss(
+                    roll_mask_loss, _sm, _as = self.mixed_target_loss(
                         mask_pred_sim[match_index[:, 0]],
                         roll_global_point_.feat[match_index[:, 1]],
                         mask_global_point_.batch[match_index[:, 0]],
                     )
+                    if _as is not None:
+                        result_dict["roll_mask_softmap_loss"], result_dict["roll_mask_assign_loss"] = _sm, _as
                 result_dict["roll_mask_loss"] = roll_mask_loss
                 result_dict["loss"].append(roll_mask_loss * self.roll_mask_loss_weight)
         if self.unmask_loss_weight > 0:
@@ -1056,11 +1091,13 @@ class Sonata(PointModel):
                     reduce="mean",
                 ).mean()
             else:
-                unmask_loss = self.softmap_loss(
+                unmask_loss, _sm, _as = self.mixed_target_loss(
                     unmask_pred_sim[match_index[:, 0]],
                     global_point_.feat[principal_view_mask][match_index[:, 1]],
                     local_point_.batch[match_index[:, 0]],
                 )
+                if _as is not None:
+                    result_dict["unmask_softmap_loss"], result_dict["unmask_assign_loss"] = _sm, _as
             result_dict["unmask_loss"] = unmask_loss
             result_dict["loss"].append(unmask_loss * self.unmask_loss_weight)
         result_dict["loss"] = sum(result_dict["loss"])

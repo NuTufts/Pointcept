@@ -2409,6 +2409,47 @@ COORD_SCALE_CM = 179.44046366413568   # NormalizeCoord scale of the lartpc pipel
 _koleo_branch(_cell, 5, 2, "k5w01", 0.1)                         # effP peak (2.08M): DINOv2 weight, 2.5 cm exclusion
 _koleo_branch(_cell, 5, 2, "k5w03", 0.3)                         # weight sensitivity
 _koleo_branch(_cell, 5, 2, "k5w01x10", 0.1, exclude_radius_cm=10.0)  # spread only features of regions >= 10 cm apart
+
+
+def _mix_branch(parent, branch_epoch, n_epochs, tag, weight):
+    """MIXED-TARGET BRANCH of a DOS stable cell (PI 2026-11-20): resume from <parent>/model/epoch_<branch_epoch>.pth at the
+    parent's constant schedules, with assignment_mix_weight x the per-point assignment loss (uniform-prior Sinkhorn target
+    over prototypes, the 'assignment' target_mode's loss) added to every term's soft-map loss. The soft-map target leaves
+    the per-point distribution unconstrained (H(q) ~5.5 nats, argmax hubness, dead prototypes along the DOS C run); the
+    per-point term restores the sharpness the Sinkhorn mode has by construction. StopAtIter after n_epochs."""
+    c = DOSW_CELLS[parent]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    assert c.get("ga", 1) == 1, "mix branches assume gradient_accumulation_steps == 1"
+    bstep = branch_epoch * ipe
+    stop = (branch_epoch + n_epochs) * ipe
+    snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    cell = f"{parent}.{tag}"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    hdr = (f"MIXED-TARGET BRANCH of {parent}: resume from model/epoch_{branch_epoch}.pth (step {bstep:,} = {bstep * c['batch']:,} images)\n"
+           f"at the parent's constant LR / momentum / WD, with assignment_mix_weight={weight:g} x the per-point assignment loss\n"
+           f"(uniform-prior Sinkhorn target over prototypes at teacher_temp vs the student's per-point softmax at student_temp)\n"
+           f"added to each term's soft-map loss (mask / roll-mask / unmask; logged as <term>_softmap_loss / <term>_assign_loss).\n"
+           f"{n_epochs} more epochs: StopAtIter at step {stop:,} = {stop * c['batch']:,} images, snapshots at every epoch boundary\n"
+           f"(decision axis: H(q), effP of the teacher argmax, dead prototypes, instance silhouette / kNN, then the probe). Everything else = {parent}.")
+    _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
+         WD_HOOK_EXTRA=", cooldown_iters=0",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
+                             f"\n    assignment_mix_weight={weight:g},   # per-point assignment loss mixed into the soft-map loss (every term)"),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+_mix_branch(_cell, 5, 2, "m5a05", 0.5)     # effP peak (2.08M): mix 0.5
+_mix_branch(_cell, 5, 2, "m5a1", 1.0)      #                    mix 1.0
+_mix_branch(_cell, 13, 2, "m13a1", 1.0)    # loss / H(q) minimum (5.4M): does the per-point term reverse the late broadening?
 _gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
 
