@@ -74,3 +74,19 @@ hm = Sonata.prototype_decorrelation_loss(sim_dup, 10**9, margin=0.9)
 assert abs(hm.item() - (1 - 0.9) ** 2) < 0.01, hm.item()
 assert torch.allclose(Sonata.prototype_decorrelation_loss(sim_dup, 10**9, margin=0.0), dec_dup)
 print(f"decorr margin OK: dup at m0.9 {hm.item():.4f} (expected {(1-0.9)**2:.4f})")
+# head-only geometry: with features F (n, d) confined to an r-dim subspace, the gradient of the decorr/hinge loss w.r.t.
+# a prototype q lies IN that subspace (correlation is shift- and scale-free in each column, and d sim/dq = F^T), so the
+# term cannot push a prototype off the data subspace (KoLeo's escape); it only rotates its in-subspace projection.
+n_, d_, r_ = 3000, 64, 12
+basis = torch.linalg.qr(torch.randn(d_, r_))[0]                 # (d, r) orthonormal
+Fe = torch.randn(n_, r_) @ basis.t()                             # features in the subspace
+Q = torch.randn(48, d_); Q[1] = Q[0] + 0.01 * torch.randn(d_)     # a near-duplicate pair
+Q = Q.requires_grad_(True)
+simQ = Fe @ Q.t()                                                # (n, K) similarities
+lossQ = Sonata.prototype_decorrelation_loss(simQ, 10**9, margin=0.9); lossQ.backward()
+g = Q.grad; g_in = (g @ basis) @ basis.t(); g_out = g - g_in
+assert g.norm() > 0 and g_out.norm() < 1e-4 * g.norm(), (g_out.norm().item(), g.norm().item())
+qin = (Q.detach() @ basis) @ basis.t()                           # in-subspace components
+rad = (g * qin).sum(1) / qin.norm(dim=1)                          # radial (norm-changing) part of the in-subspace gradient
+assert rad.abs().max() < 1e-3 * g.norm(dim=1).max(), rad.abs().max().item()   # first-order rotation only
+print(f"head-only geometry OK: |grad| {g.norm():.3e}, out-of-subspace {g_out.norm():.1e}, radial {rad.abs().max():.1e}")
