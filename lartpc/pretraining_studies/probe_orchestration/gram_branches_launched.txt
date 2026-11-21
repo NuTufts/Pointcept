@@ -33,3 +33,4 @@
 2026-11-21T13:29:25 P5E.Sc1.b192lr16m994dosw.pd13h9w02f 7432105
 2026-11-21T13:29:30 P5E.Sc1.b192lr16m994dosw.pd13h9w1 7432106
 2026-11-21T13:31:30 HELD pd13h9w1 7432106 (PI: run pd13h9w02 and pd13h9w02f first)
+2026-11-21T16:11:21 P5E.Sc1.b192lr16m994dosw.pd13h9w1 7432106 RELEASED (PI: release the third job with the higher weight)
