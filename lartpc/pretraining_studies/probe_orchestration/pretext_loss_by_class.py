@@ -80,6 +80,8 @@ def parse():
                     help="evaluate the frozen checkpoint with this teacher temperature instead of the config's teacher_temp_base "
                          "(2026-11-05 target-entropy-floor baseline: pure re-temperature shift of H(q) / KL, no retraining)")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--mask-size-cm", type=float, default=None, help="override the mask patch (island) size in cm (scaled by the config's coord_scale)")
+    ap.add_argument("--mask-ratio", type=float, default=None, help="override the mask ratio")
     return ap.parse_args()
 
 
@@ -225,6 +227,12 @@ def main():
     model = build_model(cfg.model).cuda()
     ep, it = load_checkpoint(model, weight)
     model.mask_size, model.mask_ratio, model.teacher_temp = model.mask_size_base, model.mask_ratio_base, model.teacher_temp_base
+    coord_scale = float(cfg.get("coord_scale", 1.0))
+    if args.mask_size_cm is not None:  # island-size diagnostic (2026-11-20)
+        model.mask_size = args.mask_size_cm / coord_scale
+    if args.mask_ratio is not None:
+        model.mask_ratio = args.mask_ratio
+    print(f"mask_size {model.mask_size:.4g} (= {model.mask_size * coord_scale:.3g} cm) mask_ratio {model.mask_ratio}", flush=True)
     if args.teacher_temp is not None:
         model.teacher_temp = args.teacher_temp
     model.eval()
@@ -234,6 +242,7 @@ def main():
     K = len(CLASS_NAMES) + 1   # +1 for the -1 (unlabelled) bin at index 0
 
     results = dict(run_id=run, weight=weight, epoch=ep, iter_in_epoch=it, images_seen=int(m_img.group(1)) if m_img else None,
+                   mask_size_cm=float(model.mask_size * coord_scale), mask_ratio=float(model.mask_ratio),
                    seed=args.seed, subset_seed=args.subset_seed, n_events=args.n_events, batch_size=args.batch_size,
                    mode="eval", class_names=["unlabelled"] + CLASS_NAMES, terms=terms,
                    teacher_temp=float(model.teacher_temp), student_temp=float(model.student_temp), lists={}, label_version=None)
