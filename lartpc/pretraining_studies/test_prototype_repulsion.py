@@ -67,3 +67,10 @@ assert Sonata.prototype_decorrelation_loss(s3, 10**9) < l2, "step did not lower 
 src = inspect.getsource(Sonata.forward)
 assert 'self.prototype_repulsion == "decorr"' in src and "prototype_repulsion_detach_features" in src and "with torch.no_grad():" in src
 print(f"decorr OK: random {dec.item():.3f} (floor {floor:.3f}), duplicated {dec_dup.item():.3f}, subsample {dec_sub.item():.3f}")
+# margin (hinge on |C|): zero for independent columns at m=0.5, +1 per perfect sibling at m -> (1-m)^2 each, default 0 = plain
+assert sig["prototype_repulsion_corr_margin"].default == 0.0
+assert Sonata.prototype_decorrelation_loss(sim, 10**9, margin=0.5).item() == 0.0
+hm = Sonata.prototype_decorrelation_loss(sim_dup, 10**9, margin=0.9)
+assert abs(hm.item() - (1 - 0.9) ** 2) < 0.01, hm.item()
+assert torch.allclose(Sonata.prototype_decorrelation_loss(sim_dup, 10**9, margin=0.0), dec_dup)
+print(f"decorr margin OK: dup at m0.9 {hm.item():.4f} (expected {(1-0.9)**2:.4f})")

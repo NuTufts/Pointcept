@@ -153,6 +153,7 @@ class Sonata(PointModel):
         prototype_repulsion_eps=1e-8,
         prototype_repulsion_num_points=16384,
         prototype_repulsion_detach_features=False,
+        prototype_repulsion_corr_margin=0.0,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -249,6 +250,13 @@ class Sonata(PointModel):
         assert prototype_repulsion in ("koleo", "hinge", "decorr"), prototype_repulsion
         self.prototype_repulsion_num_points = int(prototype_repulsion_num_points)
         self.prototype_repulsion_detach_features = bool(prototype_repulsion_detach_features)
+        # prototype_repulsion_corr_margin (2026-11-21): 0 = plain Barlow-Twins sum of squared correlations, which on the
+        # checkpoints is dominated by the low effective rank of the features (usage rank 9-34 for 4,096 prototypes gives a
+        # floor of K/rank - 1 = 180-450 per prototype that no head-only rotation can remove); m > 0 = hinge
+        # mean_k sum_{j!=k} relu(|C_kj| - m)^2, which penalises only the near-duplicate pairs (|C| > 0.99 siblings:
+        # 12 % of prototypes at DOS epoch 5, 84 % at epoch 13, 98 % at epoch 36; uniform head 24-39 %).
+        assert 0.0 <= prototype_repulsion_corr_margin < 1.0, prototype_repulsion_corr_margin
+        self.prototype_repulsion_corr_margin = float(prototype_repulsion_corr_margin)
         self.prototype_repulsion_weight = float(prototype_repulsion_weight)
         self.prototype_repulsion = prototype_repulsion
         self.prototype_repulsion_margin = float(prototype_repulsion_margin)
@@ -720,7 +728,7 @@ class Sonata(PointModel):
             return pen.sum(dim=1).mean()
 
     @staticmethod
-    def prototype_decorrelation_loss(pred_sim, num_points=16384, eps=1e-6, return_corr=False):
+    def prototype_decorrelation_loss(pred_sim, num_points=16384, eps=1e-6, return_corr=False, margin=0.0):
         """Barlow-Twins-type decorrelation along the prototype axis. pred_sim: (n, K) student prototype similarities of
         the points of a batch; up to num_points random rows; each column z-scored over those points; C = Z^T Z / n;
         loss = mean over k of sum_{j != k} C_kj^2 (the finite-sample floor is ~(K-1)/n). fp32 outside autocast."""
@@ -732,6 +740,8 @@ class Sonata(PointModel):
             z = (x - x.mean(dim=0, keepdim=True)) / (x.std(dim=0, unbiased=False, keepdim=True) + eps)
             c = z.t() @ z / z.shape[0]
             off = c - torch.diag_embed(torch.diagonal(c))
+            if margin > 0:
+                off = F.relu(off.abs() - margin)   # hinge: only near-duplicate pairs (|C| > margin) are penalised
             loss = (off ** 2).sum() / c.shape[0]
             return (loss, c) if return_corr else loss
 
@@ -1091,7 +1101,8 @@ class Sonata(PointModel):
                             emb = h.mlp(mask_global_point_.feat)
                             emb = nn.functional.normalize(emb, dim=-1, p=2, eps=1e-6 if emb.dtype == torch.float16 else 1e-12)
                         sim = h.prototype(emb)
-                    rep_loss = self.prototype_decorrelation_loss(sim, self.prototype_repulsion_num_points, 1e-6)
+                    rep_loss = self.prototype_decorrelation_loss(sim, self.prototype_repulsion_num_points, 1e-6,
+                                                                 margin=self.prototype_repulsion_corr_margin)
                 else:
                     heads = [self.student[k] for k in ("mask_head", "unmask_head") if k in self.student]
                     rep_loss = torch.stack([

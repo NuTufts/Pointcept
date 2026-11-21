@@ -59,7 +59,9 @@ ev = torch.linalg.eigvalsh(c).clamp_min(0); p = ev / ev.sum(); erank = float(tor
 std = x.std(dim=0); q = lambda t, qs: [float(torch.quantile(t, qq)) for qq in qs]
 w = [v for k_, v in model.student.mask_head.state_dict().items() if k_.startswith("prototype.") and ("original1" in k_ or "weight_v" in k_)][0]
 kol = float(Sonata.prototype_repulsion_loss(w, "koleo"))
-res = dict(label=args.label or run, run_id=run, weight=os.path.relpath(weight, run_dir), epoch=ep, iter=it, n_points_pooled=npts, K=K,
+hinge = {f"m{m}": float((torch.nn.functional.relu(off.abs() - m) ** 2).sum() / K) for m in (0.9, 0.95, 0.99)}
+rank_floor = K / erank - 1.0
+res = dict(label=args.label or run, decorr_hinge=hinge, rank_floor=rank_floor, run_id=run, weight=os.path.relpath(weight, run_dir), epoch=ep, iter=it, n_points_pooled=npts, K=K,
            decorr_loss_16k_mean=float(np.mean([b["loss16k"] for b in per_batch])), decorr_loss_batch_all_mean=float(np.mean([b["loss_all"] for b in per_batch])),
            decorr_loss_pooled=float(loss_pool), floor_pooled=(K - 1) / npts, floor_16k=(K - 1) / 16384,
            corr_effective_rank=erank, frac_sibling_gt_0p9=float((amax > 0.9).float().mean()), frac_sibling_gt_0p99=float((amax > 0.99).float().mean()),
@@ -68,6 +70,6 @@ res = dict(label=args.label or run, run_id=run, weight=os.path.relpath(weight, r
 print(json.dumps(res))
 print(f"{res['label']:22s} {res['weight']:40s} decorr 16k {res['decorr_loss_16k_mean']:7.2f} pooled {res['decorr_loss_pooled']:7.2f} (floor {res['floor_pooled']:.3f}) | "
       f"usage eff.rank {erank:6.1f} | sibling |C|>0.9 {res['frac_sibling_gt_0p9']:.3f} >0.99 {res['frac_sibling_gt_0p99']:.3f} | |C|max med {res['abs_corr_max_quantiles']['q50']:.3f} | "
-      f"col std q01/q50 {res['col_std_quantiles']['q01']:.4f}/{res['col_std_quantiles']['q50']:.4f} | KoLeo {kol:.2f}")
+      f"rank floor {rank_floor:6.1f} | hinge m0.9/0.95/0.99 {hinge['m0.9']:7.2f} {hinge['m0.95']:7.2f} {hinge['m0.99']:7.3f} | KoLeo {kol:.2f}")
 os.makedirs(os.path.dirname(args.out), exist_ok=True)
 with open(args.out, "a") as f: f.write(json.dumps(res) + "\n")
