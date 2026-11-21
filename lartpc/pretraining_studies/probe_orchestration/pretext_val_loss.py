@@ -22,7 +22,7 @@ checkpoints get the common-input re-evaluation that the loss-axis offset needs.
 Writes JSON: per list, mean of loss / mask_loss / roll_mask_loss / unmask_loss
 over batches, plus the gap (train - val).
 """
-import argparse, copy, functools, json, os, sys, time
+import argparse, re, copy, functools, json, os, sys, time
 from collections import defaultdict
 import numpy as np
 import torch
@@ -80,7 +80,10 @@ def main():
     run_dir = os.path.abspath(args.run_dir.rstrip("/"))
     run = os.path.basename(run_dir)
     weight = args.weight if os.path.isabs(args.weight) else os.path.join(run_dir, args.weight)
-    out = args.out or os.path.join(run_dir, f"pretext_loss_{args.label_version}_seed{args.seed}.json")
+    # default name carries the weight's img<N> tag when it has one (2026-11-21: four parent snapshots run in parallel
+    # without --out all wrote the same untagged file); untagged weights (model/epoch_N.pth) still need --out
+    _tag = re.search(r"_img(\d+)\.pth$", os.path.basename(args.weight))
+    out = args.out or os.path.join(run_dir, f"pretext_loss_{args.label_version}_seed{args.seed}{'_img' + _tag.group(1) if _tag else ''}.json")
     cfg = Config.fromfile(os.path.join(run_dir, "config.py"))
     t0 = time.time()
     model = build_model(cfg.model).cuda()
