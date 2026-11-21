@@ -133,7 +133,9 @@ class PrototypeUsageLogger(HookBase):
 
             # Log to tensorboard if available
             if hasattr(self.trainer, 'writer') and self.trainer.writer is not None:
-                global_step = self.trainer.comm_info.get("iter", 0)
+                # global optimizer-step index (2026-11-20: comm_info["iter"] is the iteration WITHIN the epoch, so the
+                # tensorboard curves of all epochs used to overlap on 0..iters_per_epoch)
+                global_step = self.trainer.epoch * len(self.trainer.train_loader) + self.trainer.comm_info.get("iter", 0)
 
                 # Log metrics to tensorboard
                 for stat_name, stat_value in stats.items():
