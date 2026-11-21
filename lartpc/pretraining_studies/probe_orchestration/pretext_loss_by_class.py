@@ -101,6 +101,9 @@ class Recorder:
     def __enter__(self):
         m, rec, ts = self.model, self, self.ts
         self._orig = (self.mod.torch_scatter, m.match_neighbour, m.up_cast, m.sinkhorn_knopp)
+        # Mixed target (assignment_mix_weight > 0 in softmap mode): every term runs softmap_loss THEN assignment_loss, so the
+        # soft-map hooks record the term (comparable with the DOS ladder) and the assignment-component hooks are skipped.
+        self.mixing = getattr(m, "target_mode", "assignment") == "softmap" and float(getattr(m, "assignment_mix_weight", 0.0)) > 0
 
         class TS:  # proxy for the torch_scatter module inside the Sonata namespace
             def __getattr__(self, name):
@@ -108,7 +111,8 @@ class Recorder:
 
             def segment_coo(self, src, index, reduce="sum", **kw):
                 if reduce in ("mean", "sum") and src.dim() == 1:   # the three per-point loss reductions (sum = softmap mode)
-                    rec.losses.append(src.detach())
+                    if not (rec.mixing and reduce == "mean"):   # mixed target: skip the assignment component (reduce=mean)
+                        rec.losses.append(src.detach())
                 return ts.segment_coo(src, index, reduce=reduce, **kw)
 
         self.mod.torch_scatter = TS()
@@ -122,6 +126,8 @@ class Recorder:
 
         def sk(feat, temp, num_iter=3, **kw):
             q = osk(feat, temp, num_iter, **kw)
+            if rec.mixing:   # mixed target: sinkhorn_knopp is only the assignment component; the soft-map hook records the term
+                return q
             rec.entropies.append(-(q * q.clamp(min=1e-12).log()).sum(-1).detach()); rec.protos.append(q.argmax(-1).detach())
             rec.sims.append(feat.detach()); rec.joints.append(q.detach())   # assignment: J = q (rows sum to 1)
             return q
