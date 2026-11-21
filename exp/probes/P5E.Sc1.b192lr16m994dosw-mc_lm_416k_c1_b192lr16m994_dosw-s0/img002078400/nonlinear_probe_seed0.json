@@ -1,0 +1,85 @@
+{
+ "run_id": "P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0",
+ "img": "img002078400",
+ "weight": "/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept/sonata/p5e/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0/snapshot/snapshot_iter0010825_img2078400.pth",
+ "epoch": 4,
+ "iter_in_epoch": 2165,
+ "D": 400,
+ "fit_points": 1198258,
+ "fit_per_class": {
+  "electron": 150000,
+  "muon": 150000,
+  "pion": 150000,
+  "proton": 150000,
+  "gamma": 150000,
+  "michel": 148258,
+  "delta": 150000,
+  "led": 150000
+ },
+ "test_points": 1000000,
+ "args": {
+  "probe_dir": "exp/probes/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0/img002078400",
+  "seed": 0,
+  "num_workers": 12,
+  "batch_size": null,
+  "fit_per_class": 150000,
+  "test_points": 1000000,
+  "knn_k": 20,
+  "knn_tau": 0.07,
+  "mlp_hidden": 1024,
+  "mlp_dropout": 0.1,
+  "steps": 6000,
+  "train_batch": 8192,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "max_batches": null,
+  "out": null
+ },
+ "readouts": {
+  "linear": {
+   "accuracy": 0.808571,
+   "miou": 0.5179432493236329,
+   "per_class_iou": {
+    "electron": 0.6734007402845924,
+    "muon": 0.8277836246349719,
+    "pion": 0.26241458282905394,
+    "proton": 0.7023237923442184,
+    "gamma": 0.49485330226377666,
+    "michel": 0.29084223428471373,
+    "delta": 0.4925173405892455,
+    "led": 0.39941037735849055
+   },
+   "seconds": 4.478033781051636
+  },
+  "mlp": {
+   "accuracy": 0.868518,
+   "miou": 0.5911716253998625,
+   "per_class_iou": {
+    "electron": 0.7055107509482323,
+    "muon": 0.9001856257350638,
+    "pion": 0.32744035584310555,
+    "proton": 0.7505340354028056,
+    "gamma": 0.5330314279605839,
+    "michel": 0.4117133560828506,
+    "delta": 0.5842762562028805,
+    "led": 0.5166811950233774
+   },
+   "seconds": 30.252607583999634
+  },
+  "knn": {
+   "accuracy": 0.745912,
+   "miou": 0.4192689619155652,
+   "per_class_iou": {
+    "electron": 0.5683175936965751,
+    "muon": 0.7843048374979792,
+    "pion": 0.15903205054187355,
+    "proton": 0.5739624494898756,
+    "gamma": 0.35040639453949435,
+    "michel": 0.18211158925656626,
+    "delta": 0.42171676665276486,
+    "led": 0.3143000136493926
+   },
+   "seconds": 26.124346256256104
+  }
+ }
+}
