@@ -2365,6 +2365,50 @@ _gram_branch(_cell, 5, 2, "g5f30", 30.0)                          # weight sensi
 # w x drift is the initial anchoring pressure; w 10 default, w 30 sensitivity. NOT launched by the generator.
 _gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)       # late model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t10", GRAM_W, gram_teacher_epoch=10)     # late model, probe-peak teacher
+
+
+def _koleo_branch(parent, branch_epoch, n_epochs, tag, weight, exclude_radius_cm=2.5, num_points=512):
+    """KoLeo BRANCH of a DOS stable cell (PI 2026-11-20; DINOv2 Sec. 4): resume from <parent>/model/epoch_<branch_epoch>.pth
+    at the parent's constant schedules plus koleo_loss_weight x the KoLeo feature-spreading term on the student's pre-head
+    up-cast features (per cloud sample of num_points points; spatial neighbours within exclude_radius_cm excluded from the
+    nearest-neighbour search so the term never fights the up-cast's local smoothness). StopAtIter after n_epochs."""
+    c = DOSW_CELLS[parent]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    assert c.get("ga", 1) == 1, "koleo branches assume gradient_accumulation_steps == 1"
+    bstep = branch_epoch * ipe
+    stop = (branch_epoch + n_epochs) * ipe
+    snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    cell = f"{parent}.{tag}"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    radius = exclude_radius_cm / COORD_SCALE_CM
+    hdr = (f"KOLEO BRANCH of {parent} (DINOv2 Sec. 4): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} = {bstep * c['batch']:,}\n"
+           f"images) at the parent's constant LR / momentum / WD, plus koleo_loss_weight={weight:g} x the KoLeo term\n"
+           f"-mean_i log(min_j ||x_i - x_j|| + eps) on {num_points} sampled points per cloud of the student's L2-normalised pre-head\n"
+           f"features (spatial neighbours within {exclude_radius_cm:g} cm excluded). {n_epochs} more epochs: StopAtIter at step {stop:,} =\n"
+           f"{stop * c['batch']:,} images, snapshots at every epoch boundary (matched-images read-outs vs the parent's ladder;\n"
+           f"decision axis: effP of the teacher argmax, instance silhouette / kNN, then the probe). Everything else = {parent}.")
+    _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
+         WD_HOOK_EXTRA=", cooldown_iters=0",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
+                             f"\n    koleo_loss_weight={weight:g},   # KoLeo feature-spreading term (DINOv2 Sec. 4)"
+                             f"\n    koleo_num_points={num_points},    # sampled points per cloud"
+                             f"\n    koleo_exclude_radius={radius:.6g},  # = {exclude_radius_cm:g} cm: spatial neighbours excluded from the NN search"),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
+         **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+COORD_SCALE_CM = 179.44046366413568   # NormalizeCoord scale of the lartpc pipeline: 1 coord unit = 179.44 cm
+_koleo_branch(_cell, 5, 2, "k5w01", 0.1)                         # effP peak (2.08M): DINOv2 weight, 2.5 cm exclusion
+_koleo_branch(_cell, 5, 2, "k5w03", 0.3)                         # weight sensitivity
+_koleo_branch(_cell, 5, 2, "k5w01x10", 0.1, exclude_radius_cm=10.0)  # spread only features of regions >= 10 cm apart
 _gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
 

@@ -140,6 +140,10 @@ class Sonata(PointModel):
         gram_teacher_refresh_iters=None,
         gram_start_iter=0,
         gram_teacher_weight=None,
+        koleo_loss_weight=0.0,
+        koleo_num_points=512,
+        koleo_exclude_radius=0.0,
+        koleo_eps=1e-8,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -181,6 +185,19 @@ class Sonata(PointModel):
         # resume a LATE, degraded model and anchor its features to an EARLY teacher's Gram structure).
         # None (default) = copy of the teacher at the first anchored step, as above.
         self.gram_teacher_weight = gram_teacher_weight
+        # KoLeo regulariser (2026-11-20, PI; DINOv2 Sec. 4, Sablayrolles et al. 2019): koleo_loss_weight > 0 adds, on the
+        # student's pre-head up-cast features of the (masked) global views, -mean_i log(min_{j != i} ||x_i - x_j|| + eps)
+        # over a random sample of koleo_num_points points per cloud (x L2-normalised), i.e. the Kozachenko-Leonenko
+        # differential-entropy estimate of the feature distribution on the sphere, which pushes each feature away from
+        # its nearest feature neighbour. koleo_exclude_radius > 0 (coord units, as mask_size) excludes spatial neighbours
+        # within that radius from the search, so the term spreads features of DISTINCT regions and never fights the
+        # local smoothness of the up-cast (points of one ~1 cm up-cast cell share a feature: use a radius > cell size).
+        # Default 0 = byte-identical Sonata path; no checkpoint keys.
+        assert koleo_loss_weight >= 0, koleo_loss_weight
+        self.koleo_loss_weight = float(koleo_loss_weight)
+        self.koleo_num_points = int(koleo_num_points)
+        self.koleo_exclude_radius = float(koleo_exclude_radius)
+        self.koleo_eps = float(koleo_eps)
         self._gram_teacher_holder = []
         # Prototype marginal of the Sinkhorn-Knopp target (2026-10-31, PI: DOS /
         # Zipf-Sinkhorn test, arXiv 2512.11465). "uniform" = Sonata's equipartition
@@ -663,6 +680,37 @@ class Sonata(PointModel):
         q *= n  # the columns must sum to 1 so that Q is an assignment
         return q.t()
 
+    @staticmethod
+    def koleo_loss(feat, coord, seg, num_points=512, exclude_radius=0.0, eps=1e-8):
+        """KoLeo regulariser per cloud (DINOv2 Sec. 4; Sablayrolles et al. 2019, Kozachenko-Leonenko entropy
+        estimator): sample up to num_points points of the cloud, L2-normalise their features x_i, find each point's
+        nearest FEATURE neighbour j != i (if exclude_radius > 0, also excluding points within that spatial radius),
+        loss = -mean_i log(||x_i - x_j|| + eps). Averaged over clouds. feat: (n, d); coord: (n, 3), same units as
+        mask_size; seg: (n,) sorted cloud index. fp32 outside autocast; forms an m x m matrix, m <= num_points."""
+        with torch.autocast(device_type="cuda", enabled=False):
+            counts = torch.bincount(seg).tolist()
+            losses = []
+            for f, c in zip(feat.split(counts), coord.split(counts)):
+                n = f.shape[0]
+                if n < 2:
+                    continue
+                if n > num_points:
+                    idx = torch.randperm(n, device=f.device)[:num_points]
+                    f, c = f[idx], c[idx]
+                x = F.normalize(f.float(), dim=-1)
+                d = torch.sqrt((2.0 - 2.0 * (x @ x.t())).clamp(min=1e-12))  # chord distance on the sphere
+                excl = torch.eye(x.shape[0], dtype=torch.bool, device=x.device)
+                if exclude_radius > 0:
+                    excl |= torch.cdist(c.float(), c.float()) < exclude_radius
+                d = d.masked_fill(excl, float("inf"))
+                dmin = d.min(dim=1).values
+                ok = torch.isfinite(dmin)
+                if ok.any():
+                    losses.append(-torch.log(dmin[ok] + eps).mean())
+            if not losses:
+                return feat.float().sum() * 0.0
+            return torch.stack(losses).mean()
+
     def generate_mask(self, coord, offset):
         batch = offset2batch(offset)
         mask_size = self.mask_size
@@ -884,6 +932,19 @@ class Sonata(PointModel):
                     )
                     result_dict["gram_loss"] = gram_loss
                     result_dict["loss"].append(gram_loss * self.gram_loss_weight)
+
+            if self.koleo_loss_weight > 0 and self.training:
+                # KoLeo on the student's pre-head up-cast features of the (masked) global views (see __init__)
+                koleo_loss = self.koleo_loss(
+                    mask_global_point_.feat,
+                    mask_global_point_.coord,
+                    mask_global_point_.batch,
+                    self.koleo_num_points,
+                    self.koleo_exclude_radius,
+                    self.koleo_eps,
+                )
+                result_dict["koleo_loss"] = koleo_loss
+                result_dict["loss"].append(koleo_loss * self.koleo_loss_weight)
 
             if self.roll_mask_loss_weight > 0:
                 roll_global_point_ = self.roll_point(global_point_)

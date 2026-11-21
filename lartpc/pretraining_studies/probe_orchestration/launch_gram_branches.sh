@@ -13,7 +13,7 @@ CCELL=P5E.Sc1.b192lr16m994dosw
 CRUN=$REPO/sonata/p5e/${CCELL}-mc_lm_416k_c1_b192lr16m994_dosw-s0
 GPUOPTS="--partition=gpu,blackwell --constraint=h200|b200 --gres=gpu:4 --cpus-per-task=56 --mem=400G --time=03:30:00"
 CONT=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
-declare -A EP=([g5f]=5 [g5r]=5 [g5f30]=5 [g10f]=10 [g10r]=10 [r36t5]=36 [r36t10]=36 [r36t5w30]=36 [r18t5]=18)   # r* = restoration branches (late model, early Gram teacher)
+declare -A EP=([g5f]=5 [g5r]=5 [g5f30]=5 [g10f]=10 [g10r]=10 [r36t5]=36 [r36t10]=36 [r36t5w30]=36 [r18t5]=18 [k5w01]=5 [k5w03]=5 [k5w01x10]=5)   # k* = KoLeo branches (PI 2026-11-20)   # r* = restoration branches (late model, early Gram teacher)
 TAGS=${*:-g5f g5r g10f g10r g5f30}
 cd $PO
 for tag in $TAGS; do
