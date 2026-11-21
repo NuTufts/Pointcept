@@ -15,3 +15,6 @@
 7415350 island_large cmds_island_large_2026-11-20.txt
 7415590 nonlin_probe cmds_nonlinear_probe_2026-11-20.txt
 7415617 w30_readout cmds_w30_readout2_2026-11-20.txt
+2026-11-20T22:12:04 P5E.Sc1.b192lr16m994dosw.m5a05 7416243
+2026-11-20T22:12:09 P5E.Sc1.b192lr16m994dosw.m5a1 7416246
+2026-11-20T22:12:14 P5E.Sc1.b192lr16m994dosw.m13a1 7416247
