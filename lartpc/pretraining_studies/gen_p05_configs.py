@@ -245,7 +245,7 @@ model = dict(
 @MODEL_EXTRA@    num_global_view=2,
     num_local_view=6,
     mask_size_start=2.0 / coord_scale,
-    mask_size_base=15.0 / coord_scale,
+    mask_size_base=@MASK_SIZE_CM@ / coord_scale,
     mask_size_warmup_ratio=0.06,
     mask_ratio_start=0.2,
     mask_ratio_base=@MASK_RATIO_BASE@,
@@ -1254,6 +1254,7 @@ def build_ssl(run_id, filename, header, overrides):
         EXTRA_MODEL_KWARGS=overrides.get("EXTRA_MODEL_KWARGS", ""),   # appended after student_temp (default: nothing)
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
+        MASK_SIZE_CM=overrides.get("MASK_SIZE_CM", "15.0"),   # mask cube side in cm (2026-11-21 island cells: 5.0)
         # LR schedule block (2026-11-10): default = the OneCycle cosine (byte-identical); the WSD
         # cell (P5E.Sc2.lr8wsd) overrides it with WSDLR and adds a WD cooldown.
         SCHEDULER_BLOCK=overrides.get("SCHEDULER_BLOCK", SCHEDULER_ONECYCLE),
@@ -2091,12 +2092,14 @@ def _dos_model_extra(zipf_alpha="1.3"):
 
 
 def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
-               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3"):
+               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3", overrides=None):
     """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up).
     batch = the MICRO-batch (cfg.batch_size, one GPU); ga = gradient_accumulation_steps (effective batch
     = batch * ga; the scheduler / WD / Sonata schedules and `warmup` are in OPTIMIZER steps, while
-    snapshot_at_iters and StopAtIter count loader iterations = micro-batches). warmup None = 1,560."""
+    snapshot_at_iters and StopAtIter count loader iterations = micro-batches). warmup None = 1,560.
+    overrides: extra template fields (e.g. MASK_SIZE_CM / MASK_RATIO_BASE), inherited by the branches."""
     warmup = DOSW_WARMUP_ITERS if warmup is None else int(warmup)
+    overrides = dict(overrides or {})
     if ga > 1:
         runtime_extra = f"gradient_accumulation_steps = {int(ga)}\n" + runtime_extra
     ipe = N_MC_TRAIN_FILES // batch
@@ -2109,11 +2112,11 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
          WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (no cooldown in the main run)"),
-         **WIDTH_S)
+         **WIDTH_S, **overrides)
     P5E_TIER_CELLS.append((cell, run_id, fname))
     DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr, ga=int(ga),
                             warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra,
-                            zipf_alpha=zipf_alpha)
+                            zipf_alpha=zipf_alpha, overrides=overrides)
 
 
 def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
@@ -2147,7 +2150,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
                              f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
                              f"\n    momentum_cooldown_start={bstep_opt},"),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
-         **WIDTH_S)
+         **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2284,6 +2287,50 @@ _dosw_cell(_cell, "mc_lm_416k_c1_b192lr16m994_dosw", "pretrain-sonata-p5e-sc1-b1
 _dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")       # C/4 point: 3,897 steps
 _dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")    # C/2 point: 7,794 steps
 _dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")    # C point: 15,588 steps
+
+
+# ISLAND-MASK cells and the lower-LR C cell (PI 2026-11-21 20:00: "let's begin with the spacing and learning rate").
+# The DOS C run's probe peaks at 4.16M images and the head collapses (hubness) while every head-side remedy (KoLeo /
+# mixed target / Zipf marginal / decorrelation hinge) leaves the probe within +-0.005 -> feature-side levers next.
+# (a) SPACING: the student's visible islands shrink from 15 cm cubes to 5 cm cubes (generate_mask tiles each view into
+#     mask_size cubes and removes a random mask_ratio of them; along a track the mean gap is mask_size x ratio/(1-ratio)):
+#     i5r70 = 5 cm islands, ratio 0.7 (= the parent's visible fraction, ~12 cm gaps; isolates the island-size change, mask
+#     loss comparable with the parent), i5r85 = 5 cm, ratio 0.85 (~28 cm gaps, aggressive bracket). C/12 pair at the
+#     batch-192 recipe of P5E.Sc12.b192lr32m994dosw (lr32, momentum 0.994, 4-GPU DDP, ~2.7 h) with cd1 / cd3 cooled
+#     branches; verdict on the cooled cd3 probe (baseline 0.5773), LDA, effP / I/H, 100-event zero-shot ARI / silhouette
+#     and the island diagnostic at 15 / 50 cm (context sensitivity). Mask warm-up unchanged (2 cm -> 5 cm, 0.2 -> ratio).
+# (b) LEARNING RATE: P5E.Sc1.b192lr8m994dosw = the C run at lr 0.8e-3 (half the C run's 1.6e-3; the per-image optimum
+#     drifts down with compute: lr32 at C/36 -> lr16 at C/12 with lr8 = lr16 on the cooled probe; the uniform optimum
+#     fell as D^-0.5 to lr8 at C). Everything else = P5E.Sc1.b192lr16m994dosw; branches cd9 / cd18 / cd36.
+for _tag, _ratio, _gap in (("i5r70", "0.7", "~12 cm"), ("i5r85", "0.85", "~28 cm")):
+    _cell = f"P5E.Sc12.b192lr32m994{_tag}dosw"
+    _dosw_cell(_cell, f"mc_lm_416k_c12_b192lr32m994{_tag}_dosw", f"pretrain-sonata-p5e-sc12-b192lr32m994{_tag}dosw-mc-lm-416k.py",
+               f"DOS study ISLAND-MASK cell (PI 2026-11-21): the student's visible islands are 5 cm cubes (mask_size_base 5 cm,\n"
+               f"was 15 cm) at mask ratio {_ratio} ({_gap} mean gap along a track; the parent 15 cm @ 0.7 = 35 cm gaps), so the\n"
+               f"masked-point / soft-map codes must be predicted from small islands and their context. S-width, full DOS\n"
+               f"objective (observable input + softmap + Zipf 1.3), TOTAL batch 192 (48 per rank on 4 GPUs), lr=3.2e-3, teacher\n"
+               f"momentum 0.994 (x4 horizon), 390-step warm-up then constant LR / momentum / WD 0.04 (NO cooldown) for 3 epochs\n"
+               f"(C/12 = 1,247,040 images; 6,495 steps). Cooled read-outs from the cd1 / cd3 branches; compare the cooled cd3\n"
+               f"probe / LDA / effP / zero-shot ARI with P5E.Sc12.b192lr32m994dosw.cd3 (0.5773). Everything else = P5E.Sc12.b192lr32m994dosw.",
+               lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192,
+               overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE=_ratio))
+    _dosw_branch(_cell, 1, round(0.2 * _B192_IPE), "cd1")
+    _dosw_branch(_cell, 3, round(0.2 * 3 * _B192_IPE), "cd3")
+_cell = "P5E.Sc1.b192lr8m994dosw"
+_dosw_cell(_cell, "mc_lm_416k_c1_b192lr8m994_dosw", "pretrain-sonata-p5e-sc1-b192lr8m994dosw-mc-lm-416k.py",
+           "DOS study LOWER-LR C run (PI 2026-11-21): P5E.Sc1.b192lr16m994dosw at HALF the learning rate, lr=0.8e-3 (= the\n"
+           "uniform C optimum; the DOS per-image optimum drifts down with compute: lr32 at C/36 -> lr16 at C/12 with lr8 = lr16\n"
+           "on the cooled C/12 probe). Full DOS objective (observable input + softmap + Zipf 1.3), TOTAL batch 192 (48 per rank\n"
+           "on 4 GPUs), teacher momentum 0.994 (x4 horizon in images), WARM-UP / STABLE schedule (390-step warm-up = 74,880\n"
+           "images, then constant LR / momentum / WD 0.04, NO cooldown) for 36 epochs of the 416k list (C = 14,964,480 images;\n"
+           "77,940 steps). Cooled read-outs from the cd9 / cd18 / cd36 branch configs; probes / LDA / effP along the uncooled\n"
+           "snapshot ladder vs the lr16 C run (probe peak 0.5991 at 4.16M, effP peak 2,804 at 2.08M, then both fall).\n"
+           "Everything else = P5E.Sc1.b192lr16m994dosw.",
+           lr=0.8e-3, epochs=36, batch=192, momentum="0.994", warmup=1560 * 48 // 192)
+_dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")
+_dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")
+_dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")
+_cell = "P5E.Sc1.b192lr16m994dosw"   # restore: the Gram / KoLeo / mixed / repulsion branch generators below take _cell as their parent
 
 
 # Gram-anchoring BRANCHES of the C run (PI 2026-11-20; DINOv3 arXiv 2508.10104 Sec. 4). The C run's head locks in

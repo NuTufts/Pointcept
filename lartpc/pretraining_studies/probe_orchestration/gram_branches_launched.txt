@@ -34,3 +34,9 @@
 2026-11-21T13:29:30 P5E.Sc1.b192lr16m994dosw.pd13h9w1 7432106
 2026-11-21T13:31:30 HELD pd13h9w1 7432106 (PI: run pd13h9w02 and pd13h9w02f first)
 2026-11-21T16:11:21 P5E.Sc1.b192lr16m994dosw.pd13h9w1 7432106 RELEASED (PI: release the third job with the higher weight)
+2026-11-21T21:07:58 P5E.Sc12.b192lr32m994i5r70dosw 7439845 (C/12 island-mask cell, 4 GPU)
+2026-11-21T21:08:05 P5E.Sc12.b192lr32m994i5r70dosw branch watcher 7439846 (cd1 / cd3)
+2026-11-21T21:08:05 P5E.Sc12.b192lr32m994i5r85dosw 7439847 (C/12 island-mask cell, 4 GPU)
+2026-11-21T21:08:10 P5E.Sc12.b192lr32m994i5r85dosw branch watcher 7439848 (cd1 / cd3)
+2026-11-21T21:08:10 P5E.Sc1.b192lr8m994dosw link1 7439849 link2 7439850 (afternotok) (lower-LR C run, 4 GPU)
+2026-11-21T21:08:15 P5E.Sc1.b192lr8m994dosw branch watcher 7439852 (cd9 / cd18 / cd36)
