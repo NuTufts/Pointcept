@@ -2352,7 +2352,7 @@ GRAM_W = 10.0
 GRAM_REFRESH_ITERS = 500
 
 
-def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None):
+def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None, cooldown_iters=0):
     """Gram-anchoring BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under this
     config (resume=True weight=...), same constant schedules as the parent, plus the Gram anchoring term; StopAtIter
     after n_epochs more epochs. Launch like the cooldown branches (RESUME=0, resume=True weight=<parent>/model/epoch_E.pth)."""
@@ -2361,8 +2361,12 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
     ga = c.get("ga", 1)
     assert ga == 1, "gram branches assume gradient_accumulation_steps == 1 (loader iterations == optimizer steps)"
     bstep = branch_epoch * ipe
-    stop = (branch_epoch + n_epochs) * ipe
-    snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
+    cd = int(cooldown_iters)                     # > 0: Gram refinement DURING a WSD cooldown of cd steps (PI 2026-11-22: "the end of
+    if cd > 0:                                   # this run would be a gram anchor refinement"); 0 = constant schedules (restoration branch)
+        stop = bstep + cd; snaps = [stop]; n_epochs = -(-stop // ipe) - branch_epoch
+    else:
+        stop = (branch_epoch + n_epochs) * ipe
+        snaps = [(branch_epoch + k) * ipe for k in range(1, n_epochs + 1)]
     warmup = c.get("warmup", DOSW_WARMUP_ITERS)
     cell = f"{parent}.{tag}"
     run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
@@ -2381,18 +2385,28 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
            f"within-cloud Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features\n"
            f"(per point pair; Gram teacher {anchor}). {n_epochs} more epochs: StopAtIter at step {stop:,} = {stop * c['batch']:,} images,\n"
            f"snapshots at every epoch boundary (matched-images read-outs vs the parent's ladder). Everything else = {parent}.")
+    if cd > 0:
+        hdr = (f"GRAM-ANCHORED COOLDOWN BRANCH of {parent} (DINOv3 Sec. 4 refinement as the run's end): resume from model/epoch_{branch_epoch}.pth\n"
+               f"(step {bstep:,} = {bstep * c['batch']:,} images), cool down over {cd:,} steps ({cd / ipe:.2f} epochs, {100 * cd / bstep:.0f}% of the steps at the\n"
+               f"branch: LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2 = the parent's cd{branch_epoch} branch) WITH gram_loss_weight={weight:g} x the within-cloud\n"
+               f"Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features (Gram teacher {anchor}).\n"
+               f"StopAtIter at step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Read against the plain cd{branch_epoch} branch.")
+    sched_kw = (dict(SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0), WD_HOOK_EXTRA=", cooldown_iters=0",
+                     MOM_KW=f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)") if cd == 0 else
+                dict(SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd, stable_end=bstep), WD_HOOK_EXTRA=f", cooldown_iters={cd}, cooldown_start={bstep}",
+                     MOM_KW=f"\n    momentum_cooldown_iters={cd},  # momentum until the cooldown, then cosine -> 1\n    momentum_cooldown_start={bstep},"))
+    mom_kw = sched_kw.pop("MOM_KW")
     _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
          MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
          RUNTIME_EXTRA=c["runtime_extra"],
-         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
-         WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (as the parent)
+         **sched_kw,
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
-                             f"\n    momentum_cooldown_iters=0,  # constant momentum (as the parent)"
+                             + mom_kw +
                              f"\n    gram_loss_weight={weight:g},   # Gram anchoring (DINOv3 Eq. 2), per point pair"
                              f"\n    gram_teacher_refresh_iters={'None' if refresh is None else int(refresh)},  # None = frozen anchor"
                              f"\n    gram_start_iter=0,          # on from the first branch step" + gt_kw),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S)
+         **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2492,7 +2506,7 @@ def _mix_branch(parent, branch_epoch, n_epochs, tag, weight, prior="uniform"):
                              f"\n    assignment_mix_weight={weight:g},   # per-point assignment loss mixed into the soft-map loss (every term)"
                              + (f"\n    assignment_mix_prior=\"{prior}\",   # prototype marginal of that term's Sinkhorn target = the Zipf prototype_prior" if prior != "uniform" else "")),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S)
+         **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2540,7 +2554,7 @@ def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margi
                              + (f"\n    prototype_repulsion_corr_margin={corr_margin:g},   # hinge on |corr| of the student similarity columns over points (0 = plain Barlow Twins)" if mode == "decorr" else "")
                              + (f"\n    prototype_repulsion_detach_features=True,   # head-only: similarities recomputed from detached up-cast features" if mode == "decorr" and detach else "")),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S)
+         **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2553,6 +2567,37 @@ _rep_branch(_cell, 13, 2, "pd13h9w1", 1.0, mode="decorr", corr_margin=0.9, detac
 _rep_branch(_cell, 13, 2, "pd13h9w02f", 0.2, mode="decorr", corr_margin=0.9, detach=False)  #   full gradient (features too): Barlow-Twins-proper hinge
 _gram_branch(_cell, 18, 2, "r18t5", GRAM_W, gram_teacher_epoch=5)       # mid-run model, effP-peak teacher
 _gram_branch(_cell, 36, 2, "r36t5w30", 30.0, gram_teacher_epoch=5)      # weight sensitivity
+
+
+# COMBINED C CELL (PI 2026-11-22: "put things together that worked"): the batch-192 lr16 m0.994 DOS C recipe of
+# P5E.Sc1.b192lr16m994dosw + the 5 cm island mask at ratio 0.7 (i5r70: uncooled C/12 probe +0.021 over its matched
+# baseline, dense coherence unchanged) + the decorrelation hinge on the student similarity columns from the start
+# (pd13h9w02 recipe, head-only, |corr| > 0.9, w 0.2: removes the prototype duplication, probe-neutral, ~3 % step time;
+# inactive until columns correlate). Stable schedule for 36 epochs with cd9 / cd18 / cd36 cooldown branches (read against
+# the parent's 0.6042 / 0.5975 / 0.5903) and the run's END as a DINOv3-style GRAM REFINEMENT: r36t5cd = the cd36 cooldown
+# with Gram anchoring (w 10) to this run's own epoch-5 EMA teacher (the parent's effP peak; restoration branches r36t5 /
+# r36t10 restored silhouette 0.184 -> 0.280), read against the plain cd36; r36t5 (constant-LR 2-epoch refinement) and
+# r18t5cd (Gram + cd18 cooldown) as options. Island mask + hinge are inherited by every branch via overrides / model_extra.
+HINGE_MODEL_EXTRA = ('    prototype_repulsion_weight=0.2,   # decorrelation hinge from step 1 (PI 2026-11-22; = pd13h9w02)\n'
+                     '    prototype_repulsion="decorr",\n    prototype_repulsion_corr_margin=0.9,\n'
+                     '    prototype_repulsion_detach_features=True,   # head-only: similarities from detached up-cast features\n')
+_cell = "P5E.Sc1.b192lr16m994i5r70h9dosw"
+_dosw_cell(_cell, "mc_lm_416k_c1_b192lr16m994i5r70h9_dosw", "pretrain-sonata-p5e-sc1-b192lr16m994i5r70h9dosw-mc-lm-416k.py",
+           "COMBINED DOS C run (PI 2026-11-22): the batch-192 lr16 m0.994 recipe of P5E.Sc1.b192lr16m994dosw (4-GPU DDP, 36\n"
+           "epochs = 14,964,480 images, warm-up/stable schedule, no cooldown) with (a) the 5 cm ISLAND MASK at ratio 0.7\n"
+           "(mask_size_base 5 cm: C/12 cell i5r70 gave +0.021 uncooled probe over its matched baseline with dense coherence\n"
+           "unchanged) and (b) the DECORRELATION HINGE on the student similarity columns from the start (|corr| > 0.9, w 0.2,\n"
+           "head-only = pd13h9w02; keeps the 4,096 prototypes distinct). Cooled read-outs: cd9 / cd18 / cd36 branches vs the\n"
+           "parent's 0.6042 / 0.5975 / 0.5903; the run ends with the Gram-anchored cooldown r36t5cd (DINOv3 refinement) vs cd36.",
+           lr=1.6e-3, epochs=36, batch=192, momentum="0.994", warmup=1560 * 48 // 192,
+           model_extra=HINGE_MODEL_EXTRA, overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7"))
+_dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")
+_dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")
+_dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")
+_gram_branch(_cell, 36, 2, "r36t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 36 * _B192_IPE))   # the run's end
+_gram_branch(_cell, 18, 2, "r18t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 18 * _B192_IPE))   # C/2 option
+_gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)                                                 # constant-LR refinement option
+_cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
