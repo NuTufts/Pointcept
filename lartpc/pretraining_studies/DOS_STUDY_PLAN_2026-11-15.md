@@ -337,3 +337,20 @@ Probes complete at 831k / 1.25M: i5r70 0.5687 / 0.5912 vs baseline 0.5502 / 0.57
 Held-out loss (descriptive only): i5r70 is higher than the baseline under EVERY geometry (5/15/50 cm @0.7: 3.762/3.434/2.622 vs 3.659/3.247/2.455) and native-vs-native (3.771 vs 3.492). Probe gain ≠ lower pretext loss. By-class tables under 15/50 cm: i5r70 effP ≈2,190 vs 2,510 but I/H(class) 0.195 vs 0.166. 5 cm by-class OOMs on 40 GB A100 (softmap scatter) → resubmitted on a100-80G (7447526); i5r85 read-outs 7447705/7447706.
 
 i5r85 (0.85 ratio) COMPLETED 02:35; first probe 831k at probe epoch 11: 0.5444 = baseline same epoch (0.5444), i5r70 0.5607 → aggressive bracket null so far (one point). cd1 7444783 / cd3 7447605 submitted. lr8 C run 7439849 STARTED 02:32 (ends ~2026-11-23 10:30); steps 1–3 = baseline.
+
+### 2026-11-22 04:15 — i5r70 held-out prototype tables (5 cm by-class on a100-80G) and complete uncooled ladder
+
+Uncooled ladder complete (i5r70 vs baseline): 24k 0.2294/0.2273, 48k 0.2986/0.2945, 96k 0.3862/0.3818, 192k 0.4442/0.4406, 416k 0.5102/0.5017, 768k 0.5631/0.5464, 831k 0.5687/0.5502, 1.25M 0.5912/0.5706 → +0.002, +0.004, +0.004, +0.004, +0.009, +0.017, +0.019, +0.021.
+
+Held-out mask-head prototype tables (raw_hard, val):
+
+| images | run | effP | I/H(class) | purity | occupied | rare-class plurality frac | elec / muon / pion / prot / gamma / michel / delta / led / ghost |
+|---|---|---|---|---|---|---|---|
+| 416k | base | 762 | 0.211 | 0.535 | 3,101 | 0.587 | 616 / 502 / 218 / 209 / 243 / 228 / 307 / 199 / 488 |
+| 416k | i5r70 | 591 | 0.211 | 0.536 | 2,598 | 0.473 | 199 / 694 / 252 / 232 / 134 / 188 / 225 / 164 / 431 |
+| 831k | base | 1,787 | 0.194 | 0.528 | 4,021 | 0.599 | 659 / 578 / 336 / 329 / 314 / 367 / 404 / 367 / 521 |
+| 831k | i5r70 | 1,629 | 0.209 | 0.533 | 3,856 | 0.549 | 434 / 780 / 382 / 420 / 282 / 308 / 290 / 297 / 499 |
+| 1.25M | base | 2,517 | 0.166 | 0.512 | 4,095 | 0.605 | 552 / 624 / 358 / 405 / 306 / 465 / 390 / 382 / 437 |
+| 1.25M | i5r70 | 2,184 | 0.192 | 0.524 | 4,077 | 0.582 | 445 / 780 / 448 / 530 / 321 / 349 / 280 / 352 / 398 |
+
+The island head has FEWER effective prototypes (−330 at 1.25M), higher I/H(class) (+0.026) and purity, and its capacity moved toward muon/proton/pion and AWAY from electron/michel/delta — yet the probe gains are largest on gamma/electron/michel. Prototype capacity per class does not explain the gain (the mixed-target cells moved capacity to muon/ghost with no probe gain; here muon/proton/pion gain capacity with a probe gain). Effective prototypes track the probe in the uniform family (r +0.94) but not here → feature-side gain, consistent with the clustering and loss read-outs. Island cross-table: effP/I/H are geometry-independent for both models (2,507–2,517 / 2,184–2,191); the mask-term loss falls with cube size for both (5→15→50 cm: base 3.659/3.247/2.455, i5r70 3.762/3.434/2.622), the island model higher at every size; unmasked term 3.731 vs 3.778.
