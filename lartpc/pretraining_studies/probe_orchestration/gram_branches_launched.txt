@@ -43,3 +43,8 @@
 2026-11-21T22:09:56 P5E.Sc12.b192lr32m994i5r70dosw.cd1 7440646 (checkpoint present)
 2026-11-21T23:56:37 P5E.Sc12.b192lr32m994i5r70dosw.cd3 7443938 (checkpoint present)
 2026-11-22T00:45:34 readouts i5r70 vs b192 baseline 7444547 (cmds_readout_i5r70_2026-11-22.txt, 28 jobs: held-out loss/by-class x3 snapshots x2 runs, island diag 5/15/50 cm, 12-event clustering)
+2026-11-22T00:55:08 P5E.Sc12.b192lr32m994i5r85dosw.cd1 7444783 (checkpoint present)
+2026-11-22T02:22:40 i5r70 12-event extraction resubmitted 7447520 (lr16 run snapshot name fixed: iter0025980)
+2026-11-22T02:23:11 i5r70 5-cm by-class read-outs resubmitted on a100-80G 7447526 (40 GB OOM in softmap scatter)
+2026-11-22T02:36:48 P5E.Sc12.b192lr32m994i5r85dosw.cd3 7447605 (checkpoint present)
+2026-11-22T02:41:00 readouts i5r85 7447705 (val loss 416k/1.25M, island 15/50 cm, 12-event clustering) + 7447706 (5-cm by-class on a100-80G)
