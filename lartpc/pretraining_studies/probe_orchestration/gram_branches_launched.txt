@@ -40,3 +40,6 @@
 2026-11-21T21:08:10 P5E.Sc12.b192lr32m994i5r85dosw branch watcher 7439848 (cd1 / cd3)
 2026-11-21T21:08:10 P5E.Sc1.b192lr8m994dosw link1 7439849 link2 7439850 (afternotok) (lower-LR C run, 4 GPU)
 2026-11-21T21:08:15 P5E.Sc1.b192lr8m994dosw branch watcher 7439852 (cd9 / cd18 / cd36)
+2026-11-21T22:09:56 P5E.Sc12.b192lr32m994i5r70dosw.cd1 7440646 (checkpoint present)
+2026-11-21T23:56:37 P5E.Sc12.b192lr32m994i5r70dosw.cd3 7443938 (checkpoint present)
+2026-11-22T00:45:34 readouts i5r70 vs b192 baseline 7444547 (cmds_readout_i5r70_2026-11-22.txt, 28 jobs: held-out loss/by-class x3 snapshots x2 runs, island diag 5/15/50 cm, 12-event clustering)
