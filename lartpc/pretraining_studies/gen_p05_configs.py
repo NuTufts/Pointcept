@@ -2597,6 +2597,29 @@ _dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")
 _gram_branch(_cell, 36, 2, "r36t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 36 * _B192_IPE))   # the run's end
 _gram_branch(_cell, 18, 2, "r18t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 18 * _B192_IPE))   # C/2 option
 _gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)                                                 # constant-LR refinement option
+
+# BOTH-HEADS hinge (PI 2026-11-23, replaces the h9 run, stopped at epoch 17): the combined run showed the decorr hinge acts on
+# the mask head only (code scope): hinged mask head 4,096/4,096 distinct prototype directions at epoch 16, untouched unmask
+# head merged to 1,264 (= the parent's heads), probe fell in the parent's shape (-0.011 from the 4.16M peak, +0.027 offset).
+# Same cell with prototype_repulsion_heads="both" (the mask-head recipe applied to the unmask head on the student's local
+# views, each head w 0.2). Same branches: cd9 / cd18 / cd36 and the Gram-anchored cooldown r36t5cd as the run's end.
+HINGE_BOTH_MODEL_EXTRA = HINGE_MODEL_EXTRA + '    prototype_repulsion_heads="both",   # decorr hinge on the unmask head too (PI 2026-11-23)\n'
+_cell = "P5E.Sc1.b192lr16m994i5r70h9bdosw"
+_dosw_cell(_cell, "mc_lm_416k_c1_b192lr16m994i5r70h9b_dosw", "pretrain-sonata-p5e-sc1-b192lr16m994i5r70h9bdosw-mc-lm-416k.py",
+           "COMBINED DOS C run, BOTH-HEADS HINGE (PI 2026-11-23): P5E.Sc1.b192lr16m994i5r70h9dosw (batch-192 lr16 m0.994 DOS C\n"
+           "recipe + 5 cm island mask @ 0.7 + decorrelation hinge |corr| > 0.9, w 0.2, head-only) with the hinge applied to the\n"
+           "unmask head as well (prototype_repulsion_heads=both). In the h9 run the hinge acted on the mask head only: that head\n"
+           "kept 4,096/4,096 distinct prototypes to epoch 16 while the unmask head (unmask_loss_weight 0.5) merged to 1,264 as in\n"
+           "the parent and the probe fell in the parent's shape. Read-outs: per-head effP (hook), probe ladder vs h9 / parent,\n"
+           "cooled cd9 / cd18 / cd36, Gram-anchored cooldown r36t5cd vs cd36.",
+           lr=1.6e-3, epochs=36, batch=192, momentum="0.994", warmup=1560 * 48 // 192,
+           model_extra=HINGE_BOTH_MODEL_EXTRA, overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7"))
+_dosw_branch(_cell, 9, round(0.2 * 9 * _B192_IPE), "cd9")
+_dosw_branch(_cell, 18, round(0.2 * 18 * _B192_IPE), "cd18")
+_dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")
+_gram_branch(_cell, 36, 2, "r36t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 36 * _B192_IPE))   # the run's end
+_gram_branch(_cell, 18, 2, "r18t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 18 * _B192_IPE))   # C/2 option
+_gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)                                                 # constant-LR refinement option
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

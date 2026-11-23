@@ -54,3 +54,6 @@
 2026-11-22T16:49:58 P5E.Sc1.b192lr16m994i5r70h9dosw branch watcher 7462693 (cd9 / cd18 / cd36 / r36t5cd = Gram-anchored cooldown, ep5 teacher)
 2026-11-22T17:09:03 lr8 C run CANCELLED on the PI's call (7439849 link1 at epoch 16, 7439850 link2, watcher 7439852, cd9 7456238, probes 7462401/7461874, by-class array 7462647): 'no more to learn'
 2026-11-22T17:09:49 lr8 run snapshot/ renamed snapshot.cancelled_2026-11-22 so the pacer stops probing it (no deletion; PROBE_FIRST entry removed)
+2026-11-23T01:32:12 P5E.Sc1.b192lr16m994i5r70h9dosw.cd9 7470728 (checkpoint present)
+2026-11-23T08:39:22 P5E.Sc1.b192lr16m994i5r70h9bdosw link1 7473246 link2 7473247 (afternotok) (COMBINED C run, BOTH-HEADS decorr hinge: island 5cm@0.7 + hinge w0.2 on mask AND unmask heads, b192 lr16 m994, 4 GPU, PI 2026-11-23; replaces h9 run 7462691 stopped at epoch 17)
+2026-11-23T08:39:22 P5E.Sc1.b192lr16m994i5r70h9bdosw branch watcher 7473248 (cd9 / cd18 / cd36 / r36t5cd)

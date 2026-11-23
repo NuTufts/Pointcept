@@ -154,6 +154,7 @@ class Sonata(PointModel):
         prototype_repulsion_num_points=16384,
         prototype_repulsion_detach_features=False,
         prototype_repulsion_corr_margin=0.0,
+        prototype_repulsion_heads="mask",
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -257,6 +258,13 @@ class Sonata(PointModel):
         # 12 % of prototypes at DOS epoch 5, 84 % at epoch 13, 98 % at epoch 36; uniform head 24-39 %).
         assert 0.0 <= prototype_repulsion_corr_margin < 1.0, prototype_repulsion_corr_margin
         self.prototype_repulsion_corr_margin = float(prototype_repulsion_corr_margin)
+        # prototype_repulsion_heads (2026-11-23, PI): which student heads the "decorr" term acts on. "mask" (default, the
+        # 2026-11-21/22 cells) = the mask head only, from its similarities on the masked global views; "both" = also the
+        # unmask head, from its similarities on the student's local views (unmask block), each head weighted by
+        # prototype_repulsion_weight (summed). Found on the combined C run: the hinged mask head kept 4,096/4,096 distinct
+        # prototype directions to epoch 16 while the untouched unmask head merged to 1,264. koleo/hinge always use both heads.
+        assert prototype_repulsion_heads in ("mask", "both"), prototype_repulsion_heads
+        self.prototype_repulsion_heads = prototype_repulsion_heads
         self.prototype_repulsion_weight = float(prototype_repulsion_weight)
         self.prototype_repulsion = prototype_repulsion
         self.prototype_repulsion_margin = float(prototype_repulsion_margin)
@@ -999,6 +1007,7 @@ class Sonata(PointModel):
             global_point_ = self.up_cast(global_point_)
             global_feat = global_point_.feat
 
+        rep_terms = []   # decorr terms per head when prototype_repulsion_heads == "both" (combined after the unmask block)
         if self.mask_loss_weight > 0 or self.roll_mask_loss_weight > 0:
             # teacher head forward
             with torch.no_grad():
@@ -1092,7 +1101,8 @@ class Sonata(PointModel):
                 result_dict["loss"].append(koleo_loss * self.koleo_loss_weight)
 
             if self.prototype_repulsion_weight > 0 and self.training:
-                # prototype repulsion on every student head's prototype matrix (see __init__)
+                # prototype repulsion (see __init__): koleo/hinge on both student heads' prototype matrices; decorr on the
+                # mask head here and, with prototype_repulsion_heads="both", on the unmask head in the unmask block below
                 if self.prototype_repulsion == "decorr":
                     sim = mask_pred_sim
                     if self.prototype_repulsion_detach_features:
@@ -1110,8 +1120,12 @@ class Sonata(PointModel):
                                                       self.prototype_repulsion_margin, self.prototype_repulsion_eps)
                         for h in heads
                     ]).mean()
-                result_dict["proto_repulsion_loss"] = rep_loss
-                result_dict["loss"].append(rep_loss * self.prototype_repulsion_weight)
+                if self.prototype_repulsion == "decorr" and self.prototype_repulsion_heads == "both":
+                    result_dict["proto_repulsion_mask_loss"] = rep_loss
+                    rep_terms.append(rep_loss)
+                else:
+                    result_dict["proto_repulsion_loss"] = rep_loss
+                    result_dict["loss"].append(rep_loss * self.prototype_repulsion_weight)
 
             if self.roll_mask_loss_weight > 0:
                 roll_global_point_ = self.roll_point(global_point_)
@@ -1162,6 +1176,21 @@ class Sonata(PointModel):
             local_point_ = self.student.backbone(local_point)
             local_point_ = self.up_cast(local_point_)
             unmask_pred_sim = self.student.unmask_head(local_point_.feat)
+            if (self.prototype_repulsion_weight > 0 and self.training and self.prototype_repulsion == "decorr"
+                    and self.prototype_repulsion_heads == "both"):
+                # decorr hinge on the unmask head (2026-11-23): the mask-head recipe above applied to the unmask head's
+                # similarities of the student's local views (head-only when prototype_repulsion_detach_features)
+                sim_u = unmask_pred_sim
+                if self.prototype_repulsion_detach_features:
+                    h = self.student.unmask_head
+                    with torch.no_grad():
+                        emb = h.mlp(local_point_.feat)
+                        emb = nn.functional.normalize(emb, dim=-1, p=2, eps=1e-6 if emb.dtype == torch.float16 else 1e-12)
+                    sim_u = h.prototype(emb)
+                rep_u = self.prototype_decorrelation_loss(sim_u, self.prototype_repulsion_num_points, 1e-6,
+                                                          margin=self.prototype_repulsion_corr_margin)
+                result_dict["proto_repulsion_unmask_loss"] = rep_u
+                rep_terms.append(rep_u)
             with torch.no_grad():
                 principal_view_mask = global_point_.batch % self.num_global_view == 0
                 principal_view_batch = (
@@ -1204,6 +1233,11 @@ class Sonata(PointModel):
                     result_dict["unmask_softmap_loss"], result_dict["unmask_assign_loss"] = _sm, _as
             result_dict["unmask_loss"] = unmask_loss
             result_dict["loss"].append(unmask_loss * self.unmask_loss_weight)
+        if rep_terms:
+            # prototype_repulsion_heads == "both": each head's decorr term carries the full prototype_repulsion_weight
+            rep_loss = torch.stack(rep_terms).sum()
+            result_dict["proto_repulsion_loss"] = rep_loss
+            result_dict["loss"].append(rep_loss * self.prototype_repulsion_weight)
         result_dict["loss"] = sum(result_dict["loss"])
 
         if get_world_size() > 1:
