@@ -98,6 +98,9 @@ def wrap_dataset(ds, aux_root, min_points, k):
 
     def get_data(idx):
         dd = orig(idx)
+        if "aot_s" in dd:
+            # the loader's min-points retry already routed through this wrapper for a substitute event
+            return dd
         path = ds.data_list[idx % len(ds.data_list)]
         with h5py.File(path, "r") as f:
             at = f["entry_0"].attrs; rse = (int(at["run"]), int(at["subrun"]), int(at["event"]))
@@ -110,8 +113,9 @@ def wrap_dataset(ds, aux_root, min_points, k):
             tg = build_targets(dd["coord"], dd["instance"].astype(np.int64), kp_pos, kp_type, kp_tid, aux, idx % len(ds.data_list), min_points, k)
         finally:
             if aux is not None: aux.close()
-        dd.update(tg); dd["index_valid_keys"] = list(dd["index_valid_keys"]) + AOT_KEYS
-        dd["aot_event"] = np.full(len(dd["coord"]), idx % len(ds.data_list), np.int64); dd["index_valid_keys"].append("aot_event")
+        dd.update(tg); dd["aot_event"] = np.full(len(dd["coord"]), idx % len(ds.data_list), np.int64)
+        # dedupe: a duplicated key would be indexed twice by index_operator (the smoke-test IndexError)
+        dd["index_valid_keys"] = list(dict.fromkeys(list(dd["index_valid_keys"]) + AOT_KEYS + ["aot_event"]))
         return dd
     ds.get_data = get_data
     return ds
@@ -128,31 +132,33 @@ def ridge_fit(X, y, w, lams):
     return out
 
 
-def within_particle(pred, y, pid, min_pts=20):
-    rhos = []
+def within_particle(pred, y, pid, min_pts=20, min_range=0.0):
+    """Spearman per particle over its test points; particles whose target spans < min_range inside the crop are skipped
+    (a 150 cm muon seen through a 20 cm crop has no ordering to recover)."""
+    rhos = []; n_skipped = 0
     order = np.argsort(pid, kind="stable"); pid_s = pid[order]; cuts = np.flatnonzero(np.diff(pid_s)) + 1
     for grp in np.split(order, cuts):
         if len(grp) < min_pts: continue
         yy = y[grp]
-        if np.nanstd(yy) < 1e-6: continue
+        if np.nanstd(yy) < 1e-6 or (np.nanmax(yy) - np.nanmin(yy)) < min_range: n_skipped += 1; continue
         r = spearmanr(pred[grp], yy).correlation
         if np.isfinite(r): rhos.append(r)
     rhos = np.asarray(rhos)
-    if len(rhos) == 0: return dict(n_particles=0)
-    return dict(n_particles=int(len(rhos)), rho_median=float(np.median(rhos)), rho_mean=float(rhos.mean()), frac_pos=float((rhos > 0).mean()))
+    if len(rhos) == 0: return dict(n_particles=0, n_skipped_range=int(n_skipped))
+    return dict(n_particles=int(len(rhos)), n_skipped_range=int(n_skipped), rho_median=float(np.median(rhos)), rho_mean=float(rhos.mean()), frac_pos=float((rhos > 0).mean()))
 
 
-def evaluate(pred, y, pid, cls, names, tag):
+def evaluate(pred, y, pid, cls, names, tag, min_range=0.0):
     res = {}
     ok = np.isfinite(y) & np.isfinite(pred)
     pred, y, pid, cls = pred[ok], y[ok], pid[ok], cls[ok]
     if len(y) < 50: return res
     res["all"] = dict(n_points=int(len(y)), r2=float(1 - ((y - pred) ** 2).sum() / ((y - y.mean()) ** 2).sum()),
-                      global_spearman=float(spearmanr(pred, y).correlation), **within_particle(pred, y, pid))
+                      global_spearman=float(spearmanr(pred, y).correlation), **within_particle(pred, y, pid, min_range=min_range))
     for ci, nm in enumerate(names):
         m = cls == ci
         if m.sum() < 200: continue
-        res[nm] = dict(n_points=int(m.sum()), global_spearman=float(spearmanr(pred[m], y[m]).correlation), **within_particle(pred[m], y[m], pid[m]))
+        res[nm] = dict(n_points=int(m.sum()), global_spearman=float(spearmanr(pred[m], y[m]).correlation), **within_particle(pred[m], y[m], pid[m], min_range=min_range))
     return res
 
 
@@ -222,10 +228,11 @@ def main():
         mu = M[fit].float().mean(0); sd = M[fit].float().std(0) + 1e-6; return ((M.float() - mu) / sd)
     Xs = prep(X); Xi = prep(Xin); Xq = prep(torch.cat([Xin.float(), Xin.float() ** 2, Xin.float()[:, :, None].mul(Xin.float()[:, None, :]).flatten(1)], 1))
     results = dict(run=run, img=img, weight=cfg.weight, n_val_events=n_val, n_train_events=len(train_h5), n_points=int(len(ev)), D=D, targets={})
-    TARGETS = [("s_track", "aot_s", 1), ("s_shower", "aot_s", 2), ("log_dstart_track", "aot_dstart", 1), ("log_dend_track", "aot_dend", 1),
-               ("kefrac_track", "aot_kefrac", 1), ("trel_track", "aot_trel", 1), ("log_dstart_shower", "aot_dstart", 2), ("end_half_track", "aot_s", 1)]
+    # (name, key, kind, min within-particle target range for the Spearman metric)
+    TARGETS = [("s_track", "aot_s", 1, 0.3), ("s_shower", "aot_s", 2, 0.3), ("log_dstart_track", "aot_dstart", 1, 0.7), ("log_dend_track", "aot_dend", 1, 0.7),
+               ("kefrac_track", "aot_kefrac", 1, 0.1), ("trel_track", "aot_trel", 1, 0.3), ("log_dstart_shower", "aot_dstart", 2, 0.7), ("end_half_track", "aot_s", 1, 0.0)]
     lams = [1e-1, 1e0, 1e1, 1e2, 1e3]
-    for name, key, kind in TARGETS:
+    for name, key, kind, min_range in TARGETS:
         y = T[key].astype(np.float64).copy()
         if name.startswith("log_"): y = np.log1p(np.clip(y, 0, None))
         if name == "end_half_track": y = np.where(y > 0.5, 1.0, -1.0)
@@ -239,7 +246,6 @@ def main():
             best = None
             for lam, W, b in fits:
                 pred = (M @ W + b).cpu().numpy()
-                sc = evaluate(pred, y, T["aot_pid"], T["segment"], names, name)  # placeholder to pick lam on test-train global
                 m_tt = km & test_tr
                 g = spearmanr(pred[m_tt], y[m_tt]).correlation if m_tt.sum() > 50 else -1
                 if best is None or g > best[0]: best = (g, lam, pred)
@@ -250,7 +256,7 @@ def main():
                 if name == "end_half_track":
                     acc = float((np.sign(pred[msk]) == y[msk]).mean()); r[split_name] = dict(n_points=int(msk.sum()), accuracy=acc)
                 else:
-                    r[split_name] = evaluate(pred[msk], y[msk], T["aot_pid"][msk], T["segment"][msk], names, name)
+                    r[split_name] = evaluate(pred[msk], y[msk], T["aot_pid"][msk], T["segment"][msk], names, name, min_range=min_range)
             results["targets"][name][feat_name] = r
             top = r.get("test_train", {}).get("all", {})
             log(f"  {name:18s} {feat_name:16s} lam={lam:g}  test-train: rho_within_med={top.get('rho_median', float('nan')):.3f} frac_pos={top.get('frac_pos', float('nan')):.2f} global={top.get('global_spearman', float('nan')):.3f} R2={top.get('r2', float('nan')):.3f} n_part={top.get('n_particles', 0)}" if top else f"  {name} {feat_name}: {r}")
