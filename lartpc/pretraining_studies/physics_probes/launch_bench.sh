@@ -3,7 +3,7 @@
 #   launch_bench.sh <set name> <event list> <probe-dir list file> [aux root]
 # Submits: target array (CPU, 50 shards) -> feature extraction per checkpoint (GPU, afterok) -> readouts per checkpoint (GPU, afterok).
 set -eu
-SET=$1; LIST=$(readlink -f $2); PDIRS=$3; AUX=${4:-}
+SET=$1; LIST=$(readlink -f $2); PDIRS=$(readlink -f $3); AUX=${4:-}
 REPO=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept; B=$REPO/lartpc/pretraining_studies/physics_probes
 CACHE=/cluster/tufts/wongjiradlab/larbys/data/ub_on_tufts/hdf5/v3_larmatch_truthaux/physics_probes_cache/$SET
 PO=$REPO/lartpc/pretraining_studies/probe_orchestration; mkdir -p $CACHE $B/results/$SET $PO/logs
