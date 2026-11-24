@@ -23,7 +23,7 @@ def parse():
     return ap.parse_args()
 
 
-def run_events(model, ds, paths, a, collate_fn, worker_init_fn, dev, keep_all=False):
+def run_events(model, ds, paths, a, collate_fn, worker_init_fn, dev, keep_all=False, max_points=3_000_000):
     """Forward a list of events; return dict of concatenated per-point arrays (features fp16 on GPU, rest numpy)."""
     init_fn = functools.partial(worker_init_fn, num_workers=a.num_workers, rank=0, seed=a.seed)
     loader = torch.utils.data.DataLoader(ds, batch_size=a.batch_size, shuffle=False, num_workers=a.num_workers, pin_memory=True,
@@ -35,6 +35,12 @@ def run_events(model, ds, paths, a, collate_fn, worker_init_fn, dev, keep_all=Fa
         with torch.no_grad():
             feat = model.backbone(inp, return_point=True)["point"].feat.half()
         keep = torch.ones(len(feat), dtype=torch.bool, device=dev) if keep_all else (inp["aot_kind"] > 0) & (inp["segment"] >= 0)
+        if not keep_all:
+            # random subsample so the fit set stays ~max_points (the full pilot set is ~20M points = OOM on 40 GB)
+            budget = max(1, max_points // max(1, len(loader)))
+            idx = torch.nonzero(keep).squeeze(1)
+            if len(idx) > budget:
+                drop = idx[torch.randperm(len(idx), device=dev)[budget:]]; keep[drop] = False
         X.append(feat[keep])
         for k in T: T[k].append(inp[k][keep].cpu())
     return torch.cat(X), {k: torch.cat(v).numpy() for k, v in T.items()}
@@ -118,14 +124,15 @@ def main():
             cands = []
             for p in np.unique(pid[(seg == ci) & (pid >= 0)]):
                 m = pid == p
-                if m.sum() < 60: continue
+                if not (150 <= m.sum() <= 4000): continue
                 y = Tv[tkey][m]
                 if not np.isfinite(y).all(): continue
                 if tkey == "aot_s" and (y.max() - y.min()) < 0.5: continue
                 if tkey == "aot_dend" and (np.log1p(y).max() - np.log1p(y).min()) < 1.0: continue
+                ext = np.ptp(xyz[m] @ np.linalg.svd(xyz[m] - xyz[m].mean(0), full_matrices=False)[2][0])
+                if not (15.0 <= ext <= 80.0): continue  # readable panels: no 5 m cosmics, no 1 cm stubs
                 cands.append((m.sum(), p))
             cands.sort(reverse=True)
-            # take the largest few but skip the single biggest to avoid always showing the same giant cosmic
             for _, p in cands[: a.per_class]: sel.append((cname, p))
         if not sel: continue
         nrow = len(sel); fig, axes = plt.subplots(nrow, 3, figsize=(10.5, 3.1 * nrow), squeeze=False); fig.patch.set_facecolor(SURFACE)
@@ -149,16 +156,18 @@ def main():
             for sp in ax.spines.values(): sp.set_color(GRID)
             if r == 0: ax.set_title("point by point", fontsize=10, color=INK, loc="left")
         ttl = {"tracks": "Track progression start → end (s)", "showers": "Shower progression from the start (s)", "tracks_dend": "Track distance to the END, log(1+d)"}[gname]
-        fig.suptitle(f"{ttl} — {run} @ {int(img[3:])/1e6:.2f}M images, held-out val events; ○ start, □ end", fontsize=11, color=INK, x=0.01, ha="left")
+        fig.suptitle(f"{ttl} — {run} @ {int(img[3:])/1e6:.2f}M images, held-out val events, whole-event features; ○ start, □ end", fontsize=10, color=INK, x=0.01, ha="left")
         fig.tight_layout(rect=(0, 0, 1, 0.97)); out = os.path.join(a.out_dir, f"particles_{gname}_{run}_{img}.png"); fig.savefig(out, dpi=150, facecolor=SURFACE); plt.close(fig)
         summary[gname] = rhos; log(f"wrote {out}")
     # ---------------- whole-event views: input charge | true s | predicted s (tracks and showers each from their own ridge)
     pred_all = np.where(kind == 1, pred["s_track"], np.where(kind == 2, pred["s_shower"], np.nan)); true_all = np.where(kind > 0, Tv["aot_s"], np.nan)
-    evs = [e for e in np.unique(ev) if ((ev == e) & (kind > 0)).sum() > 3000][:4]
+    mu_i = names.index("muon") if "muon" in names else -1
+    evs = [e for e in np.unique(ev) if ((ev == e) & (kind > 0) & (seg != mu_i)).sum() > 1500][:4]
     if evs:
-        fig, axes = plt.subplots(len(evs), 3, figsize=(12, 3.6 * len(evs)), squeeze=False); fig.patch.set_facecolor(SURFACE)
+        fig, axes = plt.subplots(len(evs), 3, figsize=(12, 4.2 * len(evs)), squeeze=False); fig.patch.set_facecolor(SURFACE)
         for r, e in enumerate(evs):
-            m = ev == e; Pm = xyz[m]
+            act = (ev == e) & (kind > 0) & (seg != mu_i); ctr = np.median(xyz[act], axis=0); half = 75.0
+            m = (ev == e) & (np.abs(xyz[:, 2] - ctr[2]) < half) & (np.abs(xyz[:, 1] - ctr[1]) < half); Pm = xyz[m]
             for cidx, (val, title, cm, vmin, vmax) in enumerate(((strength[m], "input (log charge)", "Greys", None, None), (true_all[m], "true progression s", cmap, 0, 1), (np.clip(pred_all[m], 0, 1), "predicted progression s", cmap, 0, 1))):
                 ax = axes[r, cidx]; ax.set_facecolor(SURFACE)
                 bg = ~np.isfinite(val); ax.scatter(Pm[bg, 2], Pm[bg, 1], s=1.5, color="#d9d9d6", linewidths=0)
@@ -166,7 +175,7 @@ def main():
                 ax.set_aspect("equal"); ax.set_xlabel("z (cm)"); ax.set_ylabel("y (cm)" if cidx == 0 else "")
                 for sp in ax.spines.values(): sp.set_color(GRID)
                 if r == 0: ax.set_title(title, fontsize=10, color=INK, loc="left")
-        fig.suptitle(f"Whole events (val): grey = points without a defined target — {run} @ {int(img[3:])/1e6:.2f}M images", fontsize=11, color=INK, x=0.01, ha="left")
+        fig.suptitle(f"Val events, 150 cm window on the interaction region (no crop; features from the whole event). grey = no target — {run} @ {int(img[3:])/1e6:.2f}M", fontsize=10, color=INK, x=0.01, ha="left")
         fig.tight_layout(rect=(0, 0, 1, 0.97)); out = os.path.join(a.out_dir, f"events_{run}_{img}.png"); fig.savefig(out, dpi=150, facecolor=SURFACE); plt.close(fig); log(f"wrote {out}")
     json.dump(dict(run=run, img=img, lam=a.lam, crop_radius=a.crop_radius, particles=summary), open(os.path.join(a.out_dir, f"summary_{run}_{img}.json"), "w"), indent=1)
 

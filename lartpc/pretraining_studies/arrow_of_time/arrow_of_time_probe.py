@@ -127,8 +127,9 @@ def ridge_fit(X, y, w, lams):
     Xw = X * w[:, None]; A = X.T @ Xw; bvec = X.T @ (w * y); ysum = (w * y).sum() / w.sum()
     out = []
     for lam in lams:
-        W = torch.linalg.solve(A + lam * torch.eye(X.shape[1], device=X.device), bvec)
-        out.append((lam, W, ysum - (X * w[:, None]).sum(0) @ W / w.sum()))
+        W = torch.linalg.solve(A + lam * torch.eye(X.shape[1], device=X.device), bvec).contiguous()
+        xbar = (X * w[:, None]).sum(0) / w.sum()
+        out.append((lam, W, ysum - (xbar * W).sum()))  # elementwise instead of a cuBLAS dot (CUBLAS_STATUS_NOT_SUPPORTED on 3M-row inputs)
     return out
 
 

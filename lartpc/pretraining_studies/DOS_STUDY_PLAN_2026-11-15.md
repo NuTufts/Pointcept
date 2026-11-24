@@ -492,3 +492,7 @@ ridge direction on frozen up_cast features vs the input-only quadratic baseline 
   uniform 15M and h9b 4.57M are the best on tracks; the late DOS parent (15M) is the weakest on showers (0.837 / 0.79).
 - held-out val split (88 events) reproduces test-train within 0.03.
 Figures job 7500478 (aot_visualize_events.py: per-particle true vs predicted progression, whole-event views).
+Correction 13:50: the "60 cm crop" cells (_r60) were effectively NO crop — BiasedSphereCrop only crops when the event has
+more than point_max (120,000) points and the true-point events have ~50-60k -> the _r60 rows = whole-event features
+(the figures job confirmed full-detector views). The 20 cm rows are the real crop. The shower/proton readouts are the same
+in both, so context size is not what limits the muon readout.
