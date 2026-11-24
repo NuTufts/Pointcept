@@ -3,8 +3,10 @@
 subsampled per particle, with per-particle endpoint summaries, written as npz shards + meta.json.
     extract_feature_cache.py --probe-dir exp/probes/<run>/img<N> --event-list <h5 list> --cache-root <dir>
         [--aux-root <sidecars>] [--per-particle-cap 60] [--per-event-cap 3000] [--end-radius 5] [--max-events 0]
-Output: <cache-root>/features/<run>/img<N>/shard_XXXX.npz  (X fp16 [n,D]; y_* per point; pid, cls, event, kind, xyz)
-        and particle_XXXX.npz (per particle: pid, cls, kind, n_points, length, feat_mean, feat_start, feat_end, n_start, n_end)
+Output: <cache-root>/features/<run>/img<N>/shard_XXXX.npz  (X fp16 [n,D]; y_* per point; pid, cls, event, kind, xyz,
+        instr = the model's input strength channels (log-transformed, fp16), origin (1 nu, 2 cosmic))
+        and particle_XXXX.npz (per particle: pid, cls, kind, origin, n_points, length, feat_mean, feat_start, feat_end, n_start, n_end,
+        xyz_mean/start/end, str_mean/start/end = mean input strength overall / near the start / near the end)
 Features are the head inputs the linear probe reads (backbone + up_cast), whole events, cosmics kept."""
 import argparse, functools, json, os, sys, time
 import numpy as np, torch
@@ -40,7 +42,8 @@ loader = torch.utils.data.DataLoader(ds, batch_size=a.batch_size, shuffle=False,
                                      collate_fn=collate_fn, worker_init_fn=init_fn, drop_last=False)
 dev = torch.device("cuda"); log(f"[{run}/{img}] backbone epoch {ep} iter {it}, D={D}, {len(ds)} events, cache -> {out_dir}")
 YK = [k for k in TARGET_KEYS if k not in ("phys_kind", "phys_pid")]
-buf = {k: [] for k in ["X"] + YK + ["pid", "cls", "event", "kind", "xyz"]}; pbuf = {k: [] for k in ["pid", "cls", "kind", "n_points", "length", "feat_mean", "feat_start", "feat_end", "n_start", "n_end", "event", "xyz_mean", "xyz_start", "xyz_end"]}
+buf = {k: [] for k in ["X"] + YK + ["pid", "cls", "event", "kind", "xyz", "instr", "origin"]}
+pbuf = {k: [] for k in ["pid", "cls", "kind", "origin", "n_points", "length", "feat_mean", "feat_start", "feat_end", "n_start", "n_end", "event", "xyz_mean", "xyz_start", "xyz_end", "str_mean", "str_start", "str_end"]}
 shard = 0; n_pts = n_parts = 0
 def flush():
     global shard, buf, pbuf
@@ -55,6 +58,8 @@ for bi, inp in enumerate(loader):
     with torch.no_grad():
         feat = model.backbone(inp, return_point=True)["point"].feat.half()
     kind = inp["phys_kind"]; pid = inp["phys_pid"]; seg = inp["segment"]; ev = inp["phys_event"]
+    instr = inp["feat"][:, 3:].half()  # feat_keys = (coord, strength): the strength channels as the model sees them
+    org = inp["origin"].long() if "origin" in inp else torch.zeros_like(kind).long()
     valid = (kind > 0) & (seg >= 0)
     if not valid.any(): continue
     # ---- per-particle summaries (all valid points of the particle)
@@ -71,10 +76,15 @@ for bi, inp in enumerate(loader):
     xyz_mean = torch.zeros(nP, 3, device=dev).index_add_(0, inv, xyz_v) / cnt[:, None]
     xyz_s = torch.zeros(nP, 3, device=dev).index_add_(0, inv[near_s], xyz_v[near_s]) / ns.clamp(min=1)[:, None].float()
     xyz_e = torch.zeros(nP, 3, device=dev).index_add_(0, inv[near_e], xyz_v[near_e]) / ne.clamp(min=1)[:, None].float()
+    sv = instr[valid].float(); nS = sv.shape[1]
+    str_mean = torch.zeros(nP, nS, device=dev).index_add_(0, inv, sv) / cnt[:, None]
+    str_s = torch.zeros(nP, nS, device=dev).index_add_(0, inv[near_s], sv[near_s]) / ns.clamp(min=1)[:, None].float()
+    str_e = torch.zeros(nP, nS, device=dev).index_add_(0, inv[near_e], sv[near_e]) / ne.clamp(min=1)[:, None].float()
+    org_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, org[valid])
     cls_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, seg[valid])  # last write wins ~ majority for clean particles
     kind_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, kind[valid].long()); ev_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, ev[valid])
     for k, v in dict(pid=up, cls=cls_p, kind=kind_p, n_points=cnt.long(), length=length, feat_mean=fmean.half(), feat_start=fs.half(), feat_end=fe.half(), n_start=ns, n_end=ne, event=ev_p,
-                     xyz_mean=xyz_mean, xyz_start=xyz_s, xyz_end=xyz_e).items():
+                     xyz_mean=xyz_mean, xyz_start=xyz_s, xyz_end=xyz_e, str_mean=str_mean, str_start=str_s, str_end=str_e, origin=org_p.to(torch.int8)).items():
         pbuf[k].append(v.cpu().numpy())
     n_parts += nP
     # ---- per-point subsample: deterministic per event (seeded by event index), <= cap per particle, <= per-event cap
@@ -97,6 +107,7 @@ for bi, inp in enumerate(loader):
     for k in YK: buf[k].append(inp[k][keep].cpu().numpy().astype(np.float32))
     buf["pid"].append(pid[keep].cpu().numpy()); buf["cls"].append(seg[keep].cpu().numpy().astype(np.int16)); buf["event"].append(ev[keep].cpu().numpy())
     buf["kind"].append(kind[keep].cpu().numpy().astype(np.int8)); buf["xyz"].append(inp["phys_xyz"][keep].cpu().numpy())
+    buf["instr"].append(instr[keep].cpu().numpy()); buf["origin"].append(org[keep].cpu().numpy().astype(np.int8))
     n_pts += len(keep)
     if (bi + 1) % a.shard_batches == 0: flush()
     if bi % 50 == 0: log(f"  batch {bi}/{len(loader)}  points {n_pts}  particles {n_parts}  {time.time()-t0:.0f}s")

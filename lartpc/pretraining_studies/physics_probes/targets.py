@@ -112,7 +112,7 @@ def canonical_data_cfg(data_cfg, event_list_file, drop_crop=True):
     if drop_crop: d.transform = [t for t in d.transform if t["type"] not in ("BiasedSphereCrop", "SphereCrop")]
     for tr in d.transform:
         if tr["type"] == "Collect":
-            tr["keys"] = tuple(k for k in tr["keys"] if not k.startswith("phys_")) + tuple(TARGET_KEYS) + ("phys_event", "phys_xyz")
+            tr["keys"] = tuple(k for k in tr["keys"] if not k.startswith("phys_") and k != "origin") + tuple(TARGET_KEYS) + ("phys_event", "phys_xyz", "origin")
     return d
 
 

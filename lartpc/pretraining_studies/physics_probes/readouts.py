@@ -4,7 +4,9 @@
   mlp       2x512 GELU head per target (AdamW, equal weight per particle)                            "is it THERE"
   knn       k-NN regression on L2-normalised features (fit subset)                                   non-parametric check
   pairwise  which of a track's two ends is the START, from the two endpoint mean features            direction test
-  input     the ridge/MLP on the normalised INPUT (coord + log strength, quadratic) = geometry-only control
+  input     the ridge/MLP on the model INPUT (event-centred coord + the log-strength channels, quadratic) = no-pretraining control
+Class-restricted fits ("class fit", run_readouts --class-fit) fit and score a readout on ONE class (optionally one origin):
+the pooled fit is dominated by cosmic muons, whose ordering is geometry (down-going), so per-class fits are the physics read.
 Metrics per target / readout / class on the TEST split: within-particle Spearman (median, mean, fraction > 0, event-
 bootstrap 68 % interval on the median), global Spearman, R^2; pairwise accuracy with a bootstrap interval.
 Splits are by event index: fit = event % 5 in {0,1,2}, select = 3, test = 4 (same for every checkpoint -> paired).
@@ -78,10 +80,10 @@ class _MLP(torch.nn.Module):
     def forward(self, x): return self.net(x).squeeze(1)
 
 
-def mlp_readout(X, y, w, fit, sel, dev, epochs=4, bs=8192, lr=1e-3, seed=0):
+def mlp_readout(X, y, w, fit, sel, dev, epochs=4, bs=8192, lr=1e-3, seed=0, min_steps=400):
     torch.manual_seed(seed); mu, sd = standardiser(X, fit, dev); d = X.shape[1]
     net = _MLP(d).to(dev); opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-4)
-    idx = np.flatnonzero(fit); nb = max(1, len(idx) // bs); sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * nb)
+    idx = np.flatnonzero(fit); bs = min(bs, max(256, len(idx) // 8)); nb = max(1, len(idx) // bs); epochs = max(epochs, int(np.ceil(min_steps / nb))); sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * nb)
     rng = np.random.default_rng(seed); ymu = float(np.average(y[fit], weights=w[fit])); ysd = float(np.sqrt(np.average((y[fit] - ymu) ** 2, weights=w[fit])) + 1e-6)
     for ep in range(epochs):
         rng.shuffle(idx); net.train()
@@ -108,12 +110,13 @@ def knn_readout(X, y, w, fit, sel, dev, k=20, n_fit=1_000_000, seed=0):
 
 
 def input_features(C):
-    """Geometry-only control: crop-relative coordinates are not available on whole events, so use the per-event
-    centred coordinates + log strength and their quadratic terms."""
+    """No-pretraining control: what a readout sees without a backbone. Per-event centred coordinates (/100) + the model's
+    log-strength input channels when the cache has them (``instr``), with all quadratic terms."""
     xyz = C["xyz"].astype(np.float32); ev = C["event"]
     for e in np.unique(ev):
         m = ev == e; xyz[m] -= xyz[m].mean(0)
     xyz /= 100.0; base = xyz
+    if "instr" in C: base = np.concatenate([xyz, C["instr"].astype(np.float32)], 1)
     quad = np.concatenate([base, base ** 2, (base[:, :, None] * base[:, None, :]).reshape(len(base), -1)], 1)
     return quad.astype(np.float16)
 
@@ -161,25 +164,36 @@ def evaluate(pred, y, pid, cls, event, names, min_range):
     return res
 
 
-def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, control=False):
-    """Which end is the START: ridge classifier on (feat_start - feat_end) with antisymmetric augmentation.
-    control=True uses the endpoint COORDINATES instead (difference + quadratic terms): the geometry-only control, since
-    coordinates are an input channel and a cosmic's entry end is recognisable as 'high y'."""
+def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, control=False, mode=None, restrict=None):
+    """Which end is the START: ridge classifier on q(start) - q(end) with antisymmetric augmentation.
+    mode 'features': q = mean up_cast feature near the end;  'coords': q = quadratic in the endpoint coordinates (/100), the
+    geometry control (coordinates are an input channel and a cosmic's entry end is 'high y');  'strength': q = quadratic in
+    the mean input strength near the end = the Bragg-peak control (a stopping track's end is brighter).
+    restrict: boolean mask over particles -> fit AND score only inside it (class / origin restricted test)."""
+    mode = mode or ("coords" if control else "features")
     m = (P["kind"] == 1) & (P["n_start"] >= min_end) & (P["n_end"] >= min_end)
+    if restrict is not None: m &= restrict
     if m.sum() < 50: return {}
-    if control:
+    q = lambda u: np.concatenate([u, u ** 2, (u[:, :, None] * u[:, None, :]).reshape(len(u), -1)], 1)
+    if mode == "coords":
         if "xyz_start" not in P: return {}
-        A_, B_ = P["xyz_start"][m].astype(np.float32) / 100.0, P["xyz_end"][m].astype(np.float32) / 100.0
-        q = lambda u: np.concatenate([u, u ** 2, (u[:, :, None] * u[:, None, :]).reshape(len(u), -1)], 1)
-        dlt = q(A_) - q(B_)
+        dlt = q(P["xyz_start"][m].astype(np.float32) / 100.0) - q(P["xyz_end"][m].astype(np.float32) / 100.0)
+    elif mode == "strength":
+        if "str_start" not in P: return {}
+        dlt = q(P["str_start"][m].astype(np.float32)) - q(P["str_end"][m].astype(np.float32))
     else:
         dlt = (P["feat_start"][m].astype(np.float32) - P["feat_end"][m].astype(np.float32))
     ev = P["event"][m]; cls = P["cls"][m]
     fit, sel, test = splits(ev)
+    if fit.sum() < 30 or test.sum() < 20: return {}
     Xf = np.concatenate([dlt[fit], -dlt[fit]]); yf = np.concatenate([np.ones(fit.sum()), -np.ones(fit.sum())]).astype(np.float32)
-    sd = Xf.std(0) + 1e-6; Xf = torch.as_tensor(Xf / sd, device=dev); yf = torch.as_tensor(yf, device=dev)
-    W = torch.linalg.solve(Xf.T @ Xf + lam * torch.eye(Xf.shape[1], device=dev), Xf.T @ yf)
-    score = (torch.as_tensor(dlt / sd, device=dev) @ W).cpu().numpy(); correct = score > 0  # start side should score +
+    sd = Xf.std(0) + 1e-6; Xf = torch.as_tensor(Xf / sd, device=dev); yf = torch.as_tensor(yf, device=dev); G = Xf.T @ Xf; g = Xf.T @ yf
+    best = None  # ridge strength picked on the select split (falls back to the given lam when select is too small)
+    for lm in ((lam,) if sel.sum() < 30 else (1.0, 10.0, 100.0, 1000.0)):
+        W = torch.linalg.solve(G + lm * torch.eye(Xf.shape[1], device=dev), g); sc = (torch.as_tensor(dlt / sd, device=dev) @ W).cpu().numpy()
+        acc = float((sc[sel] > 0).mean()) if sel.sum() else 0.0
+        if best is None or acc > best[0]: best = (acc, lm, sc)
+    _, lam, score = best; correct = score > 0  # start side should score +
     out = {}
     rng = np.random.default_rng(seed)
     def acc_block(mm):
@@ -194,5 +208,13 @@ def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, cont
     for ci, nm in enumerate(names):
         b = acc_block(test & (cls == ci))
         if b: out[nm] = b
-    out["_fit_accuracy"] = float(correct[fit].mean()); out["lambda"] = lam
+    out["_fit_accuracy"] = float(correct[fit].mean()); out["lambda"] = lam; out["mode"] = mode
     return out
+
+
+def class_mask(spec, cls, origin, names):
+    """'proton' / 'muon:nu' / 'muon:cosmic' / 'all:nu' -> boolean mask (origin 1 = neutrino, 2 = cosmic)."""
+    name, _, org = spec.partition(":")
+    m = np.ones(len(cls), bool) if name == "all" else (cls == names.index(name))
+    if org and origin is not None: m &= origin == {"nu": 1, "cosmic": 2}[org]
+    return m
