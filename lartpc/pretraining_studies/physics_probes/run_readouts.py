@@ -8,7 +8,7 @@ one class (optionally one origin, 'muon:nu'), which is the physics read for trac
 import argparse, json, os, sys, time
 import numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from readouts import TARGETS, load_cache, splits, particle_weights, ridge_readout, mlp_readout, knn_readout, input_features, evaluate, pairwise_endpoint, class_mask
+from readouts import TARGETS, load_cache, load_particles, splits, particle_weights, ridge_readout, mlp_readout, knn_readout, input_features, evaluate, pairwise_endpoint, class_mask
 ap = argparse.ArgumentParser()
 ap.add_argument("--features-dir", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--readouts", default="ridge,input,mlp,knn,pairwise"); ap.add_argument("--targets", default=",".join(TARGETS))
@@ -17,15 +17,22 @@ ap.add_argument("--global", dest="do_global", type=int, default=1, help="run the
 ap.add_argument("--class-fit", default="proton,pion,muon:nu,muon:cosmic,michel,gamma,electron", help="class[:nu|:cosmic] specs fitted and scored on their own; '' = none")
 ap.add_argument("--class-fit-readouts", default="ridge,input,mlp,knn"); ap.add_argument("--min-class-points", type=int, default=3000)
 ap.add_argument("--pairwise-classes", default="muon,muon:nu,muon:cosmic,pion,proton,all:nu")
+ap.add_argument("--pairwise-min-length", type=float, default=10.0, help="cm; tracks shorter than this have overlapping end caps and are excluded from the which-end test")
+ap.add_argument("--particles-only", type=int, default=0, help="load only the particle tables (pairwise test), skip the per-point shards")
+ap.add_argument("--update", type=int, default=0, help="merge into an existing --out JSON instead of overwriting it")
 a = ap.parse_args(); log = lambda s: print(s, flush=True); t0 = time.time()
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-C, P, meta = load_cache(a.features_dir, a.max_points); names = meta.get("names", [])
+if a.particles_only:
+    P, meta = load_particles(a.features_dir); names = meta.get("names", [])
+    C = {k: np.zeros(0, dtype=np.int64) for k in ("X", "pid", "cls", "event", "kind")}; a.targets = ""; a.do_global = 0; a.class_fit = ""
+else:
+    C, P, meta = load_cache(a.features_dir, a.max_points); names = meta.get("names", [])
 X = C["X"]; pid = C["pid"]; cls = C["cls"].astype(np.int64); ev = C["event"]; kind = C["kind"]; origin = C.get("origin")
-if origin is None: log("  cache has no origin -> ':nu'/':cosmic' specs fall back to the whole class")
+if origin is None and not a.particles_only: log("  cache has no origin -> ':nu'/':cosmic' specs fall back to the whole class")
 fit, sel, test = splits(ev); w = particle_weights(pid)
 log(f"[{meta.get('run')}/{meta.get('img')}] {len(X)} points, {len(np.unique(pid))} particles, {meta.get('n_events')} events; fit/sel/test = {fit.sum()}/{sel.sum()}/{test.sum()}; device {dev}")
 readouts = a.readouts.split(","); cf_readouts = [r for r in a.class_fit_readouts.split(",") if r]; class_specs = [s for s in a.class_fit.split(",") if s]
-Xin = input_features(C) if "input" in readouts or "input" in cf_readouts else None
+Xin = input_features(C) if ("input" in readouts or "input" in cf_readouts) and not a.particles_only else None
 results = dict(meta=meta, readouts=readouts, targets={}, class_fit={}, input_has_strength=bool("instr" in C)); rho_store = {}
 
 
@@ -38,7 +45,7 @@ def run_one(ro, M, yz, fmask, smask):
     return None, None
 
 
-for tname in a.targets.split(","):
+for tname in [t for t in a.targets.split(",") if t]:
     key, kd, tf, min_range = TARGETS[tname]; y = C[key].astype(np.float64)
     if tf == "log1p": y = np.log1p(np.clip(y, 0, None))
     km = (kind == kd) & np.isfinite(y)
@@ -78,21 +85,30 @@ for tname in a.targets.split(","):
             log(f"  {tname:18s} {ro:6s}@{spec:12s} rho_med={top.get('rho_median', float('nan')):+.3f} frac+={top.get('frac_pos', float('nan')):.2f} n={top.get('n_particles', 0)} fit_pts={(cm & fit).sum()} ({time.time()-t1:.0f}s)")
 if "pairwise" in readouts and P is not None:
     porg = P.get("origin")
-    pw = pairwise_endpoint(P, names, dev); results["pairwise_endpoint"] = pw
+    ML = a.pairwise_min_length; results["pairwise_min_length"] = ML
+    pw = pairwise_endpoint(P, names, dev, min_length=ML); results["pairwise_endpoint"] = pw
     log(f"  pairwise which-end pooled fit (features): " + ", ".join(f"{c} {v['accuracy']:.3f} (n={v['n_particles']})" for c, v in pw.items() if isinstance(v, dict)))
-    pc = pairwise_endpoint(P, names, dev, mode="coords"); results["pairwise_endpoint_control"] = pc
+    pc = pairwise_endpoint(P, names, dev, mode="coords", min_length=ML); results["pairwise_endpoint_control"] = pc
     if pc: log(f"  pairwise which-end pooled fit (coordinates): " + ", ".join(f"{c} {v['accuracy']:.3f}" for c, v in pc.items() if isinstance(v, dict)))
-    ps = pairwise_endpoint(P, names, dev, mode="strength"); results["pairwise_endpoint_strength"] = ps
+    ps = pairwise_endpoint(P, names, dev, mode="strength", min_length=ML); results["pairwise_endpoint_strength"] = ps
     if ps: log(f"  pairwise which-end pooled fit (strength): " + ", ".join(f"{c} {v['accuracy']:.3f}" for c, v in ps.items() if isinstance(v, dict)))
     results["pairwise_class_fit"] = {}
     for spec in [s for s in a.pairwise_classes.split(",") if s]:
         rm = class_mask(spec, P["cls"].astype(np.int64), porg, names); blk = {}
         for mode in ("features", "coords", "strength"):
-            o = pairwise_endpoint(P, names, dev, mode=mode, restrict=rm)
+            o = pairwise_endpoint(P, names, dev, mode=mode, restrict=rm, min_length=ML)
             if o.get("all"): blk[mode] = dict(o["all"], lambda_=o["lambda"], fit_accuracy=o["_fit_accuracy"])
         if blk:
             results["pairwise_class_fit"][spec] = blk
             log(f"  pairwise which-end fit on {spec:12s}: " + ", ".join(f"{m} {v['accuracy']:.3f}" for m, v in blk.items()) + f" (n={blk['features']['n_particles'] if 'features' in blk else '?'})")
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+if a.update and os.path.exists(a.out):
+    old = json.load(open(a.out))
+    for k, v in results.items():
+        if k in ("targets", "class_fit") and isinstance(v, dict) and not v: continue  # nothing new -> keep the old block
+        old[k] = v
+    results = old
+    npz = a.out.replace(".json", "_rhos.npz")
+    if os.path.exists(npz): rho_store = {**dict(np.load(npz)), **rho_store}
 json.dump(results, open(a.out, "w"), indent=1); np.savez_compressed(a.out.replace(".json", "_rhos.npz"), **rho_store)
 log(f"wrote {a.out} ({time.time()-t0:.0f}s)")

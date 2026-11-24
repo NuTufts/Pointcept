@@ -540,3 +540,41 @@ channels + origin per point and mean strength near both ends per particle; reado
 input / MLP / kNN fitted and scored on proton, pion, muon:nu, muon:cosmic, michel, gamma, electron) and the pairwise
 which-end test fitted per class with three evidence sets: features, endpoint coordinates (geometry control), endpoint
 strength (Bragg control); ridge strength picked on the select split; MLP step floor for small classes.
+18:40 PHYSICS-PROBES BENCHMARK v2 RESULT (arrays 7507338/7507339 + pairwise rerun; results/val5k/, class fits, controls
+with strength, which-end test restricted to tracks >= 10 cm so the 5 cm end caps do not overlap).
+WHICH END IS THE START (ridge classifier on the two end-cap summaries, fitted and scored per class, test split, 6 ckpts):
+  class        features      coords(geometry)  strength(Bragg)   n
+  proton       0.966-0.984   0.869-0.877       0.817-0.819       875-880   (<10 cm protons excluded: 58 % of them)
+  pion         0.901-0.942   0.754-0.767       0.616-0.622       415-420
+  muon (nu)    0.984-0.996   0.843-0.851       0.510-0.520       449-459
+  muon (cosmic) 0.995-0.998  1.000             0.586             17.1k
+-> the frozen features tell the start of a neutrino-induced track far better than either prior: for protons the Bragg
+   prior alone gives 82 %, the forward prior 87 %, the features 97-98 %; for nu muons the end caps carry no Bragg
+   information (0.51) and geometry gives 84 %, features 99 %. The pilot/v1 reading "direction-blind for tracks" was an
+   artefact of (a) the pooled fit and (b) the overlapping end caps on short protons. Checkpoint differences <= 0.03
+   (h9b 9.56M best on nu muons 0.996 and pions 0.942 = uniform 15M 0.942; h9b 4.57M best on protons 0.984).
+PER-POINT CLASS FITS (within-particle Spearman median, frac right direction; control = ridge on inputs, same fit):
+  proton  progression ridge 0.79-0.84 (0.89-0.91) MLP 0.87-0.91 | control 0.13 (0.67);  log d_start ridge 0.59-0.68 |
+          control -0.07;  log d_end ridge 0.60-0.67 | control 0.16 (0.72);  kefrac (n 52) ridge 0.79-0.87 | control -0.01
+  pion    progression ridge 0.68-0.76 (0.83-0.87) | control 0.14;  d_start 0.42-0.51 | -0.11;  d_end 0.40-0.47 | 0.14
+  nu muon progression ridge 0.65-0.73 (0.94-0.95) MLP 0.72-0.83 | control 0.64 (0.75);  d_start 0.39-0.55 | -0.08
+  cosmic  progression ridge 0.36-0.51 MLP 0.78-0.90 | control 0.98 (0.99)  (geometry; the only class where the control wins)
+  michel  progression ridge 0.93-0.94 (0.97-0.98) | control 0.08;  log d_start 0.91-0.93 | 0.09
+  gamma   progression ridge 0.81-0.85 | 0.27;  d_start 0.70-0.79 | 0.18;   electron progression 0.79-0.86 | 0.29; d_start 0.75-0.83 | 0.01
+-> once fitted per class, progression and start/end proximity are LINEAR in the features for every neutrino-origin class
+   (ridge within 0.05 of the MLP for protons/showers); the v1 'non-linear only' reading for gammas/electrons was the pooled fit.
+CHECKPOINTS (paired per-particle deltas vs uniform 14.96M, identical particles, SE 0.005-0.015 for nu classes):
+  proton: h9b 4.57M +0.006 (s ridge) / +0.019 (d_end ridge) / +0.026 (d_start ridge); DOS parent +0.00..+0.02; uniform
+          4.61M -0.01..-0.02  -> protons equal across objectives, uniform improves 4.6M -> 15M by 0.01-0.02.
+  nu muon / pion: all DOS cells -0.02..-0.09 (ridge) and -0.01..-0.08 (MLP) below uniform 15M; h9b 4.57M the closest
+          (-0.02 s, -0.04 d_start); uniform 4.61M also -0.03..-0.05 -> part of the gap is compute, part objective.
+  showers: michel equal (|d| <= 0.01); gamma h9b 4.57M +0.018 (s) / +0.036 (d_start) ridge; electron -0.00..-0.04.
+  cosmic muon ridge: DOS -0.07..-0.12 vs uniform 15M (MLP within 0.02; h9b 9.56M MLP +0.02..+0.04 above) -> the DOS
+          features order a cosmic less linearly; kNN (feature-space neighbours) favours h9b 9.56M on every muon task.
+VERDICT: the energy-loss physics tested here (direction of a stopping track, Bragg end, progression along a shower,
+start proximity) is present and linearly readable in every checkpoint; the pretraining objective moves it by <= 0.04 for
+neutrino-origin particles (uniform 15M >= DOS on muons/pions, h9b 4.57M >= uniform on protons/gammas at 1/3 the images),
+far less than the probe mIoU gap between the same cells. This benchmark therefore separates 'physics in the features'
+(saturated early, objective-insensitive) from 'class separability' (what the probe and effP track).
+Caveats: ridge lambda chosen by global Spearman; controls are quadratic in inputs (not a trained-from-scratch network);
+the end-cap summaries see 5 cm of context, the per-point control none; kefrac only on the 1,200 sidecar events.

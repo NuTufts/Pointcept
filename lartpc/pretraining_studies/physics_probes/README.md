@@ -32,3 +32,22 @@ Compare checkpoints with the paired deltas (same particles), not the raw medians
 ## Adding a target
 Extend `targets.build_targets` + `TARGET_KEYS` and add a line to `readouts.TARGETS`; rebuild the target cache.
 Energy-based targets (true dE/dx, KE) need the ROOT sidecars (`../arrow_of_time/extract_mcsteps_sidecar.py`).
+
+## v2 (2026-11-24): class-restricted fits and controls
+
+Pooled track fits are cosmic-muon geometry: 19k of 22k scored tracks are cosmic muons and a quadratic in the event-centred
+coordinates orders them with within-track Spearman 1.0 (down-going). Track physics is therefore read on **class fits**
+(`run_readouts.py --class-fit proton,pion,muon:nu,muon:cosmic,michel,gamma,electron`): ridge / input / MLP / kNN are fitted
+and scored inside one class (optionally one origin). Controls, run exactly like the feature readouts:
+- `input`: ridge on the model inputs (event-centred xyz/100 + the three log-strength channels, all quadratic terms);
+- which-end `coords`: ridge classifier on q(start coords) − q(end coords) = the geometry prior (top of detector, forward of
+  the vertex);
+- which-end `strength`: ridge classifier on q(mean strength near start) − q(mean strength near end) = the Bragg prior.
+The which-end test excludes tracks shorter than `--pairwise-min-length` (10 cm = 2 x end radius): shorter tracks have
+overlapping 5 cm end caps, start − end is zero and the question is undefined (58 % of protons; counted as wrong in the
+first v2 pass). `--particles-only 1 --update 1` reruns only the pairwise test from the particle tables (seconds, CPU) and
+merges it into an existing results JSON. `compare_checkpoints.py --no-pooled` prints class fits (readout `ro@`, class spec)
+and the per-class which-end rows (`which_end@`); `--paired-only` filters the paired-delta section.
+Known caveat: ridge λ is chosen by the GLOBAL Spearman on the select split, not the within-particle median, so a control
+with extra columns can trade within-particle order for global order (pooled muon control 1.00 -> 0.96 when strength was
+added). Choose λ by the within-particle median if the controls are ever the headline number.

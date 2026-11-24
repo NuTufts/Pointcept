@@ -164,14 +164,16 @@ def evaluate(pred, y, pid, cls, event, names, min_range):
     return res
 
 
-def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, control=False, mode=None, restrict=None):
+def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, control=False, mode=None, restrict=None, min_length=10.0):
     """Which end is the START: ridge classifier on q(start) - q(end) with antisymmetric augmentation.
     mode 'features': q = mean up_cast feature near the end;  'coords': q = quadratic in the endpoint coordinates (/100), the
     geometry control (coordinates are an input channel and a cosmic's entry end is 'high y');  'strength': q = quadratic in
     the mean input strength near the end = the Bragg-peak control (a stopping track's end is brighter).
-    restrict: boolean mask over particles -> fit AND score only inside it (class / origin restricted test)."""
+    restrict: boolean mask over particles -> fit AND score only inside it (class / origin restricted test).
+    min_length: tracks shorter than this (cm) are excluded: with 5 cm end caps a shorter track has overlapping caps and
+    start - end is (near) zero -> the test is undefined (58 % of protons are < 8 cm; v2 counted those ties as wrong)."""
     mode = mode or ("coords" if control else "features")
-    m = (P["kind"] == 1) & (P["n_start"] >= min_end) & (P["n_end"] >= min_end)
+    m = (P["kind"] == 1) & (P["n_start"] >= min_end) & (P["n_end"] >= min_end) & (P["length"] >= min_length)
     if restrict is not None: m &= restrict
     if m.sum() < 50: return {}
     q = lambda u: np.concatenate([u, u ** 2, (u[:, :, None] * u[:, None, :]).reshape(len(u), -1)], 1)
@@ -193,7 +195,7 @@ def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, cont
         W = torch.linalg.solve(G + lm * torch.eye(Xf.shape[1], device=dev), g); sc = (torch.as_tensor(dlt / sd, device=dev) @ W).cpu().numpy()
         acc = float((sc[sel] > 0).mean()) if sel.sum() else 0.0
         if best is None or acc > best[0]: best = (acc, lm, sc)
-    _, lam, score = best; correct = score > 0  # start side should score +
+    _, lam, score = best; correct = np.where(score == 0, 0.5, (score > 0).astype(np.float64))  # start side should score +; exact ties = 0.5
     out = {}
     rng = np.random.default_rng(seed)
     def acc_block(mm):
@@ -208,8 +210,15 @@ def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, cont
     for ci, nm in enumerate(names):
         b = acc_block(test & (cls == ci))
         if b: out[nm] = b
-    out["_fit_accuracy"] = float(correct[fit].mean()); out["lambda"] = lam; out["mode"] = mode
+    out["_fit_accuracy"] = float(correct[fit].mean()); out["lambda"] = lam; out["mode"] = mode; out["min_length"] = min_length
     return out
+
+
+def load_particles(fdir):
+    ps = sorted(glob.glob(os.path.join(fdir, "particle_*.npz")))
+    zp = [np.load(f) for f in ps]; P = {k: np.concatenate([z[k] for z in zp]) for k in zp[0].files}
+    meta = json.load(open(os.path.join(fdir, "meta.json"))) if os.path.exists(os.path.join(fdir, "meta.json")) else {}
+    return P, meta
 
 
 def class_mask(spec, cls, origin, names):
