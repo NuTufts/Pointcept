@@ -467,3 +467,11 @@ arrow_of_time_coverage_check.py; 25/40 files of h5list_v3_mc_only_train_tufts.tx
   per-point float16 columns (traj_s, traj_t_rel, ke_frac) for true points; loader gets aux_truth_root/aux_keys, joins by
   index, extends point_keys so the true_points_only/larmatch/nu filters keep alignment, missing sidecar -> ignore/NaN.
   ~1-2 MB/event -> 0.4-0.9 TB for the full set (8.3 TB free). Merge into the main files only later, in a quiet window.
+
+### 2026-11-24 12:00 — Arrow-of-time pilot STARTED (PI call): extraction + frozen-feature readout
+See lartpc/pretraining_studies/arrow_of_time/README.md.  878 ROOT files -> 11,074 matched events (10,986 train / 88 val;
+only 2.1 % of the val split overlaps).  Sidecar extraction running on the host allocation (6 workers, ~250 kB/event);
+smoke test of arrow_of_time_probe.py = job 7499319 (h9b img004572480, 150 events).  Full comparison cmdfile
+cmds_aot_pilot_v0.txt: h9b 4.57M (probe peak) / 9.56M, DOS parent 4.57M / 14.96M, uniform 4.61M / 14.96M, 1,200 train
+events + all val events each.  Probe pipeline change for this analysis only: drop_cosmics=False (cosmic muons are the
+long tracks); the 20 cm nu-vertex crop is kept, so d_end beyond the crop must come from local cues.
