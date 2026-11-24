@@ -455,3 +455,15 @@ arrow_of_time_coverage_check.py; 25/40 files of h5list_v3_mc_only_train_tufts.tx
   needs no ROOT. ROOT adds per-point: true remaining kinetic energy / time along a track (nearest-step match by trackid),
   true local dE/dx from step E differences, shower DetProfile start+direction, daughter structure. Enough for a probe
   SET (17.6k events), not for a new training target over the full set.
+
+### 2026-11-24 07:00 — Bringing ROOT-derived truth into the loader (PI design question)
+- Full dlmerged productions sit on tier 2 (/cluster/tier2/wongjiradlab/..., not mounted on compute nodes); staged lists +
+  stride/OFFSET array driver already exist (kpv2_pointcept/lartpc/data_prep/training_data/restore_broken/*.conf,
+  run_showerorigin_reco_wconfig.sh pattern; OUTPUT_DIR parallel trees e.g. flashinfo_h5).
+- Recommendation: do NOT append columns to the 416k training h5 files in place (precedent complete_labels.py r+ writes
+  = the 2026-08-19 label-expansion incident: silently changed inputs under running jobs, asis/precomplete fork).
+  Write a per-event SIDECAR h5 in a mirrored tree (same basename), carrying run/subrun/event, n_points and a trackid
+  checksum for alignment, a schema version, the mctrack/mcshower STEP TABLES (ragged, offsets) + a few precomputed
+  per-point float16 columns (traj_s, traj_t_rel, ke_frac) for true points; loader gets aux_truth_root/aux_keys, joins by
+  index, extends point_keys so the true_points_only/larmatch/nu filters keep alignment, missing sidecar -> ignore/NaN.
+  ~1-2 MB/event -> 0.4-0.9 TB for the full set (8.3 TB free). Merge into the main files only later, in a quiet window.
