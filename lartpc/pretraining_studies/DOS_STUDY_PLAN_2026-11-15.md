@@ -496,3 +496,9 @@ Correction 13:50: the "60 cm crop" cells (_r60) were effectively NO crop — Bia
 more than point_max (120,000) points and the true-point events have ~50-60k -> the _r60 rows = whole-event features
 (the figures job confirmed full-detector views). The 20 cm rows are the real crop. The shower/proton readouts are the same
 in both, so context size is not what limits the muon readout.
+14:15 FIGURES (aot_visualize_events.py, h9b 4.57M, whole-event features, val events; figures/h9b_img004572480_full/):
+showers: predicted progression follows the true gradient outward from the start (per-particle rho 0.44-0.95; michel
+0.81-0.95, gamma 0.78-0.83, electron 0.44-0.62, delta 0.42-0.77). Tracks: the predicted s is U-shaped in the true s
+(high at BOTH ends, low in the middle: muon 77 cm, proton 46 cm, pion 38 cm) -> the feature marks "near an endpoint"
+without the direction; protons' distance-to-end panel is monotone (rho 0.40-0.78), pions mixed. Event windows: cosmic
+tracks uniform with highlighted ends, showers and protons at the vertex carry the gradient.
