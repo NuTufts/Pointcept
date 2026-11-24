@@ -408,3 +408,30 @@ Read (web, arXiv HTML + the Panda V1 paper arXiv 2512.01324; DOS arXiv 2512.1146
 ### 2026-11-24 03:00 — Per-class effective prototypes vs images for h9b / h9 / parent / uniform (PI: "has the rare-class prototype allocation fallen as well?") — NO
 
 Held-out teacher mask-head tables on 18 h9 + 17 h9b snapshots (arrays 7490601 / 7490604, run on the B200 partition with the cu128 container after the 80 GB A100/H100 queue sat for 3 h; figure exp/probes/analysis/plots/effp_perclass_h9b_vs_uniform_2026-11-24.png, same four-run layout as the probe figure). (1) Total effP: h9 2,719 peak at 4.57M -> 2,604 at 6.65M, h9b 2,693 -> 2,546 at 6.24M, i.e. the hinged mask head holds the held-out effective count within 5 % of its peak where the parent fell 2,804 -> 1,762 over the same images; both island runs sit below the parent's early peak (2,580-2,650 vs 2,804 at 2.08M) and far below uniform (3,700). (2) Rare-class plurality fraction FLAT or rising in both hinge runs: 0.62 -> 0.66 (h9), 0.62 (h9b); led plurality 280-350 flat, muon ~800 flat, ghost falls 480 -> 150. No rare-class allocation collapse. (3) Per-class effP: electron and gamma RISE through the probe decline (h9 electron 1,747 -> 2,157, gamma 1,790 -> 2,078 from 4.57M to 6.65M) while their probe IoU falls 0.02; pion/proton/michel/delta/led flat. (4) What does fall, exactly as in the parent: I/H(class) 0.218 (0.42M) -> 0.143 (6.65M) and purity 0.537 -> 0.487, monotone from 0.4M in all three DOS runs, hinge or not (uniform: I/H rising to 0.31). => The probe decline tracks the drain of class information per prototype (prototypes become class-mixed), not the effective-prototype count (held flat by the hinge), not duplication (removed), not rare-class capacity (flat). The EM classes spread over MORE prototypes that are less pure. Uniform twin: effP 3,700 flat, I/H rising, electron ~1,100 flat, proton 1,340 -> 476 with its probe rising.
+
+### 2026-11-24 05:30 — Arrow-of-time test (Panda Diplomacy Sec. 3.2 / App. F.1): do the training files carry the target?
+PI question: Panda Diplomacy probes a single ridge direction on frozen features that orders points along a particle
+(target tau = normalised progression RANK along the trajectory, primaries from the interaction vertex, secondaries from
+their attachment point, track ordering by geodesic distance on a kNN graph; within-particle Spearman rho = 0.89; no
+timing in the input). Checked whether our HDF5 files can supply the same target (arrow_of_time_join_check.py,
+arrow_of_time_coverage_check.py; 25/40 files of h5list_v3_mc_only_train_tufts.txt).
+- Per point: pos, trackid, pid, origin, hasmatch, tick (= drift x, NOT deposit time). No step time / step index.
+- Per particle (mc_particle_tree): trackid, pid, parent_trackid, start_pos(_sce), energy, process_code. No end point.
+- mckeypoints: kptype 0 nu-vertex / 1 track START / 2 track END / 3 shower start / 4 michel / 5 delta, each with trackid.
+  PrepKeypointData.cxx builds track start/end from the Geant4 mctrack step trajectory cropped to the TPC -> start =
+  first in-detector step = earlier in time. The step trajectory (with time) exists upstream in larlite but was not
+  written to the h5.
+- Join quality (true points, trackid != 0 for all 2.56M, 100 % in the mc tree): track start keypoint within 0.5-0.7 cm
+  of the nearest point for pion/proton; nu-origin tracks start 0.66 cm from the vertex keypoint (end 18.8 cm).
+  Cosmic muons: start keypoint is the end nearer the generation point 807/807 and the higher-y end 807/807.
+  Projection s = (p-start).(end-start)/|end-start|^2 lies in [-0.1, 1.1] for 99.5 % (muon) / 99.9 % (pion) / 97 %
+  (proton) of points, spread ~1.0 -> a normalised along-track coordinate is directly computable from fields the
+  loader ALREADY reads (instance = trackid; keypoints pos/kptype).
+- Coverage of true points: 85.8 % have both track keypoints, 12.1 % a shower-start keypoint, 2.1 % neither.
+  Per class: muon 100 % / pion 99.3 % / proton 99.9 % track pairs; electron 75 % shower-start (+13 % oddly joined to a
+  track pair -> exclude), gamma 67 % shower-start; mc start_pos is NOT usable for showers (median 75 cm from the
+  nearest point for electrons, 960 cm for gammas = creation point, not the conversion point).
+- Panda's protocol maps directly: tracks -> s (or rank of s), showers -> normalised distance from the shower-start
+  keypoint; ridge regression on frozen up_cast features (feature_stats.py / nonlinear_probe.py extraction loop), per-
+  particle equal weight, within-particle Spearman. Dense-prediction variant = same target as a 1-dim regression (or
+  binned classification) head on the probe pipeline; the loader would pass s as an extra point key.
