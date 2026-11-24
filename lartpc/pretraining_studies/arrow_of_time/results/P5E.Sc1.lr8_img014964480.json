@@ -1,0 +1,2121 @@
+{
+ "run": "P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0",
+ "img": "img014964480",
+ "weight": "/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept/sonata/p5e/P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0/snapshot/snapshot_iter0311760_img14964480.pth",
+ "n_val_events": 88,
+ "n_train_events": 1200,
+ "n_points": 4000439,
+ "D": 400,
+ "targets": {
+  "s_track": {
+   "features": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": -0.4380757130344981,
+      "global_spearman": 0.2146093016090166,
+      "n_particles": 3533,
+      "n_skipped_range": 200,
+      "rho_median": 0.2641886703404112,
+      "rho_mean": 0.2351191869116409,
+      "frac_pos": 0.7446928955561846
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": 0.40972384931206374,
+      "n_particles": 2,
+      "n_skipped_range": 2,
+      "rho_median": 0.17753871693792259,
+      "rho_mean": 0.17753871693792259,
+      "frac_pos": 0.5
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.21893429622328806,
+      "n_particles": 2849,
+      "n_skipped_range": 195,
+      "rho_median": 0.2651366624380118,
+      "rho_mean": 0.24926690579019403,
+      "frac_pos": 0.7697437697437698
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": 0.14342614806609139,
+      "n_particles": 163,
+      "n_skipped_range": 10,
+      "rho_median": 0.0697260462174639,
+      "rho_mean": 0.06503581668451743,
+      "frac_pos": 0.5705521472392638
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": 0.16296154245401426,
+      "n_particles": 518,
+      "n_skipped_range": 8,
+      "rho_median": 0.30871879834839455,
+      "rho_mean": 0.21199568454557544,
+      "frac_pos": 0.666023166023166
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.15471127421500083,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": -0.4899400209152833,
+      "global_spearman": 0.1885413961694449,
+      "n_particles": 958,
+      "n_skipped_range": 65,
+      "rho_median": 0.2254986451801038,
+      "rho_mean": 0.19110645938284257,
+      "frac_pos": 0.6847599164926931
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.186882233387529,
+      "n_particles": 694,
+      "n_skipped_range": 60,
+      "rho_median": 0.23963743970027065,
+      "rho_mean": 0.21270014173550178,
+      "frac_pos": 0.7276657060518732
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.17081323830086276,
+      "n_particles": 100,
+      "n_skipped_range": 5,
+      "rho_median": 0.08278066493488312,
+      "rho_mean": 0.12693698331357278,
+      "frac_pos": 0.54
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": 0.18701335535536812,
+      "n_particles": 160,
+      "n_skipped_range": 9,
+      "rho_median": 0.19773873880486403,
+      "rho_mean": 0.1557965572927327,
+      "frac_pos": 0.6125
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": -0.46197393248107366,
+      "global_spearman": 0.2079932285067027,
+      "n_particles": 3520,
+      "n_skipped_range": 235,
+      "rho_median": 0.25511479481428234,
+      "rho_mean": 0.23585200373020604,
+      "frac_pos": 0.7491477272727273
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": 0.25850035025957274,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": -0.23457001539616124,
+      "rho_mean": -0.23457001539616124,
+      "frac_pos": 0.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.2108617573517923,
+      "n_particles": 2848,
+      "n_skipped_range": 225,
+      "rho_median": 0.26036310212212116,
+      "rho_mean": 0.2498316653908395,
+      "frac_pos": 0.7749297752808989
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": 0.1451507655710426,
+      "n_particles": 165,
+      "n_skipped_range": 6,
+      "rho_median": 0.1480670712411286,
+      "rho_mean": 0.053548864597335294,
+      "frac_pos": 0.5757575757575758
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": 0.18924303813781415,
+      "n_particles": 506,
+      "n_skipped_range": 14,
+      "rho_median": 0.27433355711756,
+      "rho_mean": 0.2179214045766661,
+      "frac_pos": 0.6640316205533597
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.4079772383247045,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": 0.11513019998087382,
+      "global_spearman": 0.33328557962245675,
+      "n_particles": 3533,
+      "n_skipped_range": 200,
+      "rho_median": 0.37750915837798205,
+      "rho_mean": 0.35866929116967394,
+      "frac_pos": 0.7744126804415511
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": 0.016824894104514456,
+      "n_particles": 2,
+      "n_skipped_range": 2,
+      "rho_median": -0.10030680728297411,
+      "rho_mean": -0.10030680728297411,
+      "frac_pos": 0.0
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.3588778635424319,
+      "n_particles": 2849,
+      "n_skipped_range": 195,
+      "rho_median": 0.5331697073106706,
+      "rho_mean": 0.4257802109179322,
+      "frac_pos": 0.8108108108108109
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": 0.05491598520020708,
+      "n_particles": 163,
+      "n_skipped_range": 10,
+      "rho_median": 0.07088551748035964,
+      "rho_mean": 0.06997375277819723,
+      "frac_pos": 0.5828220858895705
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": 0.08975650800288805,
+      "n_particles": 518,
+      "n_skipped_range": 8,
+      "rho_median": 0.11241978767421487,
+      "rho_mean": 0.08907926515166746,
+      "frac_pos": 0.6467181467181468
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.26416014591845716,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": 0.11862950745618106,
+      "global_spearman": 0.344406311198358,
+      "n_particles": 958,
+      "n_skipped_range": 65,
+      "rho_median": 0.3433061501737479,
+      "rho_mean": 0.33904924187828406,
+      "frac_pos": 0.7640918580375783
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.38821586648401946,
+      "n_particles": 694,
+      "n_skipped_range": 60,
+      "rho_median": 0.5252966115320686,
+      "rho_mean": 0.4280157956934226,
+      "frac_pos": 0.80835734870317
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.061389042648131505,
+      "n_particles": 100,
+      "n_skipped_range": 5,
+      "rho_median": 0.21004579488405534,
+      "rho_mean": 0.16714658780792424,
+      "frac_pos": 0.69
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": 0.1312073759109175,
+      "n_particles": 160,
+      "n_skipped_range": 9,
+      "rho_median": 0.11429799892170205,
+      "rho_mean": 0.0845533013192922,
+      "frac_pos": 0.65625
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": 0.12723909177162496,
+      "global_spearman": 0.3542587356580041,
+      "n_particles": 3520,
+      "n_skipped_range": 235,
+      "rho_median": 0.3931605289688369,
+      "rho_mean": 0.3630292753339408,
+      "frac_pos": 0.7755681818181818
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": 0.34419162107834583,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": -0.043084288542152065,
+      "rho_mean": -0.043084288542152065,
+      "frac_pos": 0.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.38309481008751145,
+      "n_particles": 2848,
+      "n_skipped_range": 225,
+      "rho_median": 0.547107794423715,
+      "rho_mean": 0.4312463324342388,
+      "frac_pos": 0.8107443820224719
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": 0.04277317803171353,
+      "n_particles": 165,
+      "n_skipped_range": 6,
+      "rho_median": 0.08837136896346404,
+      "rho_mean": 0.08990845819138574,
+      "frac_pos": 0.593939393939394
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": 0.0822853014091342,
+      "n_particles": 506,
+      "n_skipped_range": 14,
+      "rho_median": 0.08764395402471264,
+      "rho_mean": 0.07669286870458243,
+      "frac_pos": 0.6521739130434783
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.3601740708932893,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   }
+  },
+  "s_shower": {
+   "features": {
+    "lambda": 100.0,
+    "test_train": {
+     "all": {
+      "n_points": 501452,
+      "r2": 0.24330084245881178,
+      "global_spearman": 0.5137672992442419,
+      "n_particles": 3443,
+      "n_skipped_range": 116,
+      "rho_median": 0.8614478840492752,
+      "rho_mean": 0.741361906512391,
+      "frac_pos": 0.9593377868138252
+     },
+     "electron": {
+      "n_points": 3136,
+      "global_spearman": 0.4468647343904903,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.5230973837765777,
+      "rho_mean": 0.4724737483704312,
+      "frac_pos": 1.0
+     },
+     "gamma": {
+      "n_points": 65863,
+      "global_spearman": 0.37912629203813614,
+      "n_particles": 189,
+      "n_skipped_range": 8,
+      "rho_median": 0.6087508803185958,
+      "rho_mean": 0.5024404502985782,
+      "frac_pos": 0.8624338624338624
+     },
+     "michel": {
+      "n_points": 44804,
+      "global_spearman": 0.5912677356042831,
+      "n_particles": 214,
+      "n_skipped_range": 33,
+      "rho_median": 0.8643556620728092,
+      "rho_mean": 0.7560331813551465,
+      "frac_pos": 0.9672897196261683
+     },
+     "delta": {
+      "n_points": 373860,
+      "global_spearman": 0.49935413384740124,
+      "n_particles": 2646,
+      "n_skipped_range": 422,
+      "rho_median": 0.8723957873331338,
+      "rho_mean": 0.7600769761455735,
+      "frac_pos": 0.9644746787603931
+     },
+     "led": {
+      "n_points": 13738,
+      "global_spearman": 0.34389949759952704,
+      "n_particles": 101,
+      "n_skipped_range": 11,
+      "rho_median": 0.5535042735042734,
+      "rho_mean": 0.41733470644784765,
+      "frac_pos": 0.801980198019802
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 116139,
+      "r2": 0.2276489221599426,
+      "global_spearman": 0.4993037534391696,
+      "n_particles": 870,
+      "n_skipped_range": 29,
+      "rho_median": 0.8701078522879808,
+      "rho_mean": 0.7481824896480459,
+      "frac_pos": 0.9551724137931035
+     },
+     "gamma": {
+      "n_points": 9190,
+      "global_spearman": 0.519316350579053,
+      "n_particles": 27,
+      "n_skipped_range": 3,
+      "rho_median": 0.7904423207963837,
+      "rho_mean": 0.6097915970502717,
+      "frac_pos": 0.8888888888888888
+     },
+     "michel": {
+      "n_points": 14327,
+      "global_spearman": 0.4943857865891819,
+      "n_particles": 74,
+      "n_skipped_range": 6,
+      "rho_median": 0.7982873023011485,
+      "rho_mean": 0.6927961113690376,
+      "frac_pos": 0.9324324324324325
+     },
+     "delta": {
+      "n_points": 89538,
+      "global_spearman": 0.4794174114371646,
+      "n_particles": 675,
+      "n_skipped_range": 109,
+      "rho_median": 0.8770417422867515,
+      "rho_mean": 0.7615233839095547,
+      "frac_pos": 0.9585185185185185
+     },
+     "led": {
+      "n_points": 3084,
+      "global_spearman": 0.39170803773095114,
+      "n_particles": 20,
+      "n_skipped_range": 5,
+      "rho_median": 0.621699604743083,
+      "rho_mean": 0.4086293355018581,
+      "frac_pos": 0.8
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 497723,
+      "r2": 0.28179832726342924,
+      "global_spearman": 0.5381112487361317,
+      "n_particles": 3489,
+      "n_skipped_range": 113,
+      "rho_median": 0.8663381833328544,
+      "rho_mean": 0.7511315755668164,
+      "frac_pos": 0.9647463456577816
+     },
+     "electron": {
+      "n_points": 3111,
+      "global_spearman": 0.24102908655572233,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.2817514851996634,
+      "rho_mean": 0.3640799915282157,
+      "frac_pos": 1.0
+     },
+     "gamma": {
+      "n_points": 60900,
+      "global_spearman": 0.4141717241345981,
+      "n_particles": 162,
+      "n_skipped_range": 13,
+      "rho_median": 0.6186293831537683,
+      "rho_mean": 0.5190959603480381,
+      "frac_pos": 0.9135802469135802
+     },
+     "michel": {
+      "n_points": 38107,
+      "global_spearman": 0.608447342703761,
+      "n_particles": 185,
+      "n_skipped_range": 22,
+      "rho_median": 0.8150387260269569,
+      "rho_mean": 0.7171337989719924,
+      "frac_pos": 0.9459459459459459
+     },
+     "delta": {
+      "n_points": 380925,
+      "global_spearman": 0.52601796497265,
+      "n_particles": 2763,
+      "n_skipped_range": 403,
+      "rho_median": 0.8776851665044341,
+      "rho_mean": 0.7694132172476946,
+      "frac_pos": 0.9695982627578719
+     },
+     "led": {
+      "n_points": 14671,
+      "global_spearman": 0.5076404530925517,
+      "n_particles": 113,
+      "n_skipped_range": 12,
+      "rho_median": 0.5212355212355213,
+      "rho_mean": 0.4080513305911067,
+      "frac_pos": 0.8141592920353983
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 501452,
+      "r2": -0.21088682408969173,
+      "global_spearman": 0.037040944893584116,
+      "n_particles": 3443,
+      "n_skipped_range": 116,
+      "rho_median": 0.18553396113003406,
+      "rho_mean": 0.16896265798877885,
+      "frac_pos": 0.7020040662213186
+     },
+     "electron": {
+      "n_points": 3136,
+      "global_spearman": -0.10097384245183359,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.05489575039102105,
+      "rho_mean": -0.019062678449546525,
+      "frac_pos": 0.625
+     },
+     "gamma": {
+      "n_points": 65863,
+      "global_spearman": -0.07771747608185897,
+      "n_particles": 189,
+      "n_skipped_range": 8,
+      "rho_median": 0.05006017058944431,
+      "rho_mean": 0.06121657656299297,
+      "frac_pos": 0.5978835978835979
+     },
+     "michel": {
+      "n_points": 44804,
+      "global_spearman": 0.01614854304829816,
+      "n_particles": 214,
+      "n_skipped_range": 33,
+      "rho_median": 0.012570492294743479,
+      "rho_mean": 0.029915694553374117,
+      "frac_pos": 0.514018691588785
+     },
+     "delta": {
+      "n_points": 373860,
+      "global_spearman": 0.08234914332297906,
+      "n_particles": 2646,
+      "n_skipped_range": 422,
+      "rho_median": 0.1881350821176424,
+      "rho_mean": 0.17131372683113397,
+      "frac_pos": 0.7067271352985639
+     },
+     "led": {
+      "n_points": 13738,
+      "global_spearman": 0.05936429812433107,
+      "n_particles": 101,
+      "n_skipped_range": 11,
+      "rho_median": 0.20712154923160722,
+      "rho_mean": 0.14272564452559602,
+      "frac_pos": 0.6732673267326733
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 116139,
+      "r2": -0.18608973587163358,
+      "global_spearman": 0.036727813925259825,
+      "n_particles": 870,
+      "n_skipped_range": 29,
+      "rho_median": 0.14948470243718048,
+      "rho_mean": 0.14316682085038568,
+      "frac_pos": 0.6793103448275862
+     },
+     "gamma": {
+      "n_points": 9190,
+      "global_spearman": -0.05876516909467617,
+      "n_particles": 27,
+      "n_skipped_range": 3,
+      "rho_median": 0.10488775603649055,
+      "rho_mean": 0.04968864996211475,
+      "frac_pos": 0.6666666666666666
+     },
+     "michel": {
+      "n_points": 14327,
+      "global_spearman": 0.0403568952688865,
+      "n_particles": 74,
+      "n_skipped_range": 6,
+      "rho_median": 0.09508487538989227,
+      "rho_mean": 0.0728177563607678,
+      "frac_pos": 0.5945945945945946
+     },
+     "delta": {
+      "n_points": 89538,
+      "global_spearman": 0.05510440669257397,
+      "n_particles": 675,
+      "n_skipped_range": 109,
+      "rho_median": 0.14835752482811307,
+      "rho_mean": 0.1418156358627503,
+      "frac_pos": 0.6711111111111111
+     },
+     "led": {
+      "n_points": 3084,
+      "global_spearman": 0.05609313066254174,
+      "n_particles": 20,
+      "n_skipped_range": 5,
+      "rho_median": 0.18448138817704038,
+      "rho_mean": 0.14591517380297214,
+      "frac_pos": 0.7
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 497723,
+      "r2": -0.1637360142262798,
+      "global_spearman": 0.061731827459786386,
+      "n_particles": 3489,
+      "n_skipped_range": 113,
+      "rho_median": 0.18337762978769548,
+      "rho_mean": 0.16909335453415053,
+      "frac_pos": 0.7173975351103468
+     },
+     "electron": {
+      "n_points": 3111,
+      "global_spearman": 0.1328249172735342,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.21374298779145157,
+      "rho_mean": 0.13532024370667897,
+      "frac_pos": 0.75
+     },
+     "gamma": {
+      "n_points": 60900,
+      "global_spearman": 0.014902952877016153,
+      "n_particles": 162,
+      "n_skipped_range": 13,
+      "rho_median": 0.12655950734172725,
+      "rho_mean": 0.10132293735817058,
+      "frac_pos": 0.6481481481481481
+     },
+     "michel": {
+      "n_points": 38107,
+      "global_spearman": -0.07202777122959839,
+      "n_particles": 185,
+      "n_skipped_range": 22,
+      "rho_median": 0.023226633660001474,
+      "rho_mean": 0.027475394164958006,
+      "frac_pos": 0.518918918918919
+     },
+     "delta": {
+      "n_points": 380925,
+      "global_spearman": 0.08291813725230607,
+      "n_particles": 2763,
+      "n_skipped_range": 403,
+      "rho_median": 0.18505265934423126,
+      "rho_mean": 0.1681587388736498,
+      "frac_pos": 0.7158885269634455
+     },
+     "led": {
+      "n_points": 14671,
+      "global_spearman": 0.050755341062119326,
+      "n_particles": 113,
+      "n_skipped_range": 12,
+      "rho_median": 0.08520578420467186,
+      "rho_mean": 0.06632408377302963,
+      "frac_pos": 0.5575221238938053
+     }
+    }
+   }
+  },
+  "log_dstart_track": {
+   "features": {
+    "lambda": 100.0,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": -1.222861768261315,
+      "global_spearman": 0.25695025821596357,
+      "n_particles": 3473,
+      "n_skipped_range": 260,
+      "rho_median": 0.07351302195638722,
+      "rho_mean": 0.0579943908335624,
+      "frac_pos": 0.5784624244169306
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": 0.34023703327140203,
+      "n_particles": 2,
+      "n_skipped_range": 2,
+      "rho_median": 0.1283092022796796,
+      "rho_mean": 0.1283092022796796,
+      "frac_pos": 0.5
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.18427625077942061,
+      "n_particles": 2832,
+      "n_skipped_range": 212,
+      "rho_median": 0.09321761820336223,
+      "rho_mean": 0.08783684003387443,
+      "frac_pos": 0.6073446327683616
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": 0.34837238643586943,
+      "n_particles": 164,
+      "n_skipped_range": 9,
+      "rho_median": -0.01881576579850005,
+      "rho_mean": -0.04631590837680892,
+      "frac_pos": 0.5
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": 0.1215760056464739,
+      "n_particles": 477,
+      "n_skipped_range": 49,
+      "rho_median": -0.12001931262070387,
+      "rho_mean": -0.0879035703718173,
+      "frac_pos": 0.429769392033543
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.12037769235266645,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": -1.108434771325435,
+      "global_spearman": 0.29583638528421846,
+      "n_particles": 934,
+      "n_skipped_range": 89,
+      "rho_median": 0.027775963673383655,
+      "rho_mean": 0.020273440894623563,
+      "frac_pos": 0.5139186295503212
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.17791432438709004,
+      "n_particles": 692,
+      "n_skipped_range": 62,
+      "rho_median": 0.06437183917241156,
+      "rho_mean": 0.06802324063553954,
+      "frac_pos": 0.5592485549132948
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.3459431283859115,
+      "n_particles": 101,
+      "n_skipped_range": 4,
+      "rho_median": 0.06320870565462747,
+      "rho_mean": 0.014737813854562482,
+      "frac_pos": 0.5247524752475248
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": 0.15325069194240692,
+      "n_particles": 143,
+      "n_skipped_range": 26,
+      "rho_median": -0.28058414811838106,
+      "rho_mean": -0.19519279343215878,
+      "frac_pos": 0.3076923076923077
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": -1.2425696695528727,
+      "global_spearman": 0.2592542311963059,
+      "n_particles": 3424,
+      "n_skipped_range": 331,
+      "rho_median": 0.0677566119608968,
+      "rho_mean": 0.05216089521116996,
+      "frac_pos": 0.5698014018691588
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": 0.3114196194028189,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": -0.40827492475658383,
+      "rho_mean": -0.40827492475658383,
+      "frac_pos": 0.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.1897112167627285,
+      "n_particles": 2804,
+      "n_skipped_range": 269,
+      "rho_median": 0.08509675658959101,
+      "rho_mean": 0.08405369066213028,
+      "frac_pos": 0.6002139800285307
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": 0.4036625971093709,
+      "n_particles": 165,
+      "n_skipped_range": 6,
+      "rho_median": -0.05090311986863711,
+      "rho_mean": -0.0757166944096607,
+      "frac_pos": 0.46060606060606063
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": 0.13304103660347497,
+      "n_particles": 461,
+      "n_skipped_range": 59,
+      "rho_median": -0.1567828138337999,
+      "rho_mean": -0.10008735824060716,
+      "frac_pos": 0.4164859002169197
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.17524503216548024,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": -0.008821543944448562,
+      "global_spearman": 0.303692870488705,
+      "n_particles": 3473,
+      "n_skipped_range": 260,
+      "rho_median": 0.44849436558978495,
+      "rho_mean": 0.3916324374512414,
+      "frac_pos": 0.8122660524042614
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": 0.5435832737313401,
+      "n_particles": 2,
+      "n_skipped_range": 2,
+      "rho_median": -0.10752545549685094,
+      "rho_mean": -0.10752545549685094,
+      "frac_pos": 0.5
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.27043894172662664,
+      "n_particles": 2832,
+      "n_skipped_range": 212,
+      "rho_median": 0.5614092350349401,
+      "rho_mean": 0.48674042267230505,
+      "frac_pos": 0.900776836158192
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": -0.07500954964086033,
+      "n_particles": 164,
+      "n_skipped_range": 9,
+      "rho_median": -0.03738958999959119,
+      "rho_mean": -0.024105941009446952,
+      "frac_pos": 0.4573170731707317
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": -0.020076612810814378,
+      "n_particles": 477,
+      "n_skipped_range": 49,
+      "rho_median": -0.062466982188019514,
+      "rho_mean": -0.03485620160492842,
+      "frac_pos": 0.39832285115303984
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.21322281862010758,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": 0.016235849961222737,
+      "global_spearman": 0.3435471840560635,
+      "n_particles": 934,
+      "n_skipped_range": 89,
+      "rho_median": 0.3897420543296871,
+      "rho_mean": 0.35142598668037184,
+      "frac_pos": 0.7762312633832976
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.3364829482243479,
+      "n_particles": 692,
+      "n_skipped_range": 62,
+      "rho_median": 0.5498420689305937,
+      "rho_mean": 0.4812205644020713,
+      "frac_pos": 0.888728323699422
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": -0.06786983679267707,
+      "n_particles": 101,
+      "n_skipped_range": 4,
+      "rho_median": -0.029548260249050173,
+      "rho_mean": -0.02127628334713741,
+      "frac_pos": 0.46534653465346537
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": -0.012157956413974005,
+      "n_particles": 143,
+      "n_skipped_range": 26,
+      "rho_median": -0.03198396339300861,
+      "rho_mean": -0.022465366572583547,
+      "frac_pos": 0.43356643356643354
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": -0.015880618003371705,
+      "global_spearman": 0.31856906579538724,
+      "n_particles": 3424,
+      "n_skipped_range": 331,
+      "rho_median": 0.4437078601364831,
+      "rho_mean": 0.39282506469091966,
+      "frac_pos": 0.8148364485981309
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": 0.49291999722579194,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": 0.7218328024800237,
+      "rho_mean": 0.7218328024800237,
+      "frac_pos": 1.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.28667492480813206,
+      "n_particles": 2804,
+      "n_skipped_range": 269,
+      "rho_median": 0.5634385839911499,
+      "rho_mean": 0.4818814907300387,
+      "frac_pos": 0.895506419400856
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": -0.053938571468194425,
+      "n_particles": 165,
+      "n_skipped_range": 6,
+      "rho_median": -0.058978424746682856,
+      "rho_mean": -0.016545410659792897,
+      "frac_pos": 0.41818181818181815
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": -0.02540146495090864,
+      "n_particles": 461,
+      "n_skipped_range": 59,
+      "rho_median": -0.027600115240564677,
+      "rho_mean": -0.014720311316780157,
+      "frac_pos": 0.46203904555314534
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.31736393471726676,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   }
+  },
+  "log_dend_track": {
+   "features": {
+    "lambda": 100.0,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": -1.0676534267370235,
+      "global_spearman": 0.30178627861286667,
+      "n_particles": 3437,
+      "n_skipped_range": 296,
+      "rho_median": 0.20874959382551395,
+      "rho_mean": 0.2022758640395124,
+      "frac_pos": 0.6956648239743963
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": 0.43633902133085517,
+      "n_particles": 3,
+      "n_skipped_range": 1,
+      "rho_median": 0.34934714043696646,
+      "rho_mean": 0.03580262755980209,
+      "frac_pos": 0.6666666666666666
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.2190676032142384,
+      "n_particles": 2798,
+      "n_skipped_range": 246,
+      "rho_median": 0.18299533122082012,
+      "rho_mean": 0.18075804554243796,
+      "frac_pos": 0.693709792709078
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": 0.40821963913990655,
+      "n_particles": 161,
+      "n_skipped_range": 12,
+      "rho_median": 0.26822517103402005,
+      "rho_mean": 0.22412927017324202,
+      "frac_pos": 0.6708074534161491
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": 0.3754918516917165,
+      "n_particles": 473,
+      "n_skipped_range": 53,
+      "rho_median": 0.4767696807576644,
+      "rho_mean": 0.323493408488752,
+      "frac_pos": 0.7209302325581395
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.2271196421469465,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": -0.9305906304970024,
+      "global_spearman": 0.3410614562737531,
+      "n_particles": 937,
+      "n_skipped_range": 86,
+      "rho_median": 0.22876430569689335,
+      "rho_mean": 0.20758768745061892,
+      "frac_pos": 0.6990394877267876
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.2078055610095284,
+      "n_particles": 692,
+      "n_skipped_range": 62,
+      "rho_median": 0.18006351118060532,
+      "rho_mean": 0.17262828170197086,
+      "frac_pos": 0.6907514450867052
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.39577938181737327,
+      "n_particles": 101,
+      "n_skipped_range": 4,
+      "rho_median": 0.22015187594922467,
+      "rho_mean": 0.17402290738387946,
+      "frac_pos": 0.6138613861386139
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": 0.38650341658918685,
+      "n_particles": 142,
+      "n_skipped_range": 27,
+      "rho_median": 0.576048692027828,
+      "rho_mean": 0.39471834338117734,
+      "frac_pos": 0.795774647887324
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": -1.1072731723357974,
+      "global_spearman": 0.31805772647071817,
+      "n_particles": 3486,
+      "n_skipped_range": 269,
+      "rho_median": 0.22925137858264683,
+      "rho_mean": 0.21285182840992048,
+      "frac_pos": 0.7068273092369478
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": -0.021497956745994654,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": -0.38942763638544653,
+      "rho_mean": -0.38942763638544653,
+      "frac_pos": 0.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.24337415291637313,
+      "n_particles": 2858,
+      "n_skipped_range": 215,
+      "rho_median": 0.2009597321052229,
+      "rho_mean": 0.18642393703900204,
+      "frac_pos": 0.6966410076976907
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": 0.353577719850075,
+      "n_particles": 158,
+      "n_skipped_range": 13,
+      "rho_median": 0.25561844230901487,
+      "rho_mean": 0.21669905779597456,
+      "frac_pos": 0.6835443037974683
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": 0.38333275076068773,
+      "n_particles": 471,
+      "n_skipped_range": 49,
+      "rho_median": 0.57194215079619,
+      "rho_mean": 0.37039661333270757,
+      "frac_pos": 0.7685774946921444
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.04022993465558614,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 1278280,
+      "r2": -0.06360800708272718,
+      "global_spearman": 0.26349045538853105,
+      "n_particles": 3437,
+      "n_skipped_range": 296,
+      "rho_median": 0.5284081805691108,
+      "rho_mean": 0.4529083653747409,
+      "frac_pos": 0.8594704684317719
+     },
+     "electron": {
+      "n_points": 251,
+      "global_spearman": -0.17647179350274741,
+      "n_particles": 3,
+      "n_skipped_range": 1,
+      "rho_median": 0.08198970840480274,
+      "rho_mean": -0.012759343071580664,
+      "frac_pos": 0.6666666666666666
+     },
+     "muon": {
+      "n_points": 1143949,
+      "global_spearman": 0.22458084272924483,
+      "n_particles": 2798,
+      "n_skipped_range": 246,
+      "rho_median": 0.6725825950926296,
+      "rho_mean": 0.5377727789275025,
+      "frac_pos": 0.9035025017869907
+     },
+     "pion": {
+      "n_points": 44253,
+      "global_spearman": 0.09693080714436614,
+      "n_particles": 161,
+      "n_skipped_range": 12,
+      "rho_median": 0.12845849802371542,
+      "rho_mean": 0.0783473664030041,
+      "frac_pos": 0.6459627329192547
+     },
+     "proton": {
+      "n_points": 89469,
+      "global_spearman": 0.05523767609436874,
+      "n_particles": 473,
+      "n_skipped_range": 53,
+      "rho_median": 0.11077440998748612,
+      "rho_mean": 0.08685313236629921,
+      "frac_pos": 0.6765327695560254
+     },
+     "led": {
+      "n_points": 203,
+      "global_spearman": 0.23224945282379567,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335394,
+      "r2": -0.046338369881609554,
+      "global_spearman": 0.26514545970533354,
+      "n_particles": 937,
+      "n_skipped_range": 86,
+      "rho_median": 0.4560069454193901,
+      "rho_mean": 0.4111894344105822,
+      "frac_pos": 0.8281750266808965
+     },
+     "muon": {
+      "n_points": 281082,
+      "global_spearman": 0.22194004124328906,
+      "n_particles": 692,
+      "n_skipped_range": 62,
+      "rho_median": 0.6536102385388292,
+      "rho_mean": 0.5231100318638919,
+      "frac_pos": 0.8916184971098265
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.08805590217067107,
+      "n_particles": 101,
+      "n_skipped_range": 4,
+      "rho_median": 0.12702164662205298,
+      "rho_mean": 0.09294421443266068,
+      "frac_pos": 0.6336633663366337
+     },
+     "proton": {
+      "n_points": 26730,
+      "global_spearman": 0.019044435635153657,
+      "n_particles": 142,
+      "n_skipped_range": 27,
+      "rho_median": 0.1334017205657665,
+      "rho_mean": 0.11623941367673314,
+      "frac_pos": 0.6901408450704225
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1271451,
+      "r2": -0.07704412136396432,
+      "global_spearman": 0.25114047647668464,
+      "n_particles": 3486,
+      "n_skipped_range": 269,
+      "rho_median": 0.5056215378213466,
+      "rho_mean": 0.44329247724479975,
+      "frac_pos": 0.8539873780837636
+     },
+     "electron": {
+      "n_points": 200,
+      "global_spearman": -0.17915613976365016,
+      "n_particles": 1,
+      "n_skipped_range": 4,
+      "rho_median": 0.011975565128026259,
+      "rho_mean": 0.011975565128026259,
+      "frac_pos": 1.0
+     },
+     "muon": {
+      "n_points": 1139947,
+      "global_spearman": 0.22989083530493587,
+      "n_particles": 2858,
+      "n_skipped_range": 215,
+      "rho_median": 0.6311297043691385,
+      "rho_mean": 0.5217766349536201,
+      "frac_pos": 0.8995801259622114
+     },
+     "pion": {
+      "n_points": 39496,
+      "global_spearman": -0.09271832254655188,
+      "n_particles": 158,
+      "n_skipped_range": 13,
+      "rho_median": 0.03296932272228306,
+      "rho_mean": 0.07571712540889412,
+      "frac_pos": 0.5632911392405063
+     },
+     "proton": {
+      "n_points": 91496,
+      "global_spearman": 0.05239008679996807,
+      "n_particles": 471,
+      "n_skipped_range": 49,
+      "rho_median": 0.09541371506515116,
+      "rho_mean": 0.09323054316707635,
+      "frac_pos": 0.6709129511677282
+     },
+     "led": {
+      "n_points": 230,
+      "global_spearman": 0.3214592610145847,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   }
+  },
+  "kefrac_track": {
+   "features": {
+    "lambda": 1000.0,
+    "test_train": {
+     "all": {
+      "n_points": 1184890,
+      "r2": -1.8165752251125449,
+      "global_spearman": 0.2025430600525795,
+      "n_particles": 1942,
+      "n_skipped_range": 1403,
+      "rho_median": 0.14885593633040153,
+      "rho_mean": 0.17497682888224594,
+      "frac_pos": 0.6338825952626158
+     },
+     "muon": {
+      "n_points": 1094515,
+      "global_spearman": 0.15792958450503986,
+      "n_particles": 1506,
+      "n_skipped_range": 1388,
+      "rho_median": 0.09415178556320326,
+      "rho_mean": 0.12517198476229338,
+      "frac_pos": 0.602921646746348
+     },
+     "pion": {
+      "n_points": 34477,
+      "global_spearman": 0.20379762225124773,
+      "n_particles": 119,
+      "n_skipped_range": 9,
+      "rho_median": 0.36380009822224474,
+      "rho_mean": 0.2556714581089488,
+      "frac_pos": 0.6890756302521008
+     },
+     "proton": {
+      "n_points": 55403,
+      "global_spearman": 0.3528274646536928,
+      "n_particles": 322,
+      "n_skipped_range": 10,
+      "rho_median": 0.5456594252000244,
+      "rho_mean": 0.37933088662805664,
+      "frac_pos": 0.7639751552795031
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335094,
+      "r2": -1.297137104837622,
+      "global_spearman": 0.28147641045628613,
+      "n_particles": 679,
+      "n_skipped_range": 341,
+      "rho_median": 0.20898910548453148,
+      "rho_mean": 0.22525597926930854,
+      "frac_pos": 0.6686303387334315
+     },
+     "muon": {
+      "n_points": 280846,
+      "global_spearman": 0.20318920739488813,
+      "n_particles": 422,
+      "n_skipped_range": 330,
+      "rho_median": 0.10256348019512825,
+      "rho_mean": 0.13140488900735478,
+      "frac_pos": 0.6090047393364929
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.15846054274655944,
+      "n_particles": 98,
+      "n_skipped_range": 7,
+      "rho_median": 0.307932553542133,
+      "rho_mean": 0.23080618909983353,
+      "frac_pos": 0.6632653061224489
+     },
+     "proton": {
+      "n_points": 26666,
+      "global_spearman": 0.36640469649940205,
+      "n_particles": 159,
+      "n_skipped_range": 8,
+      "rho_median": 0.6452173913043477,
+      "rho_mean": 0.45681435568045736,
+      "frac_pos": 0.8113207547169812
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1175105,
+      "r2": -1.9436009738055033,
+      "global_spearman": 0.20542805367526643,
+      "n_particles": 1914,
+      "n_skipped_range": 1463,
+      "rho_median": 0.15255821368323283,
+      "rho_mean": 0.18047280151402448,
+      "frac_pos": 0.6499477533960293
+     },
+     "muon": {
+      "n_points": 1085753,
+      "global_spearman": 0.16356223511127074,
+      "n_particles": 1466,
+      "n_skipped_range": 1447,
+      "rho_median": 0.09688544576158532,
+      "rho_mean": 0.12228495269983065,
+      "frac_pos": 0.6180081855388813
+     },
+     "pion": {
+      "n_points": 32384,
+      "global_spearman": 0.11001875562526203,
+      "n_particles": 119,
+      "n_skipped_range": 15,
+      "rho_median": 0.3337662337662338,
+      "rho_mean": 0.24427921916646617,
+      "frac_pos": 0.7142857142857143
+     },
+     "proton": {
+      "n_points": 56506,
+      "global_spearman": 0.33526037853493923,
+      "n_particles": 327,
+      "n_skipped_range": 7,
+      "rho_median": 0.6260643694940389,
+      "rho_mean": 0.414829625791041,
+      "frac_pos": 0.7706422018348624
+     },
+     "led": {
+      "n_points": 220,
+      "global_spearman": -0.17356666094392478,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 1000.0,
+    "test_train": {
+     "all": {
+      "n_points": 1184890,
+      "r2": -0.12556468176988522,
+      "global_spearman": 0.3318781613579983,
+      "n_particles": 1942,
+      "n_skipped_range": 1403,
+      "rho_median": 0.20985063213169877,
+      "rho_mean": 0.1711702740486982,
+      "frac_pos": 0.6374871266735325
+     },
+     "muon": {
+      "n_points": 1094515,
+      "global_spearman": 0.3088205116410151,
+      "n_particles": 1506,
+      "n_skipped_range": 1388,
+      "rho_median": 0.30324374049855185,
+      "rho_mean": 0.20648617152974208,
+      "frac_pos": 0.6600265604249668
+     },
+     "pion": {
+      "n_points": 34477,
+      "global_spearman": 0.06687187532132026,
+      "n_particles": 119,
+      "n_skipped_range": 9,
+      "rho_median": 0.10342040122533908,
+      "rho_mean": 0.07581157621381739,
+      "frac_pos": 0.5714285714285714
+     },
+     "proton": {
+      "n_points": 55403,
+      "global_spearman": 0.05242803913809757,
+      "n_particles": 322,
+      "n_skipped_range": 10,
+      "rho_median": 0.05273081592604426,
+      "rho_mean": 0.04227222159360435,
+      "frac_pos": 0.5496894409937888
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335094,
+      "r2": -0.049904145586477044,
+      "global_spearman": 0.3394457240638016,
+      "n_particles": 679,
+      "n_skipped_range": 341,
+      "rho_median": 0.10001953350219522,
+      "rho_mean": 0.07616671747121215,
+      "frac_pos": 0.5655375552282769
+     },
+     "muon": {
+      "n_points": 280846,
+      "global_spearman": 0.319847630649276,
+      "n_particles": 422,
+      "n_skipped_range": 330,
+      "rho_median": 0.18986433523720495,
+      "rho_mean": 0.10856034083461368,
+      "frac_pos": 0.5947867298578199
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.09676694098248291,
+      "n_particles": 98,
+      "n_skipped_range": 7,
+      "rho_median": -0.0189128685162347,
+      "rho_mean": 0.015751056700228968,
+      "frac_pos": 0.4897959183673469
+     },
+     "proton": {
+      "n_points": 26666,
+      "global_spearman": 0.09587184428423622,
+      "n_particles": 159,
+      "n_skipped_range": 8,
+      "rho_median": 0.019359315887324553,
+      "rho_mean": 0.033447543678385636,
+      "frac_pos": 0.5534591194968553
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1175105,
+      "r2": -0.17977575090317477,
+      "global_spearman": 0.30699807997705103,
+      "n_particles": 1914,
+      "n_skipped_range": 1463,
+      "rho_median": 0.16219772024494927,
+      "rho_mean": 0.1413106695518914,
+      "frac_pos": 0.6144200626959248
+     },
+     "muon": {
+      "n_points": 1085753,
+      "global_spearman": 0.2922036269589879,
+      "n_particles": 1466,
+      "n_skipped_range": 1447,
+      "rho_median": 0.2568348244867783,
+      "rho_mean": 0.1755485785405683,
+      "frac_pos": 0.6364256480218281
+     },
+     "pion": {
+      "n_points": 32384,
+      "global_spearman": 0.024890497808626573,
+      "n_particles": 119,
+      "n_skipped_range": 15,
+      "rho_median": 0.006450795155567903,
+      "rho_mean": 0.02503832420313296,
+      "frac_pos": 0.5294117647058824
+     },
+     "proton": {
+      "n_points": 56506,
+      "global_spearman": 0.050464079553285926,
+      "n_particles": 327,
+      "n_skipped_range": 7,
+      "rho_median": 0.03204540707665909,
+      "rho_mean": 0.03931116692042652,
+      "frac_pos": 0.5535168195718655
+     },
+     "led": {
+      "n_points": 220,
+      "global_spearman": 0.0403845341116581,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   }
+  },
+  "trel_track": {
+   "features": {
+    "lambda": 0.1,
+    "test_train": {
+     "all": {
+      "n_points": 1184890,
+      "r2": -0.048985813655911814,
+      "global_spearman": 0.004749550000914353,
+      "n_particles": 3140,
+      "n_skipped_range": 205,
+      "rho_median": 0.10843808450198761,
+      "rho_mean": 0.11530256190443218,
+      "frac_pos": 0.6181528662420382
+     },
+     "muon": {
+      "n_points": 1094515,
+      "global_spearman": 0.011349680647690276,
+      "n_particles": 2802,
+      "n_skipped_range": 92,
+      "rho_median": 0.11092341994475069,
+      "rho_mean": 0.12274659722756297,
+      "frac_pos": 0.6266952177016417
+     },
+     "pion": {
+      "n_points": 34477,
+      "global_spearman": 0.12109537812537792,
+      "n_particles": 100,
+      "n_skipped_range": 28,
+      "rho_median": 0.3708877900792694,
+      "rho_mean": 0.27009116866345423,
+      "frac_pos": 0.75
+     },
+     "proton": {
+      "n_points": 55403,
+      "global_spearman": -0.21571641674868172,
+      "n_particles": 233,
+      "n_skipped_range": 99,
+      "rho_median": -0.051329056774476904,
+      "rho_mean": -0.035234929739896094,
+      "frac_pos": 0.463519313304721
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335094,
+      "r2": 0.018220980017616628,
+      "global_spearman": -0.02240701561720684,
+      "n_particles": 926,
+      "n_skipped_range": 94,
+      "rho_median": 0.08118192194973081,
+      "rho_mean": 0.07821667933818312,
+      "frac_pos": 0.5712742980561555
+     },
+     "muon": {
+      "n_points": 280846,
+      "global_spearman": 0.006459275355091278,
+      "n_particles": 726,
+      "n_skipped_range": 26,
+      "rho_median": 0.09781150426413884,
+      "rho_mean": 0.10939025170421932,
+      "frac_pos": 0.6005509641873278
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": 0.001015379437929421,
+      "n_particles": 85,
+      "n_skipped_range": 20,
+      "rho_median": 0.21450419161939613,
+      "rho_mean": 0.11901528506857388,
+      "frac_pos": 0.5411764705882353
+     },
+     "proton": {
+      "n_points": 26666,
+      "global_spearman": -0.2734266572556458,
+      "n_particles": 108,
+      "n_skipped_range": 59,
+      "rho_median": -0.25837183876182873,
+      "rho_mean": -0.14507667296217444,
+      "frac_pos": 0.4074074074074074
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1175105,
+      "r2": 0.05994708502135293,
+      "global_spearman": 0.013030763984445777,
+      "n_particles": 3138,
+      "n_skipped_range": 239,
+      "rho_median": 0.11117549359974416,
+      "rho_mean": 0.10802750022310728,
+      "frac_pos": 0.615678776290631
+     },
+     "muon": {
+      "n_points": 1085753,
+      "global_spearman": 0.018365601484646117,
+      "n_particles": 2799,
+      "n_skipped_range": 114,
+      "rho_median": 0.11535093644517777,
+      "rho_mean": 0.11864526989021414,
+      "frac_pos": 0.6291532690246516
+     },
+     "pion": {
+      "n_points": 32384,
+      "global_spearman": 0.07940633808050956,
+      "n_particles": 96,
+      "n_skipped_range": 38,
+      "rho_median": 0.21798989368683552,
+      "rho_mean": 0.15579316719344585,
+      "frac_pos": 0.6145833333333334
+     },
+     "proton": {
+      "n_points": 56506,
+      "global_spearman": -0.19631429855056934,
+      "n_particles": 241,
+      "n_skipped_range": 93,
+      "rho_median": -0.0870109297523056,
+      "rho_mean": -0.03469537923603048,
+      "frac_pos": 0.4605809128630705
+     },
+     "led": {
+      "n_points": 220,
+      "global_spearman": 0.2215857143073673,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 1000.0,
+    "test_train": {
+     "all": {
+      "n_points": 1184890,
+      "r2": -0.010107387920665456,
+      "global_spearman": -0.2198605092596346,
+      "n_particles": 3140,
+      "n_skipped_range": 205,
+      "rho_median": -0.1701463470694644,
+      "rho_mean": -0.16342100407146476,
+      "frac_pos": 0.39490445859872614
+     },
+     "muon": {
+      "n_points": 1094515,
+      "global_spearman": -0.20854064254857196,
+      "n_particles": 2802,
+      "n_skipped_range": 92,
+      "rho_median": -0.21563525750700613,
+      "rho_mean": -0.1844910947564959,
+      "frac_pos": 0.37437544610992146
+     },
+     "pion": {
+      "n_points": 34477,
+      "global_spearman": -0.0993265055311596,
+      "n_particles": 100,
+      "n_skipped_range": 28,
+      "rho_median": 0.09172428759124918,
+      "rho_mean": 0.025635287547619928,
+      "frac_pos": 0.56
+     },
+     "proton": {
+      "n_points": 55403,
+      "global_spearman": -0.11496322436068551,
+      "n_particles": 233,
+      "n_skipped_range": 99,
+      "rho_median": 0.06825238126349328,
+      "rho_mean": 0.017874661057769206,
+      "frac_pos": 0.5836909871244635
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 335094,
+      "r2": -0.0040493208504244205,
+      "global_spearman": -0.19607480257710797,
+      "n_particles": 926,
+      "n_skipped_range": 94,
+      "rho_median": -0.10343611734297427,
+      "rho_mean": -0.11248803684388563,
+      "frac_pos": 0.4427645788336933
+     },
+     "muon": {
+      "n_points": 280846,
+      "global_spearman": -0.21176560652310597,
+      "n_particles": 726,
+      "n_skipped_range": 26,
+      "rho_median": -0.19746576473737595,
+      "rho_mean": -0.16213448015145562,
+      "frac_pos": 0.39807162534435264
+     },
+     "pion": {
+      "n_points": 27387,
+      "global_spearman": -0.004922800554265872,
+      "n_particles": 85,
+      "n_skipped_range": 20,
+      "rho_median": 0.06494002288261387,
+      "rho_mean": 0.059976438663160235,
+      "frac_pos": 0.5764705882352941
+     },
+     "proton": {
+      "n_points": 26666,
+      "global_spearman": -0.019446711392541303,
+      "n_particles": 108,
+      "n_skipped_range": 59,
+      "rho_median": 0.07842542376580197,
+      "rho_mean": 0.08564817768503515,
+      "frac_pos": 0.6203703703703703
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 1175105,
+      "r2": -0.0009926795682120293,
+      "global_spearman": -0.21196402759819502,
+      "n_particles": 3138,
+      "n_skipped_range": 239,
+      "rho_median": -0.1386372111528359,
+      "rho_mean": -0.13537324568258002,
+      "frac_pos": 0.4133205863607393
+     },
+     "muon": {
+      "n_points": 1085753,
+      "global_spearman": -0.2037740445228156,
+      "n_particles": 2799,
+      "n_skipped_range": 114,
+      "rho_median": -0.18969207181344133,
+      "rho_mean": -0.15456437153985272,
+      "frac_pos": 0.39514112182922473
+     },
+     "pion": {
+      "n_points": 32384,
+      "global_spearman": -0.08309228135287099,
+      "n_particles": 96,
+      "n_skipped_range": 38,
+      "rho_median": 0.08065897203023598,
+      "rho_mean": 0.0632283285046266,
+      "frac_pos": 0.6145833333333334
+     },
+     "proton": {
+      "n_points": 56506,
+      "global_spearman": -0.07317662299365084,
+      "n_particles": 241,
+      "n_skipped_range": 93,
+      "rho_median": 0.040186406136284256,
+      "rho_mean": 0.014211262777798845,
+      "frac_pos": 0.5601659751037344
+     },
+     "led": {
+      "n_points": 220,
+      "global_spearman": 0.13737413809290727,
+      "n_particles": 0,
+      "n_skipped_range": 0
+     }
+    }
+   }
+  },
+  "log_dstart_shower": {
+   "features": {
+    "lambda": 10.0,
+    "test_train": {
+     "all": {
+      "n_points": 501452,
+      "r2": 0.4315282058502934,
+      "global_spearman": 0.7111262701863023,
+      "n_particles": 3324,
+      "n_skipped_range": 235,
+      "rho_median": 0.8179357315112001,
+      "rho_mean": 0.6880889901654819,
+      "frac_pos": 0.9425391095066186
+     },
+     "electron": {
+      "n_points": 3136,
+      "global_spearman": 0.6193606092512514,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.7626479526286638,
+      "rho_mean": 0.5634860211621804,
+      "frac_pos": 0.875
+     },
+     "gamma": {
+      "n_points": 65863,
+      "global_spearman": 0.4695382891096445,
+      "n_particles": 195,
+      "n_skipped_range": 2,
+      "rho_median": 0.6651250205049691,
+      "rho_mean": 0.5258380312705581,
+      "frac_pos": 0.8923076923076924
+     },
+     "michel": {
+      "n_points": 44804,
+      "global_spearman": 0.7375831481105413,
+      "n_particles": 236,
+      "n_skipped_range": 11,
+      "rho_median": 0.8798098403069173,
+      "rho_mean": 0.764205554737396,
+      "frac_pos": 0.961864406779661
+     },
+     "delta": {
+      "n_points": 373860,
+      "global_spearman": 0.735858146366277,
+      "n_particles": 2796,
+      "n_skipped_range": 272,
+      "rho_median": 0.8219586943461097,
+      "rho_mean": 0.6905909169486439,
+      "frac_pos": 0.9420600858369099
+     },
+     "led": {
+      "n_points": 13738,
+      "global_spearman": 0.5012763219423304,
+      "n_particles": 89,
+      "n_skipped_range": 23,
+      "rho_median": 0.48549534756431306,
+      "rho_mean": 0.3677548090835843,
+      "frac_pos": 0.7752808988764045
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 116139,
+      "r2": 0.43499042245411856,
+      "global_spearman": 0.7121556160902593,
+      "n_particles": 846,
+      "n_skipped_range": 53,
+      "rho_median": 0.8334726061778356,
+      "rho_mean": 0.7038657847972539,
+      "frac_pos": 0.9468085106382979
+     },
+     "gamma": {
+      "n_points": 9190,
+      "global_spearman": 0.6567609939617325,
+      "n_particles": 28,
+      "n_skipped_range": 2,
+      "rho_median": 0.8380262931921063,
+      "rho_mean": 0.7196596221204403,
+      "frac_pos": 0.9285714285714286
+     },
+     "michel": {
+      "n_points": 14327,
+      "global_spearman": 0.7011022331947501,
+      "n_particles": 79,
+      "n_skipped_range": 1,
+      "rho_median": 0.8615707654592872,
+      "rho_mean": 0.724190717561814,
+      "frac_pos": 0.9493670886075949
+     },
+     "delta": {
+      "n_points": 89538,
+      "global_spearman": 0.7155509047223081,
+      "n_particles": 725,
+      "n_skipped_range": 59,
+      "rho_median": 0.8359605911330047,
+      "rho_mean": 0.7006307858291365,
+      "frac_pos": 0.9420689655172414
+     },
+     "led": {
+      "n_points": 3084,
+      "global_spearman": 0.4665225394229591,
+      "n_particles": 18,
+      "n_skipped_range": 7,
+      "rho_median": 0.6659929474602749,
+      "rho_mean": 0.4506873874789307,
+      "frac_pos": 0.7777777777777778
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 497723,
+      "r2": 0.4618948290374937,
+      "global_spearman": 0.729700529792401,
+      "n_particles": 3398,
+      "n_skipped_range": 204,
+      "rho_median": 0.823315885944026,
+      "rho_mean": 0.6929786959013358,
+      "frac_pos": 0.9432018834608593
+     },
+     "electron": {
+      "n_points": 3111,
+      "global_spearman": 0.7131922580859209,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.3907418008802924,
+      "rho_mean": 0.3679117221891352,
+      "frac_pos": 0.875
+     },
+     "gamma": {
+      "n_points": 60900,
+      "global_spearman": 0.5144322473903226,
+      "n_particles": 171,
+      "n_skipped_range": 4,
+      "rho_median": 0.6679933814313976,
+      "rho_mean": 0.5156691159122481,
+      "frac_pos": 0.8654970760233918
+     },
+     "michel": {
+      "n_points": 38107,
+      "global_spearman": 0.7615266430869854,
+      "n_particles": 196,
+      "n_skipped_range": 11,
+      "rho_median": 0.878315677656869,
+      "rho_mean": 0.7635887155053395,
+      "frac_pos": 0.9744897959183674
+     },
+     "delta": {
+      "n_points": 380925,
+      "global_spearman": 0.7490356039994938,
+      "n_particles": 2920,
+      "n_skipped_range": 246,
+      "rho_median": 0.8286206041135269,
+      "rho_mean": 0.6984032062177007,
+      "frac_pos": 0.9431506849315069
+     },
+     "led": {
+      "n_points": 14671,
+      "global_spearman": 0.5930249928396673,
+      "n_particles": 101,
+      "n_skipped_range": 24,
+      "rho_median": 0.5347261434217957,
+      "rho_mean": 0.3442973504086253,
+      "frac_pos": 0.7326732673267327
+     }
+    }
+   },
+   "input_quadratic": {
+    "lambda": 1000.0,
+    "test_train": {
+     "all": {
+      "n_points": 501452,
+      "r2": -0.2709584037136692,
+      "global_spearman": 0.12405866272853572,
+      "n_particles": 3324,
+      "n_skipped_range": 235,
+      "rho_median": 0.15543687515492027,
+      "rho_mean": 0.14308303147212312,
+      "frac_pos": 0.6468110709987966
+     },
+     "electron": {
+      "n_points": 3136,
+      "global_spearman": -0.09653478139234649,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": -0.08428618180452352,
+      "rho_mean": -0.16488751013598715,
+      "frac_pos": 0.5
+     },
+     "gamma": {
+      "n_points": 65863,
+      "global_spearman": 0.1432140337715231,
+      "n_particles": 195,
+      "n_skipped_range": 2,
+      "rho_median": 0.015073731371836955,
+      "rho_mean": 0.016045708520458345,
+      "frac_pos": 0.517948717948718
+     },
+     "michel": {
+      "n_points": 44804,
+      "global_spearman": 0.08347450659863231,
+      "n_particles": 236,
+      "n_skipped_range": 11,
+      "rho_median": -0.014241408748200207,
+      "rho_mean": 0.022273775983305332,
+      "frac_pos": 0.4830508474576271
+     },
+     "delta": {
+      "n_points": 373860,
+      "global_spearman": 0.11055169238805806,
+      "n_particles": 2796,
+      "n_skipped_range": 272,
+      "rho_median": 0.1643685239376384,
+      "rho_mean": 0.1509266070809602,
+      "frac_pos": 0.6630901287553648
+     },
+     "led": {
+      "n_points": 13738,
+      "global_spearman": 0.17038679395581452,
+      "n_particles": 89,
+      "n_skipped_range": 23,
+      "rho_median": 0.05139791224443438,
+      "rho_mean": 0.06899373403476139,
+      "frac_pos": 0.5393258426966292
+     }
+    },
+    "test_val": {
+     "all": {
+      "n_points": 116139,
+      "r2": -0.18796093675575953,
+      "global_spearman": 0.11673927204998397,
+      "n_particles": 846,
+      "n_skipped_range": 53,
+      "rho_median": 0.12361709622708068,
+      "rho_mean": 0.11693288363552323,
+      "frac_pos": 0.6252955082742316
+     },
+     "gamma": {
+      "n_points": 9190,
+      "global_spearman": 0.11262790728471783,
+      "n_particles": 28,
+      "n_skipped_range": 2,
+      "rho_median": 0.044704271893781865,
+      "rho_mean": 0.020679020477063142,
+      "frac_pos": 0.5714285714285714
+     },
+     "michel": {
+      "n_points": 14327,
+      "global_spearman": 0.05296709548741187,
+      "n_particles": 79,
+      "n_skipped_range": 1,
+      "rho_median": 0.028848790437976193,
+      "rho_mean": 0.07173998388829068,
+      "frac_pos": 0.5569620253164557
+     },
+     "delta": {
+      "n_points": 89538,
+      "global_spearman": 0.11120837428895788,
+      "n_particles": 725,
+      "n_skipped_range": 59,
+      "rho_median": 0.1290902601594482,
+      "rho_mean": 0.1178815833730584,
+      "frac_pos": 0.6344827586206897
+     },
+     "led": {
+      "n_points": 3084,
+      "global_spearman": 0.1805184970617556,
+      "n_particles": 18,
+      "n_skipped_range": 7,
+      "rho_median": 0.19278742996134302,
+      "rho_mean": 0.15141811219584744,
+      "frac_pos": 0.6666666666666666
+     }
+    },
+    "fit": {
+     "all": {
+      "n_points": 497723,
+      "r2": -0.2304151291154215,
+      "global_spearman": 0.10554051291991177,
+      "n_particles": 3398,
+      "n_skipped_range": 204,
+      "rho_median": 0.14414022285875833,
+      "rho_mean": 0.1334587828124619,
+      "frac_pos": 0.6530311948204827
+     },
+     "electron": {
+      "n_points": 3111,
+      "global_spearman": 0.2807883367455877,
+      "n_particles": 8,
+      "n_skipped_range": 0,
+      "rho_median": 0.22224256849004068,
+      "rho_mean": 0.12759123624896396,
+      "frac_pos": 0.875
+     },
+     "gamma": {
+      "n_points": 60900,
+      "global_spearman": 0.10012322674728406,
+      "n_particles": 171,
+      "n_skipped_range": 4,
+      "rho_median": 0.09590172457215221,
+      "rho_mean": 0.06030900472098917,
+      "frac_pos": 0.5497076023391813
+     },
+     "michel": {
+      "n_points": 38107,
+      "global_spearman": 0.02945092861633809,
+      "n_particles": 196,
+      "n_skipped_range": 11,
+      "rho_median": 0.023046386399410427,
+      "rho_mean": 0.003592734189556332,
+      "frac_pos": 0.5204081632653061
+     },
+     "delta": {
+      "n_points": 380925,
+      "global_spearman": 0.08736309463878679,
+      "n_particles": 2920,
+      "n_skipped_range": 246,
+      "rho_median": 0.15066783067456918,
+      "rho_mean": 0.13820674869780541,
+      "frac_pos": 0.661986301369863
+     },
+     "led": {
+      "n_points": 14671,
+      "global_spearman": 0.10395263915713772,
+      "n_particles": 101,
+      "n_skipped_range": 24,
+      "rho_median": -0.012845849802371542,
+      "rho_mean": -0.03896150252575654,
+      "frac_pos": 0.48514851485148514
+     }
+    }
+   }
+  },
+  "end_half_track": {
+   "features": {
+    "lambda": 1.0,
+    "test_train": {
+     "n_points": 1278280,
+     "accuracy": 0.6236294082673592
+    },
+    "test_val": {
+     "n_points": 335394,
+     "accuracy": 0.6172471779459382
+    },
+    "fit": {
+     "n_points": 1271451,
+     "accuracy": 0.6298803493017033
+    }
+   },
+   "input_quadratic": {
+    "lambda": 10.0,
+    "test_train": {
+     "n_points": 1278280,
+     "accuracy": 0.6741824952279626
+    },
+    "test_val": {
+     "n_points": 335394,
+     "accuracy": 0.6686732618949653
+    },
+    "fit": {
+     "n_points": 1271451,
+     "accuracy": 0.6794858787322515
+    }
+   }
+  }
+ }
+}

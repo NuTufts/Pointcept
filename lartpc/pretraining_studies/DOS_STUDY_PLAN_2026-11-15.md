@@ -475,3 +475,20 @@ smoke test of arrow_of_time_probe.py = job 7499319 (h9b img004572480, 150 events
 cmds_aot_pilot_v0.txt: h9b 4.57M (probe peak) / 9.56M, DOS parent 4.57M / 14.96M, uniform 4.61M / 14.96M, 1,200 train
 events + all val events each.  Probe pipeline change for this analysis only: drop_cosmics=False (cosmic muons are the
 long tracks); the 20 cm nu-vertex crop is kept, so d_end beyond the crop must come from local cues.
+
+### 2026-11-24 13:30 — Arrow-of-time pilot RESULT (array 7500225: 6 checkpoints x 20/60 cm crops, 1,200 train + 88 val events)
+Within-particle Spearman (median over particles with >= 20 test points and target range >= 0.3 / 0.7 in log) of a single
+ridge direction on frozen up_cast features vs the input-only quadratic baseline (crop-relative coord + log strength):
+- SHOWERS: progression from the start rho 0.82-0.88 (96-97 % of showers ordered the right way) at EVERY checkpoint
+  (h9b 4.57M 0.876 best, parent 0.870, uniform 0.866 at 15M; late DOS 0.837); baseline 0.11-0.19. Robust, not geometric.
+  log distance from the shower start R^2 0.45-0.52 (h9b 0.52).
+- PROTONS: distance to the END is read out (rho 0.50-0.64, 78-83 % right; h9b 4.57M 0.643, parent 15M 0.614, uniform
+  15M 0.587) while distance to the START is not (rho -0.3..-0.1) -> Bragg-peak / range cue, the feature knows how far the
+  proton still travels. Baseline 0.14. Pions same sign, weaker (0.2-0.4, n ~40).
+- MUONS (cosmic, long): features rho 0.18-0.30 vs baseline 0.60-0.69 -> the baseline wins because crop-relative y orders a
+  down-going cosmic trivially (start is the higher end 807/807); the features do not expose a linear "arrow" for muons.
+  No MIP-direction cue found at this readout (Panda's 0.89 was on TPCpp/PILArNet tracks with full-event context).
+- Checkpoint ordering: differences between objectives/epochs are small (<= 0.06) relative to the shower/proton effects;
+  uniform 15M and h9b 4.57M are the best on tracks; the late DOS parent (15M) is the weakest on showers (0.837 / 0.79).
+- held-out val split (88 events) reproduces test-train within 0.03.
+Figures job 7500478 (aot_visualize_events.py: per-particle true vs predicted progression, whole-event views).
