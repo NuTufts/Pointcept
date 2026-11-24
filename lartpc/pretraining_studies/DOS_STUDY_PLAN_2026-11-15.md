@@ -508,3 +508,35 @@ electron 0.27-0.60 vs 0.44-0.62). Tracks start->end on the 9 example particles: 
 vs h9b 4.57M -0.35..0.57 (median 0.17) vs uniform 4.61M -0.02..0.77 (median 0.24): the uniform end-of-run features
 keep the U-shape (both ends high) but with a tilt (end > start) for the proton/pion examples -> some direction
 information late in the uniform run; the pilot medians (0.29 vs 0.25 over 3,000 particles) say the effect is small.
+15:30 PHYSICS-PROBES BENCHMARK v1 RESULT (lartpc/pretraining_studies/physics_probes/, arrays 7501617/7501661/7501662;
+5,000 val events, whole events, cosmics kept; 12.9M points, 253k particles per checkpoint; fit/select/test by event
+index 60/20/20 %; pooled fits with equal weight per particle; results/val5k_v1/). Six checkpoints: h9b 4.57M/9.56M,
+DOS parent 4.57M/14.96M, uniform 4.61M/14.96M.
+- Pooled track readouts are COSMIC-MUON GEOMETRY: 19.3k of 22k scored tracks are muons (nearly all cosmic), and the
+  input-only control (event-centred coordinates, quadratic) orders them perfectly (rho 1.000, 99 % right direction =
+  down-going). Nothing fitted on the pool can be read against that; the pooled 'which end is the start' test gives
+  0.98 on muons from features AND from coordinates, and the pool-fitted rule (start = top) is CHANCE on protons
+  (0.51-0.53, coordinates 0.57) -> v1's pairwise test says nothing about protons. Per-class fits are required (v2).
+- Per class on the pooled fit (test split): PROTONS (n 1.9-2.1k) ridge progression rho 0.69-0.79 with 81-88 % right
+  direction vs the geometry control 0.67 / 61 % -> the direction of a proton IS in the features at the linear level
+  (the control's 61 % is the BNB forward prior); MLP 0.88-0.91 / 92-93 %; distance-to-END ridge 0.52-0.62 vs control
+  0.10 (Bragg cue, as in the pilot); distance-to-START ridge 0.36-0.52 vs control 0.40. PIONS (n 560) weaker:
+  progression 0.43-0.63 / 69-79 % vs control 0.48 / 55 %. MUONS: ridge 0.34-0.49 / 83-91 % (geometry 1.0 / 99 %).
+- SHOWERS: delta rays dominate (20k of 24.8k). Michel (n 1.3k): progression ridge 0.83-0.89 / 96-97 % vs control
+  0.17 / 53 % -> the strongest non-geometric result; log distance-to-start 0.87-0.90 vs control -0.32. Gamma (n 576):
+  ridge 0.53-0.65 vs control 0.54 (MLP 0.71-0.78), distance-to-start ridge 0.65-0.77 vs control -0.58. Electron (n 236):
+  ridge 0.39-0.51 vs 0.45 (MLP 0.61-0.72), distance-to-start 0.54-0.64 vs -0.58. So shower START proximity is linear
+  in every class; the ordering along the shower is linear for michels/deltas and only non-linear for gammas/electrons.
+- kefrac (energy fraction, sidecar events only, n 52 protons): ridge 0.78-0.88 vs control 0.72 (frac+ 0.87-0.90 vs 0.62).
+- Checkpoints: the ordering by objective is consistent but small. On the proton readouts h9b 4.57M is best (ridge s
+  0.786, d_end 0.623, kefrac 0.883) vs uniform 4.61M (0.689 / 0.524 / 0.781) and uniform 14.96M (0.738 / 0.550 /
+  0.822); DOS parent in between. Michel and delta readouts are equal within 0.02 across checkpoints. kNN (feature-space
+  neighbourhoods) favours h9b 9.56M on every muon task (s 0.66 vs 0.53 uniform 15M) -> DOS features cluster by along-track
+  position more than uniform ones. Paired per-particle deltas confirm the signs (SE 0.002-0.02).
+- Caveats: the input control lacked the strength channels (the cache did not store them) -> the control understates
+  what a no-pretraining readout gets for Bragg-type targets; fixed in v2.
+v2 LAUNCHED 15:25 (extract 7507338 -> readouts 7507339, results/val5k/): cache now stores the model's input strength
+channels + origin per point and mean strength near both ends per particle; readouts add CLASS-RESTRICTED fits (ridge /
+input / MLP / kNN fitted and scored on proton, pion, muon:nu, muon:cosmic, michel, gamma, electron) and the pairwise
+which-end test fitted per class with three evidence sets: features, endpoint coordinates (geometry control), endpoint
+strength (Bragg control); ridge strength picked on the select split; MLP step floor for small classes.
