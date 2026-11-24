@@ -502,3 +502,9 @@ showers: predicted progression follows the true gradient outward from the start 
 (high at BOTH ends, low in the middle: muon 77 cm, proton 46 cm, pion 38 cm) -> the feature marks "near an endpoint"
 without the direction; protons' distance-to-end panel is monotone (rho 0.40-0.78), pions mixed. Event windows: cosmic
 tracks uniform with highlighted ends, showers and protons at the vertex carry the gradient.
+14:45 Uniform-twin figures (same val events, same particles row for row; figures/uniform_img004608000_full,
+uniform_img014964480_full). Showers: equivalent to h9b (michel 0.69-0.91 vs 0.57-0.95, gamma 0.07-0.91 vs 0.78-0.83,
+electron 0.27-0.60 vs 0.44-0.62). Tracks start->end on the 9 example particles: uniform 15M 0.10-0.91 (median 0.49)
+vs h9b 4.57M -0.35..0.57 (median 0.17) vs uniform 4.61M -0.02..0.77 (median 0.24): the uniform end-of-run features
+keep the U-shape (both ends high) but with a tilt (end > start) for the proton/pion examples -> some direction
+information late in the uniform run; the pilot medians (0.29 vs 0.25 over 3,000 particles) say the effect is small.
