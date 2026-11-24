@@ -161,11 +161,20 @@ def evaluate(pred, y, pid, cls, event, names, min_range):
     return res
 
 
-def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0):
-    """Which end is the START: ridge classifier on (feat_start - feat_end) with antisymmetric augmentation."""
+def pairwise_endpoint(P, names, dev, min_end=8, lam=10.0, reps=200, seed=0, control=False):
+    """Which end is the START: ridge classifier on (feat_start - feat_end) with antisymmetric augmentation.
+    control=True uses the endpoint COORDINATES instead (difference + quadratic terms): the geometry-only control, since
+    coordinates are an input channel and a cosmic's entry end is recognisable as 'high y'."""
     m = (P["kind"] == 1) & (P["n_start"] >= min_end) & (P["n_end"] >= min_end)
     if m.sum() < 50: return {}
-    dlt = (P["feat_start"][m].astype(np.float32) - P["feat_end"][m].astype(np.float32)); ev = P["event"][m]; cls = P["cls"][m]
+    if control:
+        if "xyz_start" not in P: return {}
+        A_, B_ = P["xyz_start"][m].astype(np.float32) / 100.0, P["xyz_end"][m].astype(np.float32) / 100.0
+        q = lambda u: np.concatenate([u, u ** 2, (u[:, :, None] * u[:, None, :]).reshape(len(u), -1)], 1)
+        dlt = q(A_) - q(B_)
+    else:
+        dlt = (P["feat_start"][m].astype(np.float32) - P["feat_end"][m].astype(np.float32))
+    ev = P["event"][m]; cls = P["cls"][m]
     fit, sel, test = splits(ev)
     Xf = np.concatenate([dlt[fit], -dlt[fit]]); yf = np.concatenate([np.ones(fit.sum()), -np.ones(fit.sum())]).astype(np.float32)
     sd = Xf.std(0) + 1e-6; Xf = torch.as_tensor(Xf / sd, device=dev); yf = torch.as_tensor(yf, device=dev)

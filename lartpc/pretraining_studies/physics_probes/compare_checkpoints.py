@@ -16,8 +16,9 @@ for f in files:
                 if c != "all" and not a.classes: continue
                 if "rho_median" not in m: continue
                 rows.append((t, tn, ro, c, m["rho_median"], m["rho_median_ci68"], m["frac_pos"], m["global_spearman"], m["n_particles"]))
-    for c, m in r.get("pairwise_endpoint", {}).items():
-        if isinstance(m, dict) and (c == "all" or a.classes): rows.append((t, "which_end", "pairwise", c, m["accuracy"], m["accuracy_ci68"], float("nan"), float("nan"), m["n_particles"]))
+    for key, ro in (("pairwise_endpoint", "features"), ("pairwise_endpoint_control", "coords")):
+        for c, m in r.get(key, {}).items():
+            if isinstance(m, dict) and (c == "all" or a.classes): rows.append((t, "which_end", ro, c, m["accuracy"], m["accuracy_ci68"], float("nan"), float("nan"), m["n_particles"]))
 w = max(len(r[0]) for r in rows)
 print(f"{'checkpoint':{w}s}  {'target':17s} {'readout':8s} {'class':9s} {'median rho / acc':18s} {'68% CI':16s} {'frac+':6s} {'global':7s} n")
 for r in rows: print(f"{r[0]:{w}s}  {r[1]:17s} {r[2]:8s} {r[3]:9s} {r[4]:+.3f}{'':12s} [{r[5][0]:+.3f},{r[5][1]:+.3f}] {r[6]:6.2f} {r[7]:+7.3f} {r[8]}")

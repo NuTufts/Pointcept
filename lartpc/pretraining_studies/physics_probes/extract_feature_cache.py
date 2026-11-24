@@ -40,7 +40,7 @@ loader = torch.utils.data.DataLoader(ds, batch_size=a.batch_size, shuffle=False,
                                      collate_fn=collate_fn, worker_init_fn=init_fn, drop_last=False)
 dev = torch.device("cuda"); log(f"[{run}/{img}] backbone epoch {ep} iter {it}, D={D}, {len(ds)} events, cache -> {out_dir}")
 YK = [k for k in TARGET_KEYS if k not in ("phys_kind", "phys_pid")]
-buf = {k: [] for k in ["X"] + YK + ["pid", "cls", "event", "kind", "xyz"]}; pbuf = {k: [] for k in ["pid", "cls", "kind", "n_points", "length", "feat_mean", "feat_start", "feat_end", "n_start", "n_end", "event"]}
+buf = {k: [] for k in ["X"] + YK + ["pid", "cls", "event", "kind", "xyz"]}; pbuf = {k: [] for k in ["pid", "cls", "kind", "n_points", "length", "feat_mean", "feat_start", "feat_end", "n_start", "n_end", "event", "xyz_mean", "xyz_start", "xyz_end"]}
 shard = 0; n_pts = n_parts = 0
 def flush():
     global shard, buf, pbuf
@@ -67,9 +67,14 @@ for bi, inp in enumerate(loader):
     fs = torch.zeros(nP, D, device=dev).index_add_(0, inv[near_s], fv[near_s]) / ns.clamp(min=1)[:, None].float()
     fe = torch.zeros(nP, D, device=dev).index_add_(0, inv[near_e], fv[near_e]) / ne.clamp(min=1)[:, None].float()
     length = torch.zeros(nP, device=dev).index_add_(0, inv, torch.nan_to_num(ds_ + de_, nan=0.0)) / cnt
+    xyz_v = inp["phys_xyz"][valid].float()
+    xyz_mean = torch.zeros(nP, 3, device=dev).index_add_(0, inv, xyz_v) / cnt[:, None]
+    xyz_s = torch.zeros(nP, 3, device=dev).index_add_(0, inv[near_s], xyz_v[near_s]) / ns.clamp(min=1)[:, None].float()
+    xyz_e = torch.zeros(nP, 3, device=dev).index_add_(0, inv[near_e], xyz_v[near_e]) / ne.clamp(min=1)[:, None].float()
     cls_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, seg[valid])  # last write wins ~ majority for clean particles
     kind_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, kind[valid].long()); ev_p = torch.zeros(nP, dtype=torch.long, device=dev).scatter_(0, inv, ev[valid])
-    for k, v in dict(pid=up, cls=cls_p, kind=kind_p, n_points=cnt.long(), length=length, feat_mean=fmean.half(), feat_start=fs.half(), feat_end=fe.half(), n_start=ns, n_end=ne, event=ev_p).items():
+    for k, v in dict(pid=up, cls=cls_p, kind=kind_p, n_points=cnt.long(), length=length, feat_mean=fmean.half(), feat_start=fs.half(), feat_end=fe.half(), n_start=ns, n_end=ne, event=ev_p,
+                     xyz_mean=xyz_mean, xyz_start=xyz_s, xyz_end=xyz_e).items():
         pbuf[k].append(v.cpu().numpy())
     n_parts += nP
     # ---- per-point subsample: deterministic per event (seeded by event index), <= cap per particle, <= per-event cap

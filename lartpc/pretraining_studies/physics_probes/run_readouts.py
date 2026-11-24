@@ -46,7 +46,9 @@ for tname in a.targets.split(","):
         log(f"  {tname:18s} {ro:8s} rho_med={top.get('rho_median', float('nan')):+.3f} ci={[round(c, 3) for c in top.get('rho_median_ci68', [])]} frac+={top.get('frac_pos', float('nan')):.2f} glob={top.get('global_spearman', float('nan')):+.3f} n={top.get('n_particles', 0)} ({time.time()-t1:.0f}s)")
 if "pairwise" in readouts and P is not None:
     pw = pairwise_endpoint(P, names, dev); results["pairwise_endpoint"] = pw
-    log(f"  pairwise which-end: " + ", ".join(f"{c} {v['accuracy']:.3f} (n={v['n_particles']})" for c, v in pw.items() if isinstance(v, dict)))
+    log(f"  pairwise which-end (features): " + ", ".join(f"{c} {v['accuracy']:.3f} (n={v['n_particles']})" for c, v in pw.items() if isinstance(v, dict)))
+    pc = pairwise_endpoint(P, names, dev, control=True); results["pairwise_endpoint_control"] = pc
+    if pc: log(f"  pairwise which-end (coordinates): " + ", ".join(f"{c} {v['accuracy']:.3f}" for c, v in pc.items() if isinstance(v, dict)))
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 json.dump(results, open(a.out, "w"), indent=1); np.savez_compressed(a.out.replace(".json", "_rhos.npz"), **rho_store)
 log(f"wrote {a.out} ({time.time()-t0:.0f}s)")
