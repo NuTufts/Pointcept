@@ -435,3 +435,23 @@ arrow_of_time_coverage_check.py; 25/40 files of h5list_v3_mc_only_train_tufts.tx
   keypoint; ridge regression on frozen up_cast features (feature_stats.py / nonlinear_probe.py extraction loop), per-
   particle equal weight, within-particle Spearman. Dense-prediction variant = same target as a 1-dim regression (or
   binned classification) head on the probe pipeline; the loader would pass s as an extra point key.
+
+### 2026-11-24 06:30 — Upstream dlmerged ROOT files: what truth they add, how many survive on Tufts
+- Location: /cluster/tufts/wongjiradlab/larbys/data/ub_on_tufts/dlmerged_scratch/{bnb_nu_corsika 216, bnb_nue_corsika 202,
+  bnb_nu_pi0filter_corsika 259, bnb_nu_chargedpiplus_corsika 201} = 878 files x 20 events ~ 17.6k events (~580 MB each).
+  The full production (2.0-3.0 TB per sample, ~12 TB, disk_usage_01_03_2026.txt) is no longer on Tufts; the 416k-event
+  training set derives from ~30.6k source files, so the surviving ROOT covers ~2.7 % of training (~816 files) and ~3.3k
+  val events (163 files). bnb_nu_corsika filenos overlap BOTH prod2 and set2_prod2 h5 sets -> match by run/subrun/event
+  (h5 entry_0 attrs; nue fileno 1 entry n = run 1 subrun 0 event n+1, verified).
+- Trees: mctrack_mcreco (Geant4 steps, ~1-2 cm, each with (x,y,z,t) and (px,py,pz,E); fdEdx per segment present but
+  mostly 0 -> use step-wise E differences), mcshower_mcreco (Start, DetProfile = first in-TPC deposit with t and E,
+  fdEdx at start, fStartDir, fPlaneCharge, fDaughterTrackID), simch_driftWC (per channel, per TDC: IDE trackID,
+  numElectrons, energy, x,y,z — true deposited energy per trackid, NO deposit time beyond TDC), mctruth.
+  Verified on one cosmic muon: 66 in-TPC steps, 166 cm, t 5.5 ns start->end, E 3654 -> 3271 MeV.
+- Reading: uproot cannot split the std::vector<mcstep> (TLorentzVector members); PyROOT + larlite works in the
+  production container (pointcept_cuml.sif, `cd ubdl; source setenv_pointcept_container.sh; source configure_container.sh`).
+  dlmerged_mctrack_steptime_check.py / dlmerged_truth_trees_check.py.
+- The h5 already carries the IDE energy per point (triplet_data/edep, MeV, 3 planes) -> a true-energy dense target
+  needs no ROOT. ROOT adds per-point: true remaining kinetic energy / time along a track (nearest-step match by trackid),
+  true local dE/dx from step E differences, shower DetProfile start+direction, daughter structure. Enough for a probe
+  SET (17.6k events), not for a new training target over the full set.
