@@ -42,6 +42,7 @@ def main():
     ap.add_argument("--run", required=True); ap.add_argument("--ref", nargs="+", required=True)
     ap.add_argument("--labels", nargs="+", default=None); ap.add_argument("--peak", type=float, default=None)
     ap.add_argument("--xmax", type=float, default=None); ap.add_argument("--xmin", type=float, default=0.0); ap.add_argument("--title", default=None); ap.add_argument("--out", required=True)
+    ap.add_argument("--logx", action="store_true", help="log x axis (ladders spanning 24k .. 15M images)")
     a = ap.parse_args()
     load = probe_rows if a.mode == "probe" else effp_rows
     data = [sorted(load(d), key=lambda r: r["img"]) for d in [a.run] + a.ref]
@@ -74,7 +75,10 @@ def main():
                        else f"{near[key]:,.0f} @ {near['img']/1e6:.2f}M → {last[key]:,.0f} ({d:+,.0f})")
             ax.text(0.02, 0.04, txt, transform=ax.transAxes, fontsize=8.5, color=TEXT2, ha="left", va="bottom")
         ax.set_title(name, fontsize=10.5, color=TEXT, loc="left", pad=4)
-        ax.set_xlim(a.xmin / 1e6, xmax / 1e6)
+        if a.logx:
+            ax.set_xscale("log"); ax.set_xlim(max(a.xmin, 2e4) / 1e6, xmax / 1e6)
+        else:
+            ax.set_xlim(a.xmin / 1e6, xmax / 1e6)
     for ax in axes[-1]: ax.set_xlabel("images seen (millions)", fontsize=9, color=TEXT2)
     for ax in axes[:, 0]: ax.set_ylabel(ylab if ax is axes[1, 0] else "", fontsize=9, color=TEXT2)
     h, l = axes.flat[0].get_legend_handles_labels()
