@@ -104,9 +104,8 @@ model = dict(
     zipf_alpha=1.3,
     mask_mode="island",   # seeded spherical islands (2026-11-25): visible = within island_size / 2 of Poisson-disk seeds
     island_size_base=5.0 / coord_scale,
-    island_gap_start=2.0 / coord_scale,   # minimum gap between islands along the data, warm-up start
-    island_gap_base=5.0 / coord_scale,
-    island_gap_final=15.0 / coord_scale,   # cosine from the base over the stable phase: the task hardens through the run
+    island_gap_start=15.0 / coord_scale,   # FROZEN at the parent's gap at the branch point (epoch 3)
+    island_gap_base=15.0 / coord_scale,
     num_global_view=2,
     num_local_view=6,
     mask_size_start=2.0 / coord_scale,

@@ -21,6 +21,7 @@ the M6 fraction-of-ceiling comparison is apples-to-apples.
 Rerun after editing; generated files carry a DO-NOT-HAND-EDIT banner.
 """
 import os
+import math
 
 OUT_DIR = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "..", "configs", "lartpc", "p05"
@@ -2095,13 +2096,16 @@ def _dos_model_extra(zipf_alpha="1.3"):
 
 
 def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
-               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3", overrides=None):
+               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3", overrides=None, objective_extra=None):
     """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up).
     batch = the MICRO-batch (cfg.batch_size, one GPU); ga = gradient_accumulation_steps (effective batch
     = batch * ga; the scheduler / WD / Sonata schedules and `warmup` are in OPTIMIZER steps, while
     snapshot_at_iters and StopAtIter count loader iterations = micro-batches). warmup None = 1,560.
-    overrides: extra template fields (e.g. MASK_SIZE_CM / MASK_RATIO_BASE), inherited by the branches."""
+    overrides: extra template fields (e.g. MASK_SIZE_CM / MASK_RATIO_BASE), inherited by the branches.
+    objective_extra: the objective's model kwargs block; None = the DOS block (visible + softmap + Zipf zipf_alpha);
+    the 2026-11-25 Sonata-objective stable cells pass their own (inherited by the branches)."""
     warmup = DOSW_WARMUP_ITERS if warmup is None else int(warmup)
+    obj_extra = _dos_model_extra(zipf_alpha) if objective_extra is None else objective_extra
     overrides = dict(overrides or {})
     if ga > 1:
         runtime_extra = f"gradient_accumulation_steps = {int(ga)}\n" + runtime_extra
@@ -2110,7 +2114,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                        + [e * ipe for e in range(1, epochs + 1)]))
     run_id = f"{cell}-{run_tail}-s0"
     _p5e(run_id, fname, hdr, EPOCH=epochs, SNAPSHOT_ITERS=snaps, BASE_LR=lr, BATCH_SIZE=batch,
-         MOMENTUM_BASE=momentum, MODEL_EXTRA=_dos_model_extra(zipf_alpha) + model_extra, RUNTIME_EXTRA=runtime_extra,
+         MOMENTUM_BASE=momentum, MODEL_EXTRA=obj_extra + model_extra, RUNTIME_EXTRA=runtime_extra,
          SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
          WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
@@ -2119,15 +2123,17 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
     P5E_TIER_CELLS.append((cell, run_id, fname))
     DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr, ga=int(ga),
                             warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra,
-                            zipf_alpha=zipf_alpha, overrides=overrides)
+                            zipf_alpha=zipf_alpha, overrides=overrides, objective_extra=objective_extra)
 
 
-def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
       sbatch --export=ALL,RESUME=0 --job-name=p1g_<cell>_1 submit_pretrain_1gpu.sbatch <cfg> <run dir> \\
-          resume=True weight=sonata/p5e/<parent run_id>/model/epoch_<E>.pth"""
+          resume=True weight=sonata/p5e/<parent run_id>/model/epoch_<E>.pth
+    model_extra: replaces the parent's model_extra in the branch (default None = inherit); used to FREEZE a scheduled
+    island gap at the parent's value at the branch point (2026-11-25)."""
     c = DOSW_CELLS[parent]
     ipe = N_MC_TRAIN_FILES // c["batch"]                 # loader iterations (micro-batches) per epoch
     ga = c.get("ga", 1)
@@ -2138,6 +2144,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
     cell = f"{parent}.{tag}"
     run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
     fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    obj_extra = (_dos_model_extra(c.get("zipf_alpha", "1.3")) if c.get("objective_extra") is None else c["objective_extra"])
     hdr = (f"DOS WSD cooldown BRANCH of {parent}: resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
            f"{bstep * c['batch']:,} images, constant-LR phase) and cool down over {int(cooldown_iters):,} steps "
            f"({int(cooldown_iters) / ipe:.2f} epochs,\n{100 * int(cooldown_iters) / bstep:.0f}% of the steps at the branch): "
@@ -2145,7 +2152,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag):
            f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
     n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
     _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
-         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=obj_extra + (c["model_extra"] if model_extra is None else model_extra),
          RUNTIME_EXTRA=c["runtime_extra"],
          SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt),
          WD_HOOK_EXTRA=f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}",
@@ -2655,13 +2662,35 @@ def _island_model_extra(gap_start_cm, gap_base_cm, gap_final_cm=None, size_cm=IS
             f"    island_gap_base={gap_base_cm:.1f} / coord_scale,\n" + fin)
 
 
-def _we_island_cell(tag, hdr, model_extra, global_view_scale, mask_ratio="0.7"):
+def _island_gap_at(step, warmup, total, start, base, final):
+    """island_gap of a stable cell at optimizer step `step` (CosineScheduler: linear start->base over warmup, cosine base->final
+    over the remaining total-warmup steps), in cm."""
+    if step < warmup:
+        return start + (base - start) * step / max(warmup - 1, 1)
+    it, n = step - warmup, total - warmup
+    return final + 0.5 * (base - final) * (1 + math.cos(math.pi * it / n)) if it < n else final
+
+
+def _island_branches(cell, gap_sched=None):
+    """cd1 / cd3 cooled branches of a C/12 b192 island cell. For a HARDENING cell (gap_sched = (start, base, final) cm) the
+    branch FREEZES the gap at the parent's value at the branch point (a cooldown should not keep changing the task; a branch
+    config's own cosine would otherwise run over the branch's longer total_steps and jump at the resume)."""
+    c = DOSW_CELLS[cell]
+    for ep, tag in ((1, "cd1"), (3, "cd3")):
+        me = None
+        if gap_sched is not None:
+            g = _island_gap_at(ep * _B192_IPE, c["warmup"], c["epochs"] * _B192_IPE, *gap_sched)
+            me = _island_model_extra(g, g).replace("# minimum gap between islands along the data, warm-up start",
+                                                  f"# FROZEN at the parent's gap at the branch point (epoch {ep})")
+        _dosw_branch(cell, ep, round(0.2 * ep * _B192_IPE), tag, model_extra=me)
+
+
+def _we_island_cell(tag, hdr, model_extra, global_view_scale, mask_ratio="0.7", gap_sched=None):
     cell = f"P5E.Sc12.b192lr32m994{tag}dosw"
     _dosw_cell(cell, f"mc_lm_416k_c12_b192lr32m994{tag}_dosw", f"pretrain-sonata-p5e-sc12-b192lr32m994{tag}dosw-mc-lm-416k.py",
                hdr, lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192, model_extra=model_extra,
                overrides=dict(MASK_SIZE_CM=f"{ISLAND_SIZE_CM:.1f}", MASK_RATIO_BASE=mask_ratio, GLOBAL_VIEW_SCALE=global_view_scale))
-    _dosw_branch(cell, 1, round(0.2 * _B192_IPE), "cd1")
-    _dosw_branch(cell, 3, round(0.2 * 3 * _B192_IPE), "cd3")
+    _island_branches(cell, gap_sched)
     return cell
 
 
@@ -2687,7 +2716,7 @@ _we_island_cell("wei5g5", _WE_HDR.format(what="whole-event GLOBAL VIEWS (global_
 _we_island_cell("wei5g5t15", _WE_HDR.format(what="whole-event GLOBAL VIEWS with the SEEDED-ISLAND mask (5 cm islands) and a gap that\n"
                 "GROWS through the run: minimum gap 2 cm -> 5 cm over the 390-step warm-up, then cosine 5 cm -> 15 cm by the end of\n"
                 "the stable phase (island_gap_final), so the context demand rises as the features mature (harder task late)."),
-                _island_model_extra(2.0, 5.0, 15.0), WE_SCALE)
+                _island_model_extra(2.0, 5.0, 15.0), WE_SCALE, gap_sched=(2.0, 5.0, 15.0))
 # (4) seeded islands on the STANDARD crops (global_view_scale (0.4, 1.0)): isolates the mask change from the view change.
 _we_island_cell("i5g5", _WE_HDR.format(what="the SEEDED-ISLAND mask of wei5g5 (5 cm islands, minimum gap 5 cm after a 2 cm warm-up)\n"
                 "on the STANDARD global views (global_view_scale (0.4, 1.0)): isolates the mask change from the whole-event view change."),
@@ -2729,6 +2758,46 @@ _sonata_island_cell("wei5g5t15", "WHOLE-EVENT global views + SEEDED 5 cm islands
                     model_extra=_island_model_extra(2.0, 5.0, 15.0), global_view_scale=WE_SCALE)
 _sonata_island_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STANDARD global views (0.4-1.0).",
                     model_extra=_island_model_extra(2.0, 5.0))
+
+# SONATA objective on the STABLE form with cooldown branches (PI 2026-11-25): the DOS island cells' schedule (390-step
+# warm-up, then constant LR / momentum / WD, cd1 / cd3 cooled branches) and recipe (batch 192 = 4 x 48, lr32, m0.994,
+# 3 epochs) with the SONATA loss (assignment target, uniform Sinkhorn prior) and the DOS OBSERVABLE INPUT
+# (student_input='visible': masked points are removed from the student's input, so their positions cannot be used; in
+# Sonata's default the masked points stay as mask tokens with jittered coordinates and the student sees the full geometry).
+# Under the cosine schedule 'visible' alone was probe-neutral at C/12 (lr32v 0.487 vs lr32 0.482). Six cells cell-for-cell
+# with the DOS island set: the baseline (15 cm cube @ 0.7) + the five mask / view variants; read the cooled cd3 probe / LDA
+# / effP + the endpoint window test within the set and against the DOS twins (i5r70.cd3 0.5962, parent cd3 0.5773).
+SONATA_VISIBLE_EXTRA = "    student_input='visible',   # DOS observable input under the Sonata loss (PI 2026-11-25)\n"
+
+
+def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)", mask_size_cm="5.0", gap_sched=None):
+    cell = f"P5E.Sc12.b192lr32m994{tag}son"
+    hdr = ("SONATA-objective STABLE cell (PI 2026-11-25): " + what + "\n"
+           "Sonata loss (assignment target, uniform prior) with the DOS observable input (masked points removed from the student),\n"
+           "S-width, TOTAL batch 192 (48 per rank on 4 GPUs), lr=3.2e-3, teacher momentum 0.994, 390-step warm-up then constant LR /\n"
+           "momentum / WD 0.04 (NO cooldown) for 3 epochs (C/12 = 1,247,040 images). Cooled read-outs from the cd1 / cd3 branches;\n"
+           "compare within the *son set (baseline P5E.Sc12.b192lr32m994son) and with the DOS twins (P5E.Sc12.b192lr32m994[i5r70|we...]dosw).")
+    _dosw_cell(cell, f"mc_lm_416k_c12_b192lr32m994{tag}_son", f"pretrain-sonata-p5e-sc12-b192lr32m994{tag}son-mc-lm-416k.py",
+               hdr, lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192, model_extra=model_extra,
+               objective_extra=SONATA_VISIBLE_EXTRA,
+               overrides=dict(MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=global_view_scale))
+    _island_branches(cell, gap_sched)
+    return cell
+
+
+_sonata_stable_cell("", "BASELINE, the standard 15 cm cube mask at ratio 0.7 on the standard global views (0.4-1.0).", mask_size_cm="15.0")
+_sonata_stable_cell("i5r70", "5 cm CUBE mask at ratio 0.7 (the DOS i5r70 change alone).")
+_sonata_stable_cell("wei5r70", "WHOLE-EVENT global views (global_view_scale (1.0, 1.0)) with the 5 cm cube mask at ratio 0.7.",
+                    global_view_scale=WE_SCALE)
+_sonata_stable_cell("wei5g5", "WHOLE-EVENT global views + SEEDED 5 cm islands at minimum gap 5 cm (mean gap 10.9 cm along tracks,\n"
+                    "visible fraction 0.31; warm-up from a 2 cm gap over the 390 steps).",
+                    model_extra=_island_model_extra(2.0, 5.0), global_view_scale=WE_SCALE)
+_sonata_stable_cell("wei5g5t15", "WHOLE-EVENT global views + SEEDED 5 cm islands whose minimum gap GROWS 5 -> 15 cm over the stable\n"
+                    "phase (cosine after the warm-up; mean gap 11 -> 26 cm, visible fraction 0.31 -> 0.16).",
+                    model_extra=_island_model_extra(2.0, 5.0, 15.0), global_view_scale=WE_SCALE, gap_sched=(2.0, 5.0, 15.0))
+_sonata_stable_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STANDARD global views (0.4-1.0).",
+                    model_extra=_island_model_extra(2.0, 5.0))
+_cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
