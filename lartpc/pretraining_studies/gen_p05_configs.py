@@ -2694,6 +2694,42 @@ _we_island_cell("i5g5", _WE_HDR.format(what="the SEEDED-ISLAND mask of wei5g5 (5
                 _island_model_extra(2.0, 5.0), "(0.4, 1.0)")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
+# SONATA-OBJECTIVE island cells (PI 2026-11-25: "test the island masking with the sonata objective as it does not collapse;
+# hoping the island gains to the peak IoU transfer"). Exact twins of the uniform tier cell P5E.Sc12.lr32 (probe 0.482;
+# OneCycle COSINE schedule annealed to the end, batch 48 = 4 x 12, lr 3.2e-3, momentum 0.994, 3 epochs, assignment target,
+# mask tokens with jittered coordinates, uniform Sinkhorn) changing only the mask geometry / view extent; no cooled
+# branches needed (the cosine anneal IS the cooldown), read the final annealed snapshot (1.25M) and the ladder like every
+# tier cell, vs P5E.Sc12.lr32 and the DOS twins (lr32dos 0.563; DOS i5r70 cells at b192). Mask warm-up as in the DOS island
+# cells (cube: 2 -> 5 cm, 0.2 -> 0.7; islands: min gap 2 -> 5 cm) over 6 % of the run.
+_SON_HDR = ("P5E S-width at the C/12 optimum (lr=3.2e-3), SONATA objective, {what}\n"
+            "Island-mask transfer test (PI 2026-11-25): the 5 cm island mask gave DOS +0.019 cooled at C/12; does it carry to the\n"
+            "non-collapsing Sonata objective? Everything else = P5E.Sc12.lr32 (cosine schedule; compare on the final annealed\n"
+            "snapshot + ladder vs P5E.Sc12.lr32 0.482).")
+
+
+def _sonata_island_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)", mask_size_cm="5.0"):
+    cell = f"P5E.Sc12.lr32{tag}"
+    run_id = f"{cell}-mc_lm_416k_c12_lr32_{tag}-s0"
+    fname = f"pretrain-sonata-p5e-sc12-lr32-{tag}-mc-lm-416k.py"
+    _p5e(run_id, fname, _SON_HDR.format(what=what), EPOCH=TIER_EPOCHS["c12"], SNAPSHOT_ITERS=TIER_SNAPSHOT_ITERS["c12"],
+         BASE_LR=3.2e-3, MODEL_EXTRA=model_extra, MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7",
+         GLOBAL_VIEW_SCALE=global_view_scale, **WIDTH_S)
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+_sonata_island_cell("i5r70", "5 cm CUBE mask at ratio 0.7 (mask_size_base 5 cm instead of 15 cm; the DOS i5r70 change alone).")
+_sonata_island_cell("wei5r70", "WHOLE-EVENT global views (global_view_scale (1.0, 1.0)) with the 5 cm cube mask at ratio 0.7.",
+                    global_view_scale=WE_SCALE)
+_sonata_island_cell("wei5g5", "WHOLE-EVENT global views + SEEDED 5 cm islands at minimum gap 5 cm (mean gap 10.9 cm along tracks,\n"
+                    "visible fraction 0.31; warm-up from a 2 cm gap); masked points are mask tokens as in Sonata.",
+                    model_extra=_island_model_extra(2.0, 5.0), global_view_scale=WE_SCALE)
+_sonata_island_cell("wei5g5t15", "WHOLE-EVENT global views + SEEDED 5 cm islands whose minimum gap GROWS 5 -> 15 cm over the run\n"
+                    "(cosine after the warm-up; mean gap 11 -> 26 cm, visible fraction 0.31 -> 0.16).",
+                    model_extra=_island_model_extra(2.0, 5.0, 15.0), global_view_scale=WE_SCALE)
+_sonata_island_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STANDARD global views (0.4-1.0).",
+                    model_extra=_island_model_extra(2.0, 5.0))
+
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
 # S/M/L tuned the floor form E + A/N^alpha is exactly determined (alpha ~0.47,
 # but +-0.01 of loss noise moves it 0.2..0.7); the XS point sits where the
