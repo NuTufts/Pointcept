@@ -1,0 +1,6 @@
+2026-11-25T04:41:50 P5E.Sc12.lr32son parent 7534525 watcher 7534526 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32son-mc_lm_416k_c12_lr32_son-s0
+2026-11-25T04:41:50 P5E.Sc12.lr32i5r70son parent 7534528 watcher 7534529 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32i5r70son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32i5r70son-mc_lm_416k_c12_lr32_i5r70_son-s0
+2026-11-25T04:41:50 P5E.Sc12.lr32wei5r70son parent 7534530 watcher 7534531 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5r70son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5r70son-mc_lm_416k_c12_lr32_wei5r70_son-s0
+2026-11-25T04:41:50 P5E.Sc12.lr32wei5g5son parent 7534532 watcher 7534533 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5g5son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5g5son-mc_lm_416k_c12_lr32_wei5g5_son-s0
+2026-11-25T04:41:50 P5E.Sc12.lr32wei5g5t15son parent 7534534 watcher 7534535 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5g5t15son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5g5t15son-mc_lm_416k_c12_lr32_wei5g5t15_son-s0
+2026-11-25T04:41:50 P5E.Sc12.lr32i5g5son parent 7534536 watcher 7534537 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32i5g5son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32i5g5son-mc_lm_416k_c12_lr32_i5g5_son-s0
