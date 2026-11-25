@@ -82,9 +82,10 @@ def main():
     for ax in axes[-1]: ax.set_xlabel("images seen (millions)", fontsize=9, color=TEXT2)
     for ax in axes[:, 0]: ax.set_ylabel(ylab if ax is axes[1, 0] else "", fontsize=9, color=TEXT2)
     h, l = axes.flat[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", ncol=4, frameon=False, fontsize=9.5, labelcolor=TEXT, bbox_to_anchor=(0.005, 0.975))
+    ncol = 4 if sum(len(x) for x in l) <= 110 else 2          # long labels: two rows
+    fig.legend(h, l, loc="upper left", ncol=ncol, frameon=False, fontsize=9.5, labelcolor=TEXT, bbox_to_anchor=(0.005, 0.975))
     fig.suptitle(a.title or f"{ylab} per class vs images seen", fontsize=12.5, color=TEXT, x=0.01, ha="left", y=0.995)
-    fig.tight_layout(rect=(0, 0, 1, 0.945)); os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+    fig.tight_layout(rect=(0, 0, 1, 0.945 if ncol == 4 else 0.925)); os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     fig.savefig(a.out, dpi=150, facecolor=SURFACE); print("wrote", a.out)
     for rows, lab in zip(data, a.labels):
         print(lab, len(rows), "points;", " ".join(f"{r['img']/1e6:.2f}M" for r in rows))
