@@ -30,7 +30,7 @@ amp_dtype = "bfloat16"
 
 enable_wandb = True
 wandb_project = "pointcept_scaling"
-save_path = "sonata/p5e/P5E.Sc12.lr32son.cd3-mc_lm_416k_c12_lr32__son_cd3-s0"
+save_path = "sonata/p5e/P5E.Sc12.lr32son.cd3-mc_lm_416k_c12_lr32_son_cd3-s0"
 
 TRAIN_FILE_LIST = "/projects/u6jo/work/pointcept/lartpc/filelists/h5list_v3_mc_only_train.txt"
 VAL_FILE_LIST = "/projects/u6jo/work/pointcept/lartpc/filelists/h5list_v3_mc_only_val.txt"

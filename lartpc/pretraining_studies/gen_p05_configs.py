@@ -2781,7 +2781,7 @@ def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)
            "0.994, 1,560-step warm-up then constant LR / momentum / WD 0.04 (NO cooldown) for 3 epochs (C/12 = 1,247,040 images =\n"
            "25,980 steps). Cooled read-outs from the cd1 / cd3 branches; compare within the *son set (baseline P5E.Sc12.lr32son) and\n"
            "with the cosine twin P5E.Sc12.lr32 (0.482) / the DOS island cells.")
-    _dosw_cell(cell, f"mc_lm_416k_c12_lr32_{tag}_son", f"pretrain-sonata-p5e-sc12-lr32{tag}son-mc-lm-416k.py",
+    _dosw_cell(cell, f"mc_lm_416k_c12_lr32{('_' + tag) if tag else ''}_son", f"pretrain-sonata-p5e-sc12-lr32{tag}son-mc-lm-416k.py",
                hdr, lr=3.2e-3, batch=48, momentum="0.994", model_extra=model_extra,
                objective_extra=SONATA_VISIBLE_EXTRA,
                overrides=dict(MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=global_view_scale))
