@@ -4,3 +4,9 @@
 2026-11-25T04:41:50 P5E.Sc12.lr32wei5g5son parent 7534532 watcher 7534533 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5g5son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5g5son-mc_lm_416k_c12_lr32_wei5g5_son-s0
 2026-11-25T04:41:50 P5E.Sc12.lr32wei5g5t15son parent 7534534 watcher 7534535 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5g5t15son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5g5t15son-mc_lm_416k_c12_lr32_wei5g5t15_son-s0
 2026-11-25T04:41:50 P5E.Sc12.lr32i5g5son parent 7534536 watcher 7534537 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32i5g5son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32i5g5son-mc_lm_416k_c12_lr32_i5g5_son-s0
+2026-11-25T04:45:26 P5E.Sc12.lr32son resume-link 7534589 (afternotok:7534525)
+2026-11-25T04:45:26 P5E.Sc12.lr32i5r70son resume-link 7534590 (afternotok:7534528)
+2026-11-25T04:45:26 P5E.Sc12.lr32wei5r70son resume-link 7534591 (afternotok:7534530)
+2026-11-25T04:45:26 P5E.Sc12.lr32wei5g5son resume-link 7534592 (afternotok:7534532)
+2026-11-25T04:45:26 P5E.Sc12.lr32wei5g5t15son resume-link 7534593 (afternotok:7534534)
+2026-11-25T04:45:26 P5E.Sc12.lr32i5g5son resume-link 7534594 (afternotok:7534536)
