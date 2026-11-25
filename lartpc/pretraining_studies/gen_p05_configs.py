@@ -2676,13 +2676,14 @@ def _island_branches(cell, gap_sched=None):
     branch FREEZES the gap at the parent's value at the branch point (a cooldown should not keep changing the task; a branch
     config's own cosine would otherwise run over the branch's longer total_steps and jump at the resume)."""
     c = DOSW_CELLS[cell]
+    ipe = N_MC_TRAIN_FILES // c["batch"]
     for ep, tag in ((1, "cd1"), (3, "cd3")):
         me = None
         if gap_sched is not None:
-            g = _island_gap_at(ep * _B192_IPE, c["warmup"], c["epochs"] * _B192_IPE, *gap_sched)
+            g = _island_gap_at(ep * ipe, c["warmup"], c["epochs"] * ipe, *gap_sched)
             me = _island_model_extra(g, g).replace("# minimum gap between islands along the data, warm-up start",
                                                   f"# FROZEN at the parent's gap at the branch point (epoch {ep})")
-        _dosw_branch(cell, ep, round(0.2 * ep * _B192_IPE), tag, model_extra=me)
+        _dosw_branch(cell, ep, round(0.2 * ep * ipe), tag, model_extra=me)
 
 
 def _we_island_cell(tag, hdr, model_extra, global_view_scale, mask_ratio="0.7", gap_sched=None):
@@ -2759,26 +2760,29 @@ _sonata_island_cell("wei5g5t15", "WHOLE-EVENT global views + SEEDED 5 cm islands
 _sonata_island_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STANDARD global views (0.4-1.0).",
                     model_extra=_island_model_extra(2.0, 5.0))
 
-# SONATA objective on the STABLE form with cooldown branches (PI 2026-11-25): the DOS island cells' schedule (390-step
-# warm-up, then constant LR / momentum / WD, cd1 / cd3 cooled branches) and recipe (batch 192 = 4 x 48, lr32, m0.994,
-# 3 epochs) with the SONATA loss (assignment target, uniform Sinkhorn prior) and the DOS OBSERVABLE INPUT
+# SONATA objective on the STABLE form with cooldown branches (PI 2026-11-25): the DOS stable schedule (1,560-step warm-up,
+# then constant LR / momentum / WD, cd1 / cd3 cooled branches over 20 % of the steps at the branch) at the Sonata runs'
+# BATCH 48 (4 x 12, every uniform cell so far; PI: 192 makes no sense for Sonata), lr32 = the C/12 Sonata optimum at batch 48,
+# m0.994, 3 epochs = 25,980 steps, with the SONATA loss (assignment target, uniform Sinkhorn prior) and the DOS OBSERVABLE INPUT
 # (student_input='visible': masked points are removed from the student's input, so their positions cannot be used; in
 # Sonata's default the masked points stay as mask tokens with jittered coordinates and the student sees the full geometry).
 # Under the cosine schedule 'visible' alone was probe-neutral at C/12 (lr32v 0.487 vs lr32 0.482). Six cells cell-for-cell
-# with the DOS island set: the baseline (15 cm cube @ 0.7) + the five mask / view variants; read the cooled cd3 probe / LDA
-# / effP + the endpoint window test within the set and against the DOS twins (i5r70.cd3 0.5962, parent cd3 0.5773).
+# with the DOS island set (which runs at batch 192): the baseline (15 cm cube @ 0.7) + the five mask / view variants; read the
+# cooled cd3 probe / LDA / effP + the endpoint window test within the set; the DOS twins (i5r70.cd3 0.5962, parent cd3 0.5773)
+# differ in batch as well as objective, so compare DELTAS over each set's baseline, not levels.
 SONATA_VISIBLE_EXTRA = "    student_input='visible',   # DOS observable input under the Sonata loss (PI 2026-11-25)\n"
 
 
 def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)", mask_size_cm="5.0", gap_sched=None):
-    cell = f"P5E.Sc12.b192lr32m994{tag}son"
+    cell = f"P5E.Sc12.lr32{tag}son"
     hdr = ("SONATA-objective STABLE cell (PI 2026-11-25): " + what + "\n"
            "Sonata loss (assignment target, uniform prior) with the DOS observable input (masked points removed from the student),\n"
-           "S-width, TOTAL batch 192 (48 per rank on 4 GPUs), lr=3.2e-3, teacher momentum 0.994, 390-step warm-up then constant LR /\n"
-           "momentum / WD 0.04 (NO cooldown) for 3 epochs (C/12 = 1,247,040 images). Cooled read-outs from the cd1 / cd3 branches;\n"
-           "compare within the *son set (baseline P5E.Sc12.b192lr32m994son) and with the DOS twins (P5E.Sc12.b192lr32m994[i5r70|we...]dosw).")
-    _dosw_cell(cell, f"mc_lm_416k_c12_b192lr32m994{tag}_son", f"pretrain-sonata-p5e-sc12-b192lr32m994{tag}son-mc-lm-416k.py",
-               hdr, lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192, model_extra=model_extra,
+           "S-width, batch 48 (12 per rank on 4 GPUs, as every uniform cell), lr=3.2e-3 (the C/12 Sonata optimum), teacher momentum\n"
+           "0.994, 1,560-step warm-up then constant LR / momentum / WD 0.04 (NO cooldown) for 3 epochs (C/12 = 1,247,040 images =\n"
+           "25,980 steps). Cooled read-outs from the cd1 / cd3 branches; compare within the *son set (baseline P5E.Sc12.lr32son) and\n"
+           "with the cosine twin P5E.Sc12.lr32 (0.482) / the DOS island cells.")
+    _dosw_cell(cell, f"mc_lm_416k_c12_lr32_{tag}_son", f"pretrain-sonata-p5e-sc12-lr32{tag}son-mc-lm-416k.py",
+               hdr, lr=3.2e-3, batch=48, momentum="0.994", model_extra=model_extra,
                objective_extra=SONATA_VISIBLE_EXTRA,
                overrides=dict(MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=global_view_scale))
     _island_branches(cell, gap_sched)
