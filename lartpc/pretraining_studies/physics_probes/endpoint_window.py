@@ -31,6 +31,10 @@ tot = np.nan_to_num(ds + de, nan=np.nan)
 order = np.argsort(inv, kind="stable"); cuts = np.flatnonzero(np.diff(inv[order])) + 1
 for grp in np.split(order, cuts): plen[inv[grp[0]]] = np.nanmedian(tot[grp])
 length = plen[inv]
+def groups(idx):
+    """Index arrays of ``idx`` grouped by particle (sorted once; no per-particle full-array masks)."""
+    o = idx[np.argsort(pid[idx], kind="stable")]; cuts = np.flatnonzero(np.diff(pid[o])) + 1
+    return np.split(o, cuts) if len(o) else []
 Xin = input_features(C) if "input" in a.readouts else None
 res = dict(features_dir=a.features_dir, classes={}, windows=edges.tolist(), min_window_points=a.min_window_points)
 for spec, ml in zip(a.classes.split(","), [float(x) for x in a.min_length.split(",")]):
@@ -54,16 +58,16 @@ for spec, ml in zip(a.classes.split(","), [float(x) for x in a.min_length.split(
                 wm = tm & (true_d >= edges[b]) & (true_d < edges[b + 1])
                 pooled = float(spearmanr(pred[wm], true_d[wm]).correlation) if wm.sum() >= 30 else np.nan
                 wp = []
-                for u in np.unique(pid[wm]):
-                    m = wm & (pid == u)
-                    if m.sum() >= a.min_window_points: r = spearmanr(pred[m], true_d[m]).correlation; wp.append(r) if np.isfinite(r) else None
+                for grp in groups(np.flatnonzero(wm)):
+                    if len(grp) >= a.min_window_points:
+                        r = spearmanr(pred[grp], true_d[grp]).correlation
+                        if np.isfinite(r): wp.append(r)
                 rows.append(dict(window=[edges[b], edges[b + 1]], n_points=int(wm.sum()), pooled_rho=pooled, n_particles=len(wp),
                                  within_median=float(np.median(wp)) if wp else np.nan, within_frac_pos=float(np.mean(np.array(wp) > 0)) if wp else np.nan))
             # whole-track within-particle rho on the long tracks (reference)
             wl = []
-            for u in np.unique(pid[tm]):
-                m = tm & (pid == u)
-                if m.sum() >= 20: wl.append(spearmanr(pred[m], true_d[m]).correlation)
+            for grp in groups(np.flatnonzero(tm)):
+                if len(grp) >= 20: wl.append(spearmanr(pred[grp], true_d[grp]).correlation)
             tt[ro] = dict(windows=rows, long_track_within_median=float(np.nanmedian(wl)) if wl else np.nan, n_long=len(wl))
             print(f"  {tname}/{ro}: long-track within rho {tt[ro]['long_track_within_median']:.3f} (n {len(wl)}) | pooled per window:",
                   " ".join(f"[{r['window'][0]:.0f},{r['window'][1]:.0f}) {r['pooled_rho']:.2f}/{r['within_median']:.2f}(n{r['n_particles']})" for r in rows), flush=True)
