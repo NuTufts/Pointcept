@@ -309,7 +309,7 @@ transform = [
         # per-batch truth-class fractions (labels are NOT used by the loss).
         view_keys=("coord", "origin_coord", "strength", "segment"),
         global_view_num=2,
-        global_view_scale=(0.4, 1.0),
+        global_view_scale=@GLOBAL_VIEW_SCALE@,
         local_view_num=6,
         local_view_scale=(0.1, 0.4),
         global_shared_transform=[
@@ -1255,6 +1255,9 @@ def build_ssl(run_id, filename, header, overrides):
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
         MASK_SIZE_CM=overrides.get("MASK_SIZE_CM", "15.0"),   # mask cube side in cm (2026-11-21 island cells: 5.0)
+        # Global-view extent (2026-11-25, PI: whole-event views): k nearest points to a random centre with k = U(scale) x N;
+        # "(1.0, 1.0)" = both global views are the whole (sphere-cropped, <= 20,480-point) event. Default = byte-identical.
+        GLOBAL_VIEW_SCALE=overrides.get("GLOBAL_VIEW_SCALE", "(0.4, 1.0)"),
         # LR schedule block (2026-11-10): default = the OneCycle cosine (byte-identical); the WSD
         # cell (P5E.Sc2.lr8wsd) overrides it with WSDLR and adds a WD cooldown.
         SCHEDULER_BLOCK=overrides.get("SCHEDULER_BLOCK", SCHEDULER_ONECYCLE),
@@ -2620,6 +2623,75 @@ _dosw_branch(_cell, 36, round(0.2 * 36 * _B192_IPE), "cd36")
 _gram_branch(_cell, 36, 2, "r36t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 36 * _B192_IPE))   # the run's end
 _gram_branch(_cell, 18, 2, "r18t5cd", GRAM_W, gram_teacher_epoch=5, cooldown_iters=round(0.2 * 18 * _B192_IPE))   # C/2 option
 _gram_branch(_cell, 36, 2, "r36t5", GRAM_W, gram_teacher_epoch=5)                                                 # constant-LR refinement option
+_cell = "P5E.Sc1.b192lr16m994dosw"   # restore
+
+# WHOLE-EVENT VIEWS + SEEDED ISLANDS (PI 2026-11-25). The physics_probes window test puts the features' horizon at
+# ~40 cm (a track end is resolved only within 40 cm, objective-independent, in every checkpoint) and the realised cube
+# mask at 5 cm @ 0.7 is ~3 cm islands / ~7 cm gaps along a track (a track crosses cube faces in all three axes), so the
+# PI's target geometry (5 cm islands 10-15 cm apart) is not reachable by cube tiling at any ratio. Two new knobs, both
+# default-identical when unset: (a) GLOBAL_VIEW_SCALE "(1.0, 1.0)" = both global views are the whole event (the sphere
+# crop already leaves 77 % of training events whole; the 20,480-point cap stays); (b) mask_mode="island" = spherical
+# visible islands of island_size around Poisson-disk seeds with centre separation >= island_size + island_gap
+# (generate_island_mask; everything else masked; the visible fraction is emergent and logged). island_gap follows the
+# mask_size schedule form (linear *_start -> *_base over the 390-step warm-up, then cosine *_base -> *_final), so the
+# gap can grow through the run (harder task late). Realised along-track geometry (island_geometry.py, 120 val events,
+# 0.5 cm bins along the track, majority rule): island mode gives 4.7 cm islands at every gap and mean gap ~1.45 x the
+# minimum + 3.5 cm (min 3 / 5 / 7.5 / 10 / 15 cm -> mean 7.7 / 10.9 / 14.8 / 18.7 / 26.5 cm; visible fraction 0.39 /
+# 0.31 / 0.25 / 0.21 / 0.16); the cube mask 5 cm @ 0.7 measures 4.8 cm islands / 10.6 cm mean gap (median 7.5) with a
+# long tail (P(gap > 25 cm) 0.084 vs 0.010 for islands at min gap 5) at the same visible fraction 0.30 -> min gap 5 cm
+# = the PI's 10-15 cm mean spacing at today's visible fraction. Table: physics_probes/results/val5k/island_geometry.txt. C/12 cells at the i5r70 recipe
+# (batch 192 = 4 x 48, lr32, m0.994, 3 epochs, NO hinge) with cd1 / cd3 cooled branches; read against i5r70.cd3 0.5962
+# and the parent cd3 0.5773 on the cooled probe / LDA / effP and the endpoint window test (horizon read-out).
+ISLAND_SIZE_CM = 5.0
+WE_SCALE = "(1.0, 1.0)"
+
+
+def _island_model_extra(gap_start_cm, gap_base_cm, gap_final_cm=None, size_cm=ISLAND_SIZE_CM):
+    fin = "" if gap_final_cm is None else (f"    island_gap_final={gap_final_cm:.1f} / coord_scale,   # cosine from the base over the"
+                                           f" stable phase: the task hardens through the run\n")
+    return (f'    mask_mode="island",   # seeded spherical islands (2026-11-25): visible = within island_size / 2 of Poisson-disk seeds\n'
+            f"    island_size_base={size_cm:.1f} / coord_scale,\n"
+            f"    island_gap_start={gap_start_cm:.1f} / coord_scale,   # minimum gap between islands along the data, warm-up start\n"
+            f"    island_gap_base={gap_base_cm:.1f} / coord_scale,\n" + fin)
+
+
+def _we_island_cell(tag, hdr, model_extra, global_view_scale, mask_ratio="0.7"):
+    cell = f"P5E.Sc12.b192lr32m994{tag}dosw"
+    _dosw_cell(cell, f"mc_lm_416k_c12_b192lr32m994{tag}_dosw", f"pretrain-sonata-p5e-sc12-b192lr32m994{tag}dosw-mc-lm-416k.py",
+               hdr, lr=3.2e-3, batch=192, momentum="0.994", warmup=1560 * 48 // 192, model_extra=model_extra,
+               overrides=dict(MASK_SIZE_CM=f"{ISLAND_SIZE_CM:.1f}", MASK_RATIO_BASE=mask_ratio, GLOBAL_VIEW_SCALE=global_view_scale))
+    _dosw_branch(cell, 1, round(0.2 * _B192_IPE), "cd1")
+    _dosw_branch(cell, 3, round(0.2 * 3 * _B192_IPE), "cd3")
+    return cell
+
+
+_WE_HDR = ("DOS study WHOLE-EVENT / ISLAND cell (PI 2026-11-25): {what}\n"
+           "S-width, full DOS objective (observable input + softmap + Zipf 1.3), TOTAL batch 192 (48 per rank on 4 GPUs), lr=3.2e-3,\n"
+           "teacher momentum 0.994, 390-step warm-up then constant LR / momentum / WD 0.04 (NO cooldown) for 3 epochs (C/12 =\n"
+           "1,247,040 images). Cooled read-outs from the cd1 / cd3 branches: probe / LDA / effP and the physics_probes endpoint\n"
+           "window test (feature horizon) vs P5E.Sc12.b192lr32m994i5r70dosw.cd3 (0.5962) and P5E.Sc12.b192lr32m994dosw.cd3 (0.5773).")
+# (1) whole-event views, cube mask unchanged (5 cm @ 0.7): isolates the view extent.
+_we_island_cell("wei5r70", _WE_HDR.format(what="both GLOBAL VIEWS are the WHOLE EVENT (global_view_scale (1.0, 1.0); the sphere crop\n"
+                "leaves 77 % of training events whole, 20,480-point cap unchanged) with the i5r70 cube mask (5 cm @ 0.7, ~3 cm islands /\n"
+                "~7 cm gaps along a track) unchanged: isolates the view-extent change. Local views unchanged (0.1-0.4 of the event)."),
+                "", WE_SCALE)
+# (2) whole-event views + seeded 5 cm islands, minimum gap 5 cm = mean 10.9 cm along tracks (warm-up from 2 cm): the PI's
+#     target geometry at a constant gap and at the i5r70 visible fraction (0.31 vs 0.30).
+_we_island_cell("wei5g5", _WE_HDR.format(what="whole-event GLOBAL VIEWS (global_view_scale (1.0, 1.0)) with the SEEDED-ISLAND mask:\n"
+                "spherical 5 cm visible islands around Poisson-disk seeds, minimum gap 5 cm between islands along the data (warm-up\n"
+                "from 2 cm over the 390 steps, then constant; realised mean gap along tracks 10.9 cm, visible fraction 0.31), everything else\n"
+                "masked (student sees a dotted line). Replaces the cube tiling (3 cm islands / 7 cm gaps at 5 cm @ 0.7)."),
+                _island_model_extra(2.0, 5.0), WE_SCALE)
+# (3) as (2) with the gap HARDENING through the run: min gap 5 cm after the warm-up -> 15 cm at the end (cosine; mean gap
+#     10.9 -> 26.5 cm, visible fraction 0.31 -> 0.16; the nearest island centre moves from ~16 to ~32 cm, inside the ~40 cm horizon).
+_we_island_cell("wei5g5t15", _WE_HDR.format(what="whole-event GLOBAL VIEWS with the SEEDED-ISLAND mask (5 cm islands) and a gap that\n"
+                "GROWS through the run: minimum gap 2 cm -> 5 cm over the 390-step warm-up, then cosine 5 cm -> 15 cm by the end of\n"
+                "the stable phase (island_gap_final), so the context demand rises as the features mature (harder task late)."),
+                _island_model_extra(2.0, 5.0, 15.0), WE_SCALE)
+# (4) seeded islands on the STANDARD crops (global_view_scale (0.4, 1.0)): isolates the mask change from the view change.
+_we_island_cell("i5g5", _WE_HDR.format(what="the SEEDED-ISLAND mask of wei5g5 (5 cm islands, minimum gap 5 cm after a 2 cm warm-up)\n"
+                "on the STANDARD global views (global_view_scale (0.4, 1.0)): isolates the mask change from the whole-event view change."),
+                _island_model_extra(2.0, 5.0), "(0.4, 1.0)")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

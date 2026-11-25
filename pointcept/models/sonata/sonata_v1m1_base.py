@@ -155,6 +155,15 @@ class Sonata(PointModel):
         prototype_repulsion_detach_features=False,
         prototype_repulsion_corr_margin=0.0,
         prototype_repulsion_heads="mask",
+        mask_mode="grid",
+        island_size_start=None,
+        island_size_base=None,
+        island_size_final=None,
+        island_gap_start=None,
+        island_gap_base=None,
+        island_gap_final=None,
+        island_warmup_ratio=None,
+        island_warmup_iters=None,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -265,6 +274,36 @@ class Sonata(PointModel):
         # prototype directions to epoch 16 while the untouched unmask head merged to 1,264. koleo/hinge always use both heads.
         assert prototype_repulsion_heads in ("mask", "both"), prototype_repulsion_heads
         self.prototype_repulsion_heads = prototype_repulsion_heads
+        # Seeded-island mask (2026-11-25, PI: whole-event views with 5 cm islands 10-15 cm apart). mask_mode="island"
+        # replaces the cube tiling of generate_mask: the VISIBLE set is the union of spherical islands of diameter
+        # island_size around seeds, where the seeds are a Poisson-disk sample of the view's own points with minimum
+        # centre separation island_size + island_gap (greedy maximal independent set over one random candidate per
+        # cube of a grid of that side, random per-view shift), so the gap between neighbouring islands along the data
+        # is >= island_gap (mean along a track ~1.3-1.5x; measured by physics_probes/island_geometry.py). Everything
+        # outside an island is masked; mask_size / mask_ratio are not used (the visible fraction is emergent and
+        # logged as params/island_visible_frac). island_size and island_gap (coord units, like mask_size) follow the
+        # mask_size schedule form: linear from *_start (default = *_base) to *_base over the warm-up (island_warmup_iters
+        # steps; else island_warmup_ratio of the run; else the mask_size warm-up), then cosine from *_base to *_final
+        # (default = *_base, i.e. constant); a gap *_final above *_base makes the task harder as training progresses.
+        # Default "grid" = byte-identical.
+        assert mask_mode in ("grid", "island"), mask_mode
+        self.mask_mode = mask_mode
+        if mask_mode == "island":
+            assert island_size_base is not None and island_gap_base is not None, "island mode needs island_size_base and island_gap_base"
+            assert island_size_base > 0 and island_gap_base >= 0, (island_size_base, island_gap_base)
+        self.island_size_base = island_size_base
+        self.island_size_start = island_size_base if island_size_start is None else island_size_start
+        self.island_size_final = island_size_base if island_size_final is None else island_size_final
+        self.island_gap_base = island_gap_base
+        self.island_gap_start = island_gap_base if island_gap_start is None else island_gap_start
+        self.island_gap_final = island_gap_base if island_gap_final is None else island_gap_final
+        self.island_warmup_ratio = mask_size_warmup_ratio if island_warmup_ratio is None else island_warmup_ratio
+        self.island_warmup_iters = island_warmup_iters
+        self.island_size = self.island_size_start
+        self.island_gap = self.island_gap_start
+        self.island_size_scheduler = None
+        self.island_gap_scheduler = None
+        self.island_stats = None   # (visible fraction, seeds per view) of the last generate_island_mask call (rank-local)
         self.prototype_repulsion_weight = float(prototype_repulsion_weight)
         self.prototype_repulsion = prototype_repulsion
         self.prototype_repulsion_margin = float(prototype_repulsion_margin)
@@ -473,6 +512,27 @@ class Sonata(PointModel):
         )
         self.mask_ratio_scheduler.iter = curr_step
 
+        # island size / gap schedulers (mask_mode="island" only; see __init__)
+        if self.mask_mode == "island":
+            island_warmup = (int(self.island_warmup_iters) if self.island_warmup_iters is not None
+                             else self._warmup_iters(total_steps, self.island_warmup_ratio))
+            self.island_size_scheduler = CosineScheduler(
+                start_value=self.island_size_start,
+                base_value=self.island_size_base,
+                final_value=self.island_size_final,
+                warmup_iters=island_warmup,
+                total_iters=total_steps,
+            )
+            self.island_size_scheduler.iter = curr_step
+            self.island_gap_scheduler = CosineScheduler(
+                start_value=self.island_gap_start,
+                base_value=self.island_gap_base,
+                final_value=self.island_gap_final,
+                warmup_iters=island_warmup,
+                total_iters=total_steps,
+            )
+            self.island_gap_scheduler.iter = curr_step
+
         # teacher temperature scheduler
         self.teacher_temp_scheduler = CosineScheduler(
             start_value=self.teacher_temp_start,
@@ -550,6 +610,9 @@ class Sonata(PointModel):
         # update parameters from schedulers
         self.mask_size = self.mask_size_scheduler.step()
         self.mask_ratio = self.mask_ratio_scheduler.step()
+        if self.mask_mode == "island":
+            self.island_size = self.island_size_scheduler.step()
+            self.island_gap = self.island_gap_scheduler.step()
         self.teacher_temp = self.teacher_temp_scheduler.step()
         if self.student_temp_scheduler is not None:
             self.student_temp = self.student_temp_scheduler.step()
@@ -574,6 +637,14 @@ class Sonata(PointModel):
                 self.teacher_temp,
                 self.teacher_temp_scheduler.iter,
             )
+            if self.mask_mode == "island":
+                it = self.island_gap_scheduler.iter
+                self.trainer.writer.add_scalar("params/island_size", self.island_size, it)
+                self.trainer.writer.add_scalar("params/island_gap", self.island_gap, it)
+                if self.island_stats is not None:
+                    vis, nseed = self.island_stats
+                    self.trainer.writer.add_scalar("params/island_visible_frac", float(vis), it)
+                    self.trainer.writer.add_scalar("params/island_seeds_per_view", float(nseed), it)
             self.trainer.writer.add_scalar(
                 "params/momentum",
                 self.momentum,
@@ -862,6 +933,8 @@ class Sonata(PointModel):
             return torch.stack(losses).mean()
 
     def generate_mask(self, coord, offset):
+        if self.mask_mode == "island":
+            return self.generate_island_mask(coord, offset)
         batch = offset2batch(offset)
         mask_size = self.mask_size
         mask_ratio = self.mask_ratio
@@ -879,6 +952,69 @@ class Sonata(PointModel):
         mask_patch_index = patch_index[:mask_patch_num]
         point_mask = torch.isin(point_cluster, mask_patch_index)
         return point_mask, point_cluster
+
+    @torch.no_grad()
+    def generate_island_mask(self, coord, offset):
+        """mask_mode="island" (see __init__). Visible = points within island_size / 2 of their nearest seed; seeds =
+        Poisson-disk sample of the view's points with minimum separation s = island_size + island_gap: one random
+        candidate per occupied cube of a grid of side s (random per-view shift), then a greedy maximal independent set
+        of the candidates closer than s (Luby rounds on random priorities; conflicts live in the 27-cube neighbourhood).
+        Returns (point_mask, island id per point) like generate_mask; every view keeps >= 1 seed."""
+        d = float(self.island_size)
+        s = d + float(self.island_gap)
+        n_view = int(offset.shape[0])
+        batch = offset2batch(offset)
+        dev = coord.device
+        min_coord = torch_scatter.segment_coo(coord, batch, reduce="min")
+        shift = torch.rand(n_view, 3, device=dev, dtype=coord.dtype) * s
+        g = ((coord - min_coord[batch] + shift[batch]) // s).long() + 1   # +1: neighbour cubes at -1 keep keys >= 0
+        assert int(g.max()) < (1 << 15) - 1, "island grid too fine for the 15-bit cube key"
+        key = (batch.long() << 45) | (g[:, 0] << 30) | (g[:, 1] << 15) | g[:, 2]
+        uniq, cube = torch.unique(key, sorted=True, return_inverse=True)   # cubes sorted by (view, cube)
+        m = int(uniq.shape[0])
+        pri = torch.rand(coord.shape[0], device=dev)
+        _, cand = torch_scatter.scatter_max(pri, cube, dim=0, dim_size=m)   # one random point per occupied cube
+        cand_coord = coord[cand]
+        cand_batch = batch[cand]
+        cand_pri = pri[cand]
+        # candidate pairs closer than s: search the 26 neighbouring cube keys
+        nb = torch.tensor([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1) if (i, j, k) != (0, 0, 0)],
+                          device=dev, dtype=torch.long)                                                        # (26, 3)
+        gn = g[cand].unsqueeze(1) + nb.unsqueeze(0)                                                               # (m, 26, 3)
+        nkey = ((cand_batch.long().unsqueeze(1) << 45) | (gn[..., 0] << 30) | (gn[..., 1] << 15) | gn[..., 2]).reshape(-1)
+        pos = torch.searchsorted(uniq, nkey).clamp_(max=m - 1)
+        found = uniq[pos] == nkey
+        src = torch.arange(m, device=dev).repeat_interleave(26)[found]
+        dst = pos[found]
+        close = (cand_coord[src] - cand_coord[dst]).norm(dim=-1) < s
+        src, dst = src[close], dst[close]                      # directed conflict pairs (both directions present)
+        undecided = torch.ones(m, dtype=torch.bool, device=dev)
+        accepted = torch.zeros(m, dtype=torch.bool, device=dev)
+        for _ in range(64):                                     # Luby: expected O(log m) rounds
+            if not bool(undecided.any()):
+                break
+            blocked = torch.full((m,), -1.0, device=dev)       # max priority among undecided conflicting neighbours
+            act = undecided[dst] & undecided[src]
+            blocked.scatter_reduce_(0, src[act], cand_pri[dst[act]], reduce="amax")
+            new = undecided & (cand_pri > blocked)
+            accepted |= new
+            undecided &= ~new
+            rej = torch.zeros(m, dtype=torch.bool, device=dev)
+            rej[src[new[dst]]] = True
+            undecided &= ~rej
+        # every view keeps at least one seed (its highest-priority candidate) should the round cap ever be hit
+        n_seed_view = torch.bincount(cand_batch[accepted], minlength=n_view)
+        if bool((n_seed_view == 0).any()):
+            fill_pri = torch.where(torch.isin(cand_batch, torch.nonzero(n_seed_view == 0).squeeze(-1)), cand_pri, torch.full_like(cand_pri, -1.0))
+            _, fill = torch_scatter.scatter_max(fill_pri, cand_batch, dim=0, dim_size=n_view)
+            accepted[fill[n_seed_view == 0]] = True
+        seed = cand[accepted]                                   # point indices, ordered by view (cube keys are view-major)
+        seed_coord = coord[seed].float().contiguous()
+        seed_offset = torch.cumsum(torch.bincount(batch[seed], minlength=n_view), 0).int()
+        idx, dist = pointops.knn_query(1, seed_coord, seed_offset, coord.float().contiguous(), offset.int())
+        visible = dist.squeeze(-1) <= d / 2
+        self.island_stats = (visible.float().mean(), seed.shape[0] / max(n_view, 1))
+        return ~visible, idx.squeeze(-1).long()
 
     @torch.no_grad()
     def match_neighbour(
