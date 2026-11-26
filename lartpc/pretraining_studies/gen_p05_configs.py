@@ -2801,6 +2801,27 @@ _sonata_stable_cell("wei5g5t15", "WHOLE-EVENT global views + SEEDED 5 cm islands
                     model_extra=_island_model_extra(2.0, 5.0, 15.0), global_view_scale=WE_SCALE, gap_sched=(2.0, 5.0, 15.0))
 _sonata_stable_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STANDARD global views (0.4-1.0).",
                     model_extra=_island_model_extra(2.0, 5.0))
+
+# CAPI-style DECOUPLED CLUSTERING HEAD (PI 2026-11-25; Darcet et al. 2025, arXiv 2502.08769): target_head="cluster"
+# replaces the EMA teacher heads by a top-level linear clustering head on the detached teacher up-cast features, trained
+# by its own Sinkhorn self-distillation loss (SK at 0.06, prediction softmax at 0.12, CAPI Table 7) at half the backbone
+# learning rate (CAPI Sec. 4.1); the student heads become pure predictors of the SK targets of the cluster logits (per
+# term, at teacher_temp as before). Hypothesis: the stationary state of uniform Sonata at C (H(q) / KL flat from ~6M
+# images, probe knee ~9M) is set by the head-side EMA loop. Gates at C/12 on the Sonata stable recipe (batch 48, lr32,
+# visible student, cd1 / cd3 branches): A = the baseline lr32son + cluster head, B = the best island/view config so far,
+# wei5r70son (whole-event views + 5 cm cube @ 0.7), + cluster head; each read against its EMA twin. C (full C) = PI call.
+CLUSTER_MODEL_EXTRA = ('    target_head="cluster",   # CAPI-style decoupled clustering head (PI 2026-11-25)\n'
+                       '    cluster_head_mlp=False,   # linear head on the L2-normalised 352-d teacher feature (CAPI Eq. 1)\n'
+                       '    cluster_target_temp=0.06,   # SK temperature of the clustering targets (CAPI tau\')\n'
+                       '    cluster_pred_temp=0.12,   # prediction softmax temperature of the clustering loss (CAPI tau)\n'
+                       '    cluster_loss_weight=1.0,\n'
+                       '    cluster_head_lr_scale=0.5,   # CAPI: clustering lr = half the backbone lr\n')
+_sonata_stable_cell("clu", "the lr32son BASELINE (15 cm cube @ 0.7, standard views) with the CAPI-style DECOUPLED CLUSTERING HEAD\n"
+                    "(target_head=cluster) in place of the EMA teacher heads: gate A, read against P5E.Sc12.lr32son.",
+                    model_extra=CLUSTER_MODEL_EXTRA, mask_size_cm="15.0")
+_sonata_stable_cell("wei5r70clu", "wei5r70son (WHOLE-EVENT global views + 5 cm cube mask @ 0.7) with the CAPI-style DECOUPLED\n"
+                    "CLUSTERING HEAD (target_head=cluster): gate B, read against P5E.Sc12.lr32wei5r70son.",
+                    model_extra=CLUSTER_MODEL_EXTRA, global_view_scale=WE_SCALE)
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

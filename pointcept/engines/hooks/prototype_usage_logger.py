@@ -82,6 +82,12 @@ class PrototypeUsageLogger(HookBase):
                     hook = head.register_forward_hook(self._prototype_stats_hook(f"teacher/{head_name}"))
                     self.hook_handles.append(hook)
 
+        # CAPI-style decoupled clustering head (2026-11-25): logged under teacher/ (its logits are the student targets)
+        cluster_head = getattr(sonata_module, 'cluster_head', None)
+        if cluster_head is not None:
+            self.trainer.logger.info("[PrototypeUsageLogger] Registering prototype monitor on teacher/cluster_head")
+            self.hook_handles.append(cluster_head.register_forward_hook(self._prototype_stats_hook("teacher/cluster_head")))
+
         # Register hooks on student heads
         if hasattr(sonata_module, 'student') and isinstance(sonata_module.student, torch.nn.ModuleDict):
             self.trainer.logger.info(f"[PrototypeUsageLogger] Student keys: {list(sonata_module.student.keys())}")

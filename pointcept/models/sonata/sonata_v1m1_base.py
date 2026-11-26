@@ -34,14 +34,21 @@ class OnlineCluster(nn.Module):
         embed_channels=512,
         num_prototypes=4096,
         mup_enabled=False,
+        use_mlp=True,
     ):
         super().__init__()
         self.mup_enabled = mup_enabled
-        self.mlp = nn.Sequential(
-            nn.Linear(in_channels, hidden_channels),
-            nn.GELU(),
-            nn.Linear(hidden_channels, embed_channels),
-        )
+        if use_mlp:
+            self.mlp = nn.Sequential(
+                nn.Linear(in_channels, hidden_channels),
+                nn.GELU(),
+                nn.Linear(hidden_channels, embed_channels),
+            )
+        else:
+            # CAPI-style LINEAR clustering head (2026-11-25): the L2-normalised input goes straight to the
+            # unit-norm prototypes (CAPI Eq. 1, l_i = C x_i / ||x_i||); embed_channels must equal in_channels.
+            assert embed_channels == in_channels, (embed_channels, in_channels)
+            self.mlp = nn.Identity()
         self.apply(self._make_init_weights(mup_enabled))
         if version.parse(torch.__version__) >= version.parse("2.1.0"):
             self.prototype = torch.nn.utils.parametrizations.weight_norm(
@@ -164,6 +171,12 @@ class Sonata(PointModel):
         island_gap_final=None,
         island_warmup_ratio=None,
         island_warmup_iters=None,
+        target_head="ema",
+        cluster_head_mlp=False,
+        cluster_target_temp=0.06,
+        cluster_pred_temp=0.12,
+        cluster_loss_weight=1.0,
+        cluster_head_lr_scale=0.5,
     ):
         super(Sonata, self).__init__()
         # DOS ablation flags (2026-10-31, PI; arXiv 2512.11465). Defaults reproduce Sonata.
@@ -304,6 +317,36 @@ class Sonata(PointModel):
         self.island_size_scheduler = None
         self.island_gap_scheduler = None
         self.island_stats = None   # (visible fraction, seeds per view) of the last generate_island_mask call (rank-local)
+        # CAPI-style DECOUPLED clustering head (2026-11-25, PI; Darcet et al. 2025, arXiv 2502.08769 Sec. 3.1).
+        # target_head="ema" (default, byte-identical, same checkpoint keys): the student targets come from the EMA teacher
+        # heads (teacher.mask_head / teacher.unmask_head). "cluster": a top-level module self.cluster_head (not under
+        # student/teacher, so the EMA update never touches it) maps the DETACHED teacher up-cast features (L2-normalised,
+        # then unit-norm prototypes; a linear head unless cluster_head_mlp) to logits l. It is trained once per forward by
+        # its own loss on ALL teacher up-cast points of the global views (CAPI Eqs. 2-5):
+        #   q = SK(l, cluster_target_temp) (uniform prior, no grad; CAPI tau' = 0.06)
+        #   L_cluster = mean_i -sum_k q_ik log softmax(l_i / cluster_pred_temp)_k   (CAPI tau = 0.12; the paper sums over
+        #   tokens, here a mean so cluster_loss_weight 1.0 is on the scale of the student terms)
+        # and added to the loss (training mode only, so the held-out / analysis losses stay the student terms) with
+        # cluster_loss_weight. The student targets of every term (mask, roll_mask, unmask) are then the existing
+        # sinkhorn_knopp(l[match], teacher_temp, prior) on the DETACHED cluster logits instead of the teacher-head
+        # similarities; the student heads are unchanged (pure predictors), the teacher heads are unused but kept in the
+        # state dict. The head's gradient never reaches the backbone (features detached; the teacher is an EMA anyway)
+        # and the student terms never reach the head (detached logits). cluster_head_lr_scale is a per-parameter lr
+        # multiplier (p.mup_lr_mult, split into its own optimizer group by build_optimizer; CAPI trains the clustering at
+        # half the backbone rate). Differences from CAPI noted in the plan log: unit-norm prototype rows (Sonata's head
+        # convention; CAPI states only input normalisation), per-term SK of the student targets at teacher_temp
+        # (CAPI reuses the SK assignments of the clustering loss), no positional SK (no fixed token positions), and one
+        # AdamW with a param group instead of a second optimizer. target_mode="softmap" is not implemented here.
+        assert target_head in ("ema", "cluster"), target_head
+        if target_head == "cluster" and target_mode == "softmap":
+            raise NotImplementedError("target_head='cluster' with target_mode='softmap'")
+        self.target_head = target_head
+        self.cluster_head_mlp = bool(cluster_head_mlp)
+        self.cluster_target_temp = float(cluster_target_temp)
+        self.cluster_pred_temp = float(cluster_pred_temp)
+        self.cluster_loss_weight = float(cluster_loss_weight)
+        self.cluster_head_lr_scale = float(cluster_head_lr_scale)
+        self._cluster_stats = {}   # per-term target statistics of the last forward (rank-local), logged in before_step
         self.prototype_repulsion_weight = float(prototype_repulsion_weight)
         self.prototype_repulsion = prototype_repulsion
         self.prototype_repulsion_margin = float(prototype_repulsion_margin)
@@ -468,6 +511,18 @@ class Sonata(PointModel):
             self.teacher[k].load_state_dict(self.student[k].state_dict())
         for p in self.teacher.parameters():
             p.requires_grad = False
+        if self.target_head == "cluster":
+            self.cluster_head = OnlineCluster(
+                in_channels=head_in_channels,
+                hidden_channels=head_hidden_channels,
+                embed_channels=head_embed_channels if self.cluster_head_mlp else head_in_channels,
+                num_prototypes=head_num_prototypes,
+                mup_enabled=mup_enabled,
+                use_mlp=self.cluster_head_mlp,
+            )
+            if self.cluster_head_lr_scale != 1.0:
+                for p in self.cluster_head.parameters():
+                    p.mup_lr_mult = self.cluster_head_lr_scale
 
     def _warmup_iters(self, total_steps, ratio):
         if self.schedule_warmup_iters is not None:
@@ -645,6 +700,12 @@ class Sonata(PointModel):
                     vis, nseed = self.island_stats
                     self.trainer.writer.add_scalar("params/island_visible_frac", float(vis), it)
                     self.trainer.writer.add_scalar("params/island_seeds_per_view", float(nseed), it)
+            if self.target_head == "cluster" and self._cluster_stats:
+                # student-target statistics of the last forward (H(q), effective prototypes, argmax agreement) per term
+                it = self.teacher_temp_scheduler.iter
+                for term, st in self._cluster_stats.items():
+                    for k, v in st.items():
+                        self.trainer.writer.add_scalar(f"cluster/{term}_{k}", float(v), it)
             self.trainer.writer.add_scalar(
                 "params/momentum",
                 self.momentum,
@@ -847,6 +908,18 @@ class Sonata(PointModel):
             return softmap, softmap, None
         assign = self.assignment_loss(pred_sim, teacher_sim, seg)
         return softmap + self.assignment_mix_weight * assign, softmap, assign
+
+    @staticmethod
+    @torch.no_grad()
+    def _target_stats(q, pred_sim):
+        """Target statistics of one student term (cluster mode logging): mean per-point entropy H(q), effective
+        prototypes exp H(mean_i q_i) of the target marginal, fraction of points whose student argmax = target argmax."""
+        q = q.float()
+        h_q = -(q * q.clamp_min(1e-12).log()).sum(-1).mean()
+        m = q.mean(0)
+        eff_p = torch.exp(-(m * m.clamp_min(1e-12).log()).sum())
+        agree = (pred_sim.argmax(-1) == q.argmax(-1)).float().mean()
+        return dict(H_q=h_q, effP=eff_p, agree=agree)
 
     @staticmethod
     def sinkhorn_knopp(feat, temp, num_iter=3, prior=None):
@@ -1143,11 +1216,24 @@ class Sonata(PointModel):
             global_point_ = self.up_cast(global_point_)
             global_feat = global_point_.feat
 
+        cluster_logits = None
+        if self.target_head == "cluster":
+            # CAPI-style decoupled head (see __init__): logits with grad to the head only; its loss in training mode
+            cluster_logits = self.cluster_head(global_feat.detach())
+            if self.training:
+                with torch.no_grad():
+                    q_c = Sonata.sinkhorn_knopp(cluster_logits.detach(), self.cluster_target_temp)
+                cluster_loss = -(q_c * torch.log_softmax(cluster_logits.float() / self.cluster_pred_temp, dim=-1)
+                                 .clamp(min=-100)).sum(dim=-1).mean()
+                result_dict["cluster_loss"] = cluster_loss
+                result_dict["loss"].append(cluster_loss * self.cluster_loss_weight)
+            cluster_logits = cluster_logits.detach()
+
         rep_terms = []   # decorr terms per head when prototype_repulsion_heads == "both" (combined after the unmask block)
         if self.mask_loss_weight > 0 or self.roll_mask_loss_weight > 0:
             # teacher head forward
             with torch.no_grad():
-                global_point_.feat = self.teacher.mask_head(global_feat)
+                global_point_.feat = cluster_logits if cluster_logits is not None else self.teacher.mask_head(global_feat)
             # student forward
             mask_global_point_ = self.student.backbone(mask_global_point)
             mask_global_point_ = self.up_cast(mask_global_point_)
@@ -1168,6 +1254,8 @@ class Sonata(PointModel):
                             self.teacher_temp,
                             prior=self.prototype_prior,
                         )
+                        if self.target_head == "cluster":
+                            self._cluster_stats["mask"] = self._target_stats(mask_target_sim, mask_pred_sim[match_index[:, 0]])
 
                 if self.target_mode == "assignment":
                     # loss (clamp log_softmax to prevent -inf from log(0))
@@ -1307,7 +1395,7 @@ class Sonata(PointModel):
         if self.unmask_loss_weight > 0:
             # teacher head forward
             with torch.no_grad():
-                global_point_.feat = self.teacher.unmask_head(global_feat)
+                global_point_.feat = cluster_logits if cluster_logits is not None else self.teacher.unmask_head(global_feat)
             # student forward
             local_point_ = self.student.backbone(local_point)
             local_point_ = self.up_cast(local_point_)
@@ -1345,6 +1433,8 @@ class Sonata(PointModel):
                         self.teacher_temp,
                         prior=self.prototype_prior,
                     )
+                    if self.target_head == "cluster":
+                        self._cluster_stats["unmask"] = self._target_stats(unmask_target_sim, unmask_pred_sim[match_index[:, 0]])
             if self.target_mode == "assignment":
                 # loss
                 unmask_loss = -torch.sum(
