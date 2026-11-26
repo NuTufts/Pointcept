@@ -10,11 +10,17 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 CLASSES = ["electron", "muon", "pion", "proton", "gamma", "michel", "delta", "led"]
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]   # validated categorical slots 1-4 (dataviz palette, light surface)
-STYLES = ["-", "--", "-.", ":"]
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8b5cf6", "#d6336c", "#0ea5b7", "#6b7280"]   # fixed categorical order, max 8 series
+STYLES = ["-", "--", "-.", ":", "-", "--", "-.", ":"]
 SURFACE, TEXT, TEXT2, GRID = "#fcfcfb", "#1f1f1e", "#5c5b55", "#e6e5e0"
 
-def probe_rows(run_dir):
+PARTIAL = False      # set by --partial: include on-going probes (latest epoch so far) as open markers
+
+
+def probe_rows(run_dir, partial=None):
+    """Final-epoch probe IoU per snapshot of a run. partial (default PARTIAL): also return on-going probes with the
+    latest value so far, flagged row["partial"] = epochs done."""
+    partial = PARTIAL if partial is None else partial
     pat = os.path.join("exp/probes", os.path.basename(run_dir.rstrip("/")), "img*")
     rows = []
     for d in sorted(glob.glob(pat)):
@@ -22,10 +28,22 @@ def probe_rows(run_dir):
         if not os.path.exists(lg): continue
         txt = open(lg).read()
         vals = re.findall(r"Val result: mIoU/mAcc/allAcc ([0-9.]+)", txt)
-        if len(vals) < 64: continue                     # complete probes only (64 epochs)
+        if not vals or (len(vals) < 64 and not partial) or len(vals) < 8: continue   # complete (64 epochs) unless --partial; >= 8 epochs
         cls = re.findall(r"Class_\d+-([a-z]+) Result: iou/accuracy ([0-9.]+)", txt)[-8:]
-        row = {"img": int(re.search(r"img0*(\d+)", d).group(1)), "all": float(vals[-1])}
+        row = {"img": int(re.search(r"img0*(\d+)", d).group(1)), "all": float(vals[-1]), "partial": 0 if len(vals) >= 64 else len(vals)}
         row.update({n: float(v) for n, v in cls}); rows.append(row)
+    return rows
+
+
+def branch_rows(run_dir, partial=None):
+    """Cooled cd<N> branch probes of a stable cell: exp/probes/<cell>.cd*-<tail>_cd*-s0 (one snapshot each)."""
+    base = os.path.basename(run_dir.rstrip("/"))
+    m = re.match(r"(P5E\.[^-]+)-(.+)-s0$", base)
+    if not m: return []
+    rows = []
+    for d in sorted(glob.glob(os.path.join("exp/probes", f"{m.group(1)}.cd*-{m.group(2)}_cd*-s0"))):
+        for r in probe_rows(d, partial):
+            r["tag"] = re.search(r"\.(cd\d+)-", os.path.basename(d)).group(1); rows.append(r)
     return rows
 
 def effp_rows(run_dir):
@@ -43,9 +61,14 @@ def main():
     ap.add_argument("--labels", nargs="+", default=None); ap.add_argument("--peak", type=float, default=None)
     ap.add_argument("--xmax", type=float, default=None); ap.add_argument("--xmin", type=float, default=0.0); ap.add_argument("--title", default=None); ap.add_argument("--out", required=True)
     ap.add_argument("--logx", action="store_true", help="log x axis (ladders spanning 24k .. 15M images)")
+    ap.add_argument("--partial", action="store_true", help="include on-going probes (latest epoch so far) as open markers")
+    ap.add_argument("--branches", action="store_true", help="probe mode: add the cooled cd<N> branch probes as stars on each series")
     a = ap.parse_args()
+    global PARTIAL; PARTIAL = a.partial
     load = probe_rows if a.mode == "probe" else effp_rows
     data = [sorted(load(d), key=lambda r: r["img"]) for d in [a.run] + a.ref]
+    branches = [branch_rows(d) if (a.branches and a.mode == "probe") else [] for d in [a.run] + a.ref]
+    assert len(data) <= len(SERIES), f"at most {len(SERIES)} series"
     a.labels = a.labels or ["run"] + [f"reference {i+1}" for i in range(len(a.ref))]
     xmax = a.xmax or max(r["img"] for r in data[0]) * 1.03
     ylab = "linear-probe IoU (final probe epoch)" if a.mode == "probe" else "effective prototypes (held-out, teacher mask head)"
@@ -56,11 +79,20 @@ def main():
         for s in ("top", "right"): ax.spines[s].set_visible(False)
         for s in ("left", "bottom"): ax.spines[s].set_color(GRID)
         ax.grid(True, color=GRID, lw=0.8); ax.set_axisbelow(True); ax.tick_params(colors=TEXT2, labelsize=8.5, length=0)
-        for rows, col, lab, ls in zip(data, SERIES, a.labels, STYLES):
-            pts = [(r["img"] / 1e6, r[key]) for r in rows if key in r and a.xmin <= r["img"] <= xmax]
-            if not pts: continue
-            xs, ys = zip(*pts)
-            ax.plot(xs, ys, ls, color=col, lw=2, marker="o", ms=4, mfc=SURFACE, mew=1.5, label=lab, zorder=3)
+        for rows, brs, col, lab, ls in zip(data, branches, SERIES, a.labels, STYLES):
+            full = [(r["img"] / 1e6, r[key]) for r in rows if key in r and a.xmin <= r["img"] <= xmax and not r.get("partial")]
+            part = [(r["img"] / 1e6, r[key]) for r in rows if key in r and a.xmin <= r["img"] <= xmax and r.get("partial")]
+            if full:
+                xs, ys = zip(*full)
+                ax.plot(xs, ys, ls, color=col, lw=2, marker="o", ms=4, mfc=SURFACE, mew=1.5, label=lab, zorder=3)
+            if part:   # on-going probes: open squares, not joined to the line
+                xs, ys = zip(*part)
+                ax.plot(xs, ys, "s", color=col, ms=5, mfc="none", mew=1.2, alpha=0.8, label=None if full else lab + " (on-going)", zorder=3)
+            if not full and not part and brs:   # cooled branch points only: legend entry
+                ax.plot([], [], "*", color=col, ms=10, mfc="none", mew=1.2, label=lab + " (cooled only)")
+            for r in brs:  # cooled branch points: stars (filled = complete, open = on-going)
+                if key in r and a.xmin <= r["img"] <= xmax:
+                    ax.plot(r["img"] / 1e6, r[key], "*", color=col, ms=10, mfc=(col if not r.get("partial") else "none"), mew=1.2, zorder=4)
         if a.peak:
             ax.axvline(a.peak / 1e6, color=TEXT2, lw=0.8, ls=":", zorder=1)
         # summary: run value at the peak marker and at its last point
