@@ -1,0 +1,2 @@
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir exp/smoke/wei5r70clu_11252328 --weight model/model_last.pth --n-events 240 --max-batches 4 --batch-size 48 --num-workers 8 --out exp/smoke/wei5r70clu_11252328/pretext_loss_byclass_test.json
+lartpc/pretraining_studies/probe_orchestration/teacher_confidence_gradient.py --run-dir exp/smoke/wei5r70clu_11252328 --weight model/model_last.pth --n-events 240 --max-batches 4 --grad-batches 2 --batch-size 48 --num-workers 8 --out exp/smoke/wei5r70clu_11252328/tcg_test.json

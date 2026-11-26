@@ -62,8 +62,15 @@ check("ema: state-dict keys identical", list(sd_n.keys()) == list(sd_o.keys()), 
 check("ema: state-dict values identical", all(torch.equal(sd_n[k], sd_o[k]) for k in sd_n))
 check("ema: no cluster_head attribute / target_head default", not hasattr(m_new, "cluster_head") and m_new.target_head == "ema")
 o_n = seeded_forward(m_new); o_o = seeded_forward(m_old)
-check("ema: forward loss identical on a fixed batch", torch.equal(o_n["loss"].detach(), o_o["loss"].detach()),
-      f"{float(o_n['loss']):.6f} vs {float(o_o['loss']):.6f}; keys {sorted(o_n)} ")
+# GPU kernels with atomics (scatter / pointops) are not bit-reproducible run to run: measure the same-model repeat noise
+# (same seed, same module) and require new-vs-old to sit inside it; also compare the per-term losses.
+o_n2 = seeded_forward(m_new); o_o2 = seeded_forward(m_old)
+rep_noise = max(abs(float(o_n["loss"]) - float(o_n2["loss"])), abs(float(o_o["loss"]) - float(o_o2["loss"])))
+diff = abs(float(o_n["loss"]) - float(o_o["loss"]))
+check("ema: forward loss identical on a fixed batch (within the same-model repeat noise)", diff <= max(2 * rep_noise, 1e-6),
+      f"new {float(o_n['loss']):.6f} vs old {float(o_o['loss']):.6f} (diff {diff:.2e}); same-model repeats differ by {rep_noise:.2e}; "
+      f"terms new/old " + " ".join(f"{k} {float(o_n[k]):.5f}/{float(o_o[k]):.5f}" for k in ("mask_loss", "roll_mask_loss", "unmask_loss")))
+check("ema: result keys identical", sorted(o_n) == sorted(o_o), f"{sorted(o_n)}")
 del m_old
 
 # ---- 2. cluster mode
