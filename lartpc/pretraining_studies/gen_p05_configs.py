@@ -2129,7 +2129,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                             zipf_alpha=zipf_alpha, overrides=overrides, objective_extra=objective_extra)
 
 
-def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None):
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
@@ -2153,12 +2153,21 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None):
            f"({int(cooldown_iters) / ipe:.2f} epochs,\n{100 * int(cooldown_iters) / bstep:.0f}% of the steps at the branch): "
            f"LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2; StopAtIter ends the run at\n"
            f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
+    if hold_lr:   # MOMENTUM-ONLY cooldown (PI 2026-11-27): freeze the teacher, keep the student's LR and WD
+        hdr = (f"MOMENTUM-ONLY cooldown BRANCH of {parent} (PI 2026-11-27): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
+               f"{bstep * c['batch']:,} images) and take the teacher momentum {c['momentum']} -> 1 (cosine, FREEZES the teacher) over "
+               f"{int(cooldown_iters):,} steps,\nthe same momentum schedule as the {tag.replace('mf', 'cd')} branch, while the LR stays "
+               f"CONSTANT at the stable rate and WD at 0.04 (no LR / WD cooldown):\ndoes the student KL fall further when the student "
+               f"keeps its rate against a freezing teacher? StopAtIter ends the run at\n"
+               f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
     n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
-    _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+    # momentum-only branches also snapshot the quarters of the freeze (KL trajectory against the freezing teacher)
+    snaps = [bstep + round(q * int(cooldown_iters) / 4) for q in (1, 2, 3)] + [stop] if hold_lr else [stop]
+    _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
          MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=obj_extra + (c["model_extra"] if model_extra is None else model_extra),
          RUNTIME_EXTRA=c["runtime_extra"],
-         SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt),
-         WD_HOOK_EXTRA=f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}",
+         SCHEDULER_BLOCK=(_wsd_sched_block(warmup, 0) if hold_lr else _wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt)),
+         WD_HOOK_EXTRA=(", cooldown_iters=0" if hold_lr else f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}"),
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
                              f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
                              f"\n    momentum_cooldown_start={bstep_opt},"),
@@ -2880,6 +2889,8 @@ for _ep in (9, 18, 36):
 # Cool-then-restart test (PI 2026-11-27): restart the stable phase from the cooled cd9 checkpoint (step 93,528), to
 # epoch 18 (7.48M images), ladder at the parent's epoch boundaries 11..18.
 _dosw_restart(_cell, "cd9", 9, round(0.2 * 9 * _ipe48), 18)
+# Momentum-only cooldown from epoch 9 (PI 2026-11-27): the cd9 momentum schedule, LR and WD held at the stable values.
+_dosw_branch(_cell, 9, round(0.2 * 9 * _ipe48), "mf9", hold_lr=True)
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
