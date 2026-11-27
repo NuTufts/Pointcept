@@ -2076,9 +2076,12 @@ DOSW_WARMUP_ITERS = 1560
 DOSW_CELLS = {}   # cell -> dict(run_id=..., epochs=..., batch=..., lr=...) for the branch builder + launcher
 
 
-def _wsd_sched_block(warmup, cooldown, stable_end=None):
+def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None):
     se = ("" if stable_end is None else
           f"\n    stable_end={stable_end},        # cooldown BRANCH: the cooldown starts at this global step")
+    if rewarm is not None:   # RESTART from a cooled checkpoint: second linear warm-up at (start, iters)
+        se += (f"\n    rewarm_start={rewarm[0]},       # RESTART: the cooled checkpoint's global step"
+               f"\n    rewarm_iters={rewarm[1]},        # linear re-warm-up lr/100 -> lr, then the stable rate again")
     return f"""scheduler = dict(
     type="WSDLR",            # warm-up / stable / decay, fixed-length phases in steps (Hagele et al. 2024)
     warmup_iters={warmup},
@@ -2160,6 +2163,40 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None):
                              f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
                              f"\n    momentum_cooldown_start={bstep_opt},"),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
+         **WIDTH_S, **c.get("overrides", {}))
+    P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+def _dosw_restart(parent, branch_tag, branch_epoch, cooldown_iters, end_epoch, rewarm_iters=None):
+    """RESTART of the stable phase from a COOLED branch checkpoint (PI 2026-11-27, cool-then-restart test): resume from
+    <parent>.<branch_tag>/model/model_last.pth (the StopAtIter save at the cooled step) under the parent's stable
+    settings, with a linear LR re-warm-up; momentum and WD return to the stable values at once. Own run dir; snapshots
+    at the parent's epoch boundaries so the ladder is at matched images. Launch (RESUME=0):
+      submit_pretrain_1gpu.sbatch <cfg> <run dir> resume=True weight=sonata/p5e/<branch run_id>/model/model_last.pth"""
+    c = DOSW_CELLS[parent]
+    assert c.get("ga", 1) == 1
+    ipe = N_MC_TRAIN_FILES // c["batch"]
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    rewarm_iters = warmup if rewarm_iters is None else int(rewarm_iters)
+    rstep = branch_epoch * ipe + int(cooldown_iters)          # cooled end of the branch = restart step
+    snaps = [e * ipe for e in range(1, end_epoch + 1) if e * ipe > rstep]
+    cell = f"{parent}.{branch_tag}r"
+    run_id = f"{cell}-{c['run_tail']}_{branch_tag}r-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    obj_extra = (_dos_model_extra(c.get("zipf_alpha", "1.3")) if c.get("objective_extra") is None else c["objective_extra"])
+    hdr = (f"COOL-THEN-RESTART test (PI 2026-11-27): RESTART of {parent} from its COOLED {branch_tag} branch. Resume from\n"
+           f"{parent}.{branch_tag} model/model_last.pth (step {rstep:,} = {rstep * c['batch']:,} images; LR at lr/1e5, momentum 1, WD 0.2)\n"
+           f"and return to the parent's stable settings: linear LR re-warm-up lr/100 -> lr over {rewarm_iters:,} steps, then constant\n"
+           f"LR; momentum {c['momentum']} and WD 0.04 from the first step. Runs to epoch {end_epoch} (step {end_epoch * ipe:,} = "
+           f"{end_epoch * ipe * c['batch']:,} images);\nsnapshots at the parent's epoch boundaries (matched images). "
+           f"Read against the uncooled parent ladder: student KL, I/H(class),\nprobe. Everything else = {parent}.")
+    _p5e(run_id, fname, hdr, EPOCH=end_epoch, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=obj_extra + c["model_extra"], RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0, rewarm=(rstep, rewarm_iters)),
+         WD_HOOK_EXTRA=", cooldown_iters=0",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters=0,  # constant momentum (stable phase again)"),
          **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
@@ -2840,6 +2877,9 @@ _dosw_continuation(_cell, 36, "pretrain-sonata-p5e-sc12-lr32wei5r70son-e36-mc-lm
 _ipe48 = N_MC_TRAIN_FILES // 48
 for _ep in (9, 18, 36):
     _dosw_branch(_cell, _ep, round(0.2 * _ep * _ipe48), f"cd{_ep}")
+# Cool-then-restart test (PI 2026-11-27): restart the stable phase from the cooled cd9 checkpoint (step 93,528), to
+# epoch 18 (7.48M images), ladder at the parent's epoch boundaries 11..18.
+_dosw_restart(_cell, "cd9", 9, round(0.2 * 9 * _ipe48), 18)
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

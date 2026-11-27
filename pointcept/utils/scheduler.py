@@ -491,6 +491,8 @@ class WSDLR(lr_scheduler.LambdaLR):
         final_div_factor=1000.0,
         cooldown="sqrt",
         stable_end=None,
+        rewarm_start=None,
+        rewarm_iters=0,
         last_epoch=-1,
     ):
         assert cooldown in ("linear", "cos", "sqrt"), cooldown
@@ -505,8 +507,17 @@ class WSDLR(lr_scheduler.LambdaLR):
         assert warmup_iters <= stable_end <= total_steps, (warmup_iters, stable_end, total_steps)
         self.phases = dict(total_steps=total_steps, warmup_iters=warmup_iters,
                            cooldown_iters=cooldown_iters, stable_end=stable_end, cooldown=cooldown)
+        # rewarm_start / rewarm_iters (2026-11-27, RESTART from a cooled branch checkpoint): a second linear
+        # warm-up from max_lr/div_factor over [rewarm_start, rewarm_start + rewarm_iters), then the stable
+        # rate again. Default None = no re-warm-up (byte-identical lambda values).
+        if rewarm_start is not None:
+            rewarm_start, rewarm_iters = int(rewarm_start), int(rewarm_iters)
+            assert warmup_iters <= rewarm_start and rewarm_start + rewarm_iters <= stable_end, (rewarm_start, rewarm_iters, stable_end)
+            self.phases.update(rewarm_start=rewarm_start, rewarm_iters=rewarm_iters)
 
         def wsd(s):
+            if rewarm_start is not None and rewarm_start <= s < rewarm_start + rewarm_iters:
+                return start + (1.0 - start) * (s - rewarm_start) / max(rewarm_iters, 1)
             if s < warmup_iters:
                 return start + (1.0 - start) * s / max(warmup_iters, 1)
             if s < stable_end:
