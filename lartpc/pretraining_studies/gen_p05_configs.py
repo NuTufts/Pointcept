@@ -2233,11 +2233,13 @@ for _tag, _mom, _alpha, _what in (("lr16m997",  "0.997",  "1.3", "EMA horizon x2
 #  (b) FRESH C runs (36 epochs = 15.0M images, ~108 h = 3 chain links of 47.5 h on one GPU) at the drift rate lr8 = 0.8e-3, batch 48,
 #      alpha 1.3, momentum 0.9985 (x4, the phase-3 trend) or 0.997 (x2, conservative); branches cd9 / cd18 / cd36 (20 %).
 def _dosw_continuation(parent, epochs, fname, hdr):
-    """Same run id / save_path as the parent (resume from its model/epoch_N.pth), more epochs, identical stable settings."""
+    """Same run id / save_path as the parent (resume from its model/epoch_N.pth), more epochs, identical stable settings.
+    Carries the parent's objective block and template overrides (2026-11-26: the Sonata stable cells set objective_extra and
+    MASK_SIZE_CM / GLOBAL_VIEW_SCALE; both are None / {} for the DOS cells, so their continuation configs are unchanged)."""
     c = DOSW_CELLS[parent]
     _dosw_cell(parent, c["run_tail"], fname, hdr, lr=c["lr"], epochs=epochs, batch=c["batch"], momentum=c["momentum"],
                model_extra=c["model_extra"], runtime_extra=c["runtime_extra"], ga=c.get("ga", 1), warmup=c.get("warmup"),
-               zipf_alpha=c.get("zipf_alpha", "1.3"))
+               zipf_alpha=c.get("zipf_alpha", "1.3"), overrides=c.get("overrides"), objective_extra=c.get("objective_extra"))
     P5E_TIER_CELLS.pop()      # the parent is already listed under its original config file
 
 
@@ -2822,6 +2824,22 @@ _sonata_stable_cell("clu", "the lr32son BASELINE (15 cm cube @ 0.7, standard vie
 _sonata_stable_cell("wei5r70clu", "wei5r70son (WHOLE-EVENT global views + 5 cm cube mask @ 0.7) with the CAPI-style DECOUPLED\n"
                     "CLUSTERING HEAD (target_head=cluster): gate B, read against P5E.Sc12.lr32wei5r70son.",
                     model_extra=CLUSTER_MODEL_EXTRA, global_view_scale=WE_SCALE)
+
+# FULL-C CONTINUATION of wei5r70son (PI 2026-11-26: "proceed with first trying the lr32wei5r70 run ... a continuation of that run
+# to a full C run"). Best cooled C/12 cell of the Sonata stable set (cd3 0.5796, +0.053 over lr32son; the cluster-head twin was
+# -0.046, so the EMA head stays). Same run dir / run id, resumed from model/epoch_3.pth under the same stable settings (batch 48,
+# constant lr 3.2e-3 / momentum 0.994 / WD 0.04, visible student, whole-event global views, 5 cm cube @ 0.7) to epoch 36 =
+# 14,964,480 images, with the per-epoch snapshot ladder; cooled read-outs from 20 % cooldown branches at cd9 / cd18 / cd36
+# (as the DOS C runs; compare with P5E.Sc1.lr8 0.606 at 15M and its knee at ~9.2M). Two 47.5 h links on 4 GPUs (~0.6 s/step).
+_cell = "P5E.Sc12.lr32wei5r70son"
+_dosw_continuation(_cell, 36, "pretrain-sonata-p5e-sc12-lr32wei5r70son-e36-mc-lm-416k.py",
+                   "Sonata stable set, FULL-C CONTINUATION (PI 2026-11-26) of P5E.Sc12.lr32wei5r70son from model/epoch_3.pth to epoch 36\n"
+                   "(C = 14,964,480 images) under the same stable settings: Sonata loss with the visible-only student, whole-event global\n"
+                   "views, 5 cm cube mask @ 0.7, batch 48, constant lr 3.2e-3 / momentum 0.994 / WD 0.04, no cooldown; same run dir.\n"
+                   "Cooled read-outs from the cd9 / cd18 / cd36 branches. Launch with resume=True weight=<run dir>/model/epoch_3.pth.")
+_ipe48 = N_MC_TRAIN_FILES // 48
+for _ep in (9, 18, 36):
+    _dosw_branch(_cell, _ep, round(0.2 * _ep * _ipe48), f"cd{_ep}")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
