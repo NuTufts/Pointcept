@@ -14,3 +14,5 @@
 2026-11-26T00:51:17 P5E.Sc12.lr32cluson resume-link 7569412 (afternotok:7569410)
 2026-11-26T00:51:17 P5E.Sc12.lr32wei5r70cluson parent 7569413 watcher 7569414 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5r70cluson-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5r70cluson-mc_lm_416k_c12_lr32_wei5r70clu_son-s0
 2026-11-26T00:51:17 P5E.Sc12.lr32wei5r70cluson resume-link 7569415 (afternotok:7569413)
+2026-11-26T06:43:48 cancelled the 7 afternotok resume links whose parents COMPLETED (DependencyNeverSatisfied): 7534589-94, 7569412; future links: sbatch --kill-on-invalid-dep=yes so SLURM drops them itself
+2026-11-26T19:51:27 P5E.Sc12.lr32wei5r70son e36 link1 7589125 link2 7589126 watcher 7589127
