@@ -18,3 +18,4 @@
 2026-11-26T19:51:27 P5E.Sc12.lr32wei5r70son e36 link1 7589125 link2 7589126 watcher 7589127
 2026-11-27T14:12:06 P5E.Sc12.lr32wei5r70son.mf9 (momentum-only cooldown from epoch 9) branch 7599888 byclass 7599890
 2026-11-27T21:47:39 P5E.Sc12.lr32wei5r70son.lq9 (LR cut to lr/4 from epoch 9, momentum/WD held, 31,176 steps) branch 7603524 byclass 7603525
+2026-11-28T08:53:28 P5E.Sc12.lr32wei5r70son.lq9 e36 continuation (lr/4 held, from model_last step 109,116 to epoch 36) link1 7610715 link2 7610716 (afternotok)

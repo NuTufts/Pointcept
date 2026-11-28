@@ -2129,7 +2129,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                             zipf_alpha=zipf_alpha, overrides=overrides, objective_extra=objective_extra)
 
 
-def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None):
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None, end_epoch=None):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
@@ -2175,6 +2175,17 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
     snaps = [bstep + round(q * int(cooldown_iters) / 4) for q in (1, 2, 3)] + [stop] if hold_lr else [stop]
     if lr_cut:    # eighth, then quarters of the hold (the half-way point = the standard 20 % cooldown's end)
         snaps = [bstep + round(q * int(cooldown_iters) / 8) for q in (1, 2, 4, 6)] + [stop]
+    hooks_extra = f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n'
+    if end_epoch:   # CONTINUATION of an LR-cut branch past its stop (PI 2026-11-28): same run dir, same held settings
+        assert lr_cut and end_epoch * ipe > stop
+        fname = fname.replace("-mc-lm-416k.py", f"-e{end_epoch}-mc-lm-416k.py")
+        hdr = (f"CONTINUATION (PI 2026-11-28) of the LR-cut branch {cell} from its model/model_last.pth (step {stop:,} =\n"
+               f"{stop * c['batch']:,} images) to epoch {end_epoch} (step {end_epoch * ipe:,} = {end_epoch * ipe * c['batch']:,} images), same run dir, "
+               f"same held settings:\nLR = lr/{lr_cut:g} (stepped at step {bstep:,}, the parent's epoch {branch_epoch}), teacher momentum {c['momentum']}, "
+               f"WD 0.04, no cooldown, no StopAtIter.\nSnapshots at the parent's epoch boundaries (matched images against the uncooled {parent} ladder).\n"
+               f"Launch with resume=True weight=<run dir>/model/model_last.pth (RESUME=0 on link 1).")
+        n_epoch, hooks_extra = end_epoch, ""
+        snaps = [e * ipe for e in range(1, end_epoch + 1) if e * ipe > stop]
     sched = (_wsd_sched_block(warmup, 0) if hold_lr else
              _wsd_sched_block(warmup, 1, stable_end=bstep_opt, final_div=repr(lr_cut / 100.0)) if lr_cut else
              _wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt))
@@ -2187,9 +2198,10 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
          SCHEDULER_BLOCK=sched,
          WD_HOOK_EXTRA=(", cooldown_iters=0" if (hold_lr or lr_cut) else f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}"),
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp" + mom_kw),
-         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
+         HOOKS_EXTRA=hooks_extra,
          **WIDTH_S, **c.get("overrides", {}))
-    P5E_TIER_CELLS.append((cell, run_id, fname))
+    if not end_epoch:      # a continuation's cell is already listed under its branch config
+        P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
 
@@ -2910,6 +2922,9 @@ _dosw_branch(_cell, 9, round(0.2 * 9 * _ipe48), "mf9", hold_lr=True)
 # LR-cut branch from epoch 9 (PI 2026-11-27): LR stepped to lr/4 (0.8e-3), momentum 0.994 and WD 0.04 held, for DOUBLE the
 # standard cooldown length (2 x 15,588 = 31,176 steps, to step 109,116 = 5.24M images).
 _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4)
+# PI 2026-11-28: lq9 continued to epoch 36 (C) under the same held settings (same run dir; this call replaces the branch
+# config's generator entry, the 13-epoch branch config stays on disk as launched).
+_dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=36)
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
