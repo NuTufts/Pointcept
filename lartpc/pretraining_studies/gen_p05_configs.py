@@ -2438,7 +2438,8 @@ GRAM_W = 10.0
 GRAM_REFRESH_ITERS = 500
 
 
-def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None, cooldown_iters=0):
+def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None, cooldown_iters=0,
+                 gram_teacher_branch=None):
     """Gram-anchoring BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under this
     config (resume=True weight=...), same constant schedules as the parent, plus the Gram anchoring term; StopAtIter
     after n_epochs more epochs. Launch like the cooldown branches (RESUME=0, resume=True weight=<parent>/model/epoch_E.pth)."""
@@ -2466,6 +2467,13 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
         anchor = (f"the EMA teacher of model/epoch_{gram_teacher_epoch}.pth ({gram_teacher_epoch * ipe * c['batch']:,} images), "
                   + ("FROZEN" if refresh is None else f"then REFRESHED by the current EMA teacher every {int(refresh):,} steps"))
         gt_kw = f'\n    gram_teacher_weight="{gt_path}",  # early-teacher anchor (restoration branch)'
+    if gram_teacher_branch is not None:
+        # PI 2026-11-28: the Gram teacher is the EMA teacher of a COOLED branch of the parent (its StopAtIter model_last.pth)
+        assert gram_teacher_epoch is None
+        gt_path = f"{REPO_ROOT}/sonata/p5e/{parent}.{gram_teacher_branch}-{c['run_tail']}_{gram_teacher_branch}-s0/model/model_last.pth"
+        anchor = (f"the EMA teacher of the cooled branch {parent}.{gram_teacher_branch} (its model/model_last.pth), "
+                  + ("FROZEN" if refresh is None else f"then REFRESHED by the current EMA teacher every {int(refresh):,} steps"))
+        gt_kw = f'\n    gram_teacher_weight="{gt_path}",  # cooled-branch teacher anchor (restoration branch)'
     hdr = (f"GRAM-ANCHORING BRANCH of {parent} (DINOv3 Sec. 4): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
            f"{bstep * c['batch']:,} images) at the parent's constant LR / momentum / WD, plus gram_loss_weight={weight:g} x the\n"
            f"within-cloud Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features\n"
@@ -2483,7 +2491,8 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
                      MOM_KW=f"\n    momentum_cooldown_iters={cd},  # momentum until the cooldown, then cosine -> 1\n    momentum_cooldown_start={bstep},"))
     mom_kw = sched_kw.pop("MOM_KW")
     _p5e(run_id, fname, hdr, EPOCH=branch_epoch + n_epochs, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
-         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=_dos_model_extra(c.get("zipf_alpha", "1.3")) + c["model_extra"],
+         MOMENTUM_BASE=c["momentum"],
+         MODEL_EXTRA=(_dos_model_extra(c.get("zipf_alpha", "1.3")) if c.get("objective_extra") is None else c["objective_extra"]) + c["model_extra"],
          RUNTIME_EXTRA=c["runtime_extra"],
          **sched_kw,
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
@@ -2925,6 +2934,12 @@ _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4)
 # PI 2026-11-28: lq9 continued to epoch 36 (C) under the same held settings (same run dir; this call replaces the branch
 # config's generator entry, the 13-epoch branch config stays on disk as launched).
 _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=36)
+# GRAM RESTORATION branch of the Sonata C run (PI 2026-11-28: "3 epoch gram anchor run that continues from the ep36 checkpoint
+# and uses the cd3 branch for the gram anchor"): the DOS r36t5 recipe (late model + early Gram teacher, constant LR / momentum /
+# WD) on the uniform Sonata objective. Gram teacher = the EMA teacher of the cooled cd3 branch (1.50M images), the best dense
+# point of the 100-event read-out (ARI 0.489 / silhouette 0.288 vs 0.352 / 0.217 at 11.64M uncooled). 3 epochs, snapshots at
+# epochs 37 / 38 / 39; w = GRAM_W as in the DOS restoration branches (re-checked on this run: gram_drift / gram_grad_ratio jsons).
+_gram_branch(_cell, 36, 3, "r36tcd3", GRAM_W, gram_teacher_branch="cd3")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
