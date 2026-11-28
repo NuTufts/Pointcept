@@ -2076,7 +2076,7 @@ DOSW_WARMUP_ITERS = 1560
 DOSW_CELLS = {}   # cell -> dict(run_id=..., epochs=..., batch=..., lr=...) for the branch builder + launcher
 
 
-def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None):
+def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None, final_div="lr_final_div_factor"):
     se = ("" if stable_end is None else
           f"\n    stable_end={stable_end},        # cooldown BRANCH: the cooldown starts at this global step")
     if rewarm is not None:   # RESTART from a cooled checkpoint: second linear warm-up at (start, iters)
@@ -2088,7 +2088,7 @@ def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None):
     cooldown_iters={cooldown},{se}
     cooldown="sqrt",         # lr = max_lr * (1 - sqrt(p)) over the cooldown
     div_factor=100.0,
-    final_div_factor=lr_final_div_factor,
+    final_div_factor={final_div},
 )
 """
 
@@ -2129,7 +2129,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                             zipf_alpha=zipf_alpha, overrides=overrides, objective_extra=objective_extra)
 
 
-def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False):
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
@@ -2160,17 +2160,33 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
                f"CONSTANT at the stable rate and WD at 0.04 (no LR / WD cooldown):\ndoes the student KL fall further when the student "
                f"keeps its rate against a freezing teacher? StopAtIter ends the run at\n"
                f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.")
+    assert not (hold_lr and lr_cut)
+    if lr_cut:    # LR-CUT branch (PI 2026-11-27): step the LR to lr/lr_cut, keep momentum and WD at the stable values
+        hdr = (f"LR-CUT BRANCH of {parent} (PI 2026-11-27): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
+               f"{bstep * c['batch']:,} images) and STEP the learning rate to lr/{lr_cut:g} at the branch point, then hold it there for "
+               f"{int(cooldown_iters):,} steps\n({int(cooldown_iters) / ipe:.2f} epochs), while the teacher momentum stays at {c['momentum']} "
+               f"and WD at 0.04 (no momentum / WD cooldown):\nis the cooldown's KL / loss drop the LR alone, and does a reduced rate carry "
+               f"the model past the saturation? StopAtIter ends the run at\n"
+               f"step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last). Everything else = {parent}.\n"
+               f"Scheduler: WSDLR with stable_end = the branch step, a 1-step 'cooldown' and final_div_factor = {lr_cut:g}/100, so the\n"
+               f"lambda is 1 up to the branch step and 1/{lr_cut:g} after it (no scheduler code change).")
     n_epoch = -(-stop // ipe)                      # smallest epoch count that contains the cooled step
     # momentum-only branches also snapshot the quarters of the freeze (KL trajectory against the freezing teacher)
     snaps = [bstep + round(q * int(cooldown_iters) / 4) for q in (1, 2, 3)] + [stop] if hold_lr else [stop]
+    if lr_cut:    # eighth, then quarters of the hold (the half-way point = the standard 20 % cooldown's end)
+        snaps = [bstep + round(q * int(cooldown_iters) / 8) for q in (1, 2, 4, 6)] + [stop]
+    sched = (_wsd_sched_block(warmup, 0) if hold_lr else
+             _wsd_sched_block(warmup, 1, stable_end=bstep_opt, final_div=repr(lr_cut / 100.0)) if lr_cut else
+             _wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt))
+    mom_kw = (f"\n    momentum_cooldown_iters=0,  # constant momentum (LR-cut branch: the teacher keeps the stable horizon)" if lr_cut else
+              f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
+              f"\n    momentum_cooldown_start={bstep_opt},")
     _p5e(run_id, fname, hdr, EPOCH=n_epoch, SNAPSHOT_ITERS=snaps, BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
          MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=obj_extra + (c["model_extra"] if model_extra is None else model_extra),
          RUNTIME_EXTRA=c["runtime_extra"],
-         SCHEDULER_BLOCK=(_wsd_sched_block(warmup, 0) if hold_lr else _wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt)),
-         WD_HOOK_EXTRA=(", cooldown_iters=0" if hold_lr else f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}"),
-         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
-                             f"\n    momentum_cooldown_iters={cd_opt},  # momentum 0.994 until the cooldown, then cosine -> 1"
-                             f"\n    momentum_cooldown_start={bstep_opt},"),
+         SCHEDULER_BLOCK=sched,
+         WD_HOOK_EXTRA=(", cooldown_iters=0" if (hold_lr or lr_cut) else f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}"),
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp" + mom_kw),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
          **WIDTH_S, **c.get("overrides", {}))
     P5E_TIER_CELLS.append((cell, run_id, fname))
@@ -2891,6 +2907,9 @@ for _ep in (9, 18, 36):
 _dosw_restart(_cell, "cd9", 9, round(0.2 * 9 * _ipe48), 18)
 # Momentum-only cooldown from epoch 9 (PI 2026-11-27): the cd9 momentum schedule, LR and WD held at the stable values.
 _dosw_branch(_cell, 9, round(0.2 * 9 * _ipe48), "mf9", hold_lr=True)
+# LR-cut branch from epoch 9 (PI 2026-11-27): LR stepped to lr/4 (0.8e-3), momentum 0.994 and WD 0.04 held, for DOUBLE the
+# standard cooldown length (2 x 15,588 = 31,176 steps, to step 109,116 = 5.24M images).
+_dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4)
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
