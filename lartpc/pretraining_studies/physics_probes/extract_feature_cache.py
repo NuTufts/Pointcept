@@ -15,7 +15,7 @@ ap.add_argument("--probe-dir", required=True); ap.add_argument("--event-list", r
 ap.add_argument("--aux-root", default=""); ap.add_argument("--per-particle-cap", type=int, default=60); ap.add_argument("--per-event-cap", type=int, default=3000)
 ap.add_argument("--end-radius", type=float, default=5.0); ap.add_argument("--min-end-points", type=int, default=8)
 ap.add_argument("--batch-size", type=int, default=4); ap.add_argument("--num-workers", type=int, default=10); ap.add_argument("--seed", type=int, default=0)
-ap.add_argument("--max-events", type=int, default=0); ap.add_argument("--shard-batches", type=int, default=50); ap.add_argument("--require-cache", type=int, default=0)
+ap.add_argument("--flash-backend", default="", help="override backbone flash_backend (flash_attn on containers without xformers)"); ap.add_argument("--max-events", type=int, default=0); ap.add_argument("--shard-batches", type=int, default=50); ap.add_argument("--require-cache", type=int, default=0)
 a = ap.parse_args()
 sys.path.insert(0, os.getcwd()); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.getcwd(), "lartpc/pretraining_studies/probe_orchestration"))
@@ -30,6 +30,12 @@ log = lambda s: print(s, flush=True)
 probe_dir = os.path.abspath(a.probe_dir.rstrip("/")); img = os.path.basename(probe_dir); run = os.path.basename(os.path.dirname(probe_dir))
 out_dir = os.path.join(a.cache_root, "features", run, img); os.makedirs(out_dir, exist_ok=True)
 cfg = Config.fromfile(os.path.join(probe_dir, "config.py")); names = list(cfg.data.names); D = cfg.model.backbone_out_channels
+if a.flash_backend:   # probe configs name xformers; the cu128 container (B200/H200) only has flash_attn
+    def _fb(d):
+        for k in list(d.keys()):
+            if k == "flash_backend": d[k] = a.flash_backend
+            elif hasattr(d[k], "keys"): _fb(d[k])
+    _fb(cfg.model)
 lst = a.event_list
 if a.max_events:
     paths = [l.strip() for l in open(a.event_list) if l.strip()][: a.max_events]; lst = os.path.join(out_dir, "events.txt"); open(lst, "w").write("\n".join(paths) + "\n")
