@@ -709,3 +709,14 @@ Branches: cd36 7616762 RUNNING since ~20:56. Gram branch r36tcd3 7621353 submitt
   (`_dosw_branch(..., from_branch=("lq9", 4))`), snapshots at +1/8, +1/4, +1/2 epoch then epoch boundaries.
   Scheduler checked on CPU: 2.0e-4 after step 155,880. Links 7631282 (afterany:7630933) / 7631283 (afternotok).
   MAX_PROBE=4 while two 4-GPU runs are active. Read: probe at matched images vs lq9 (and the uncooled parent).
+
+### 2026-11-29 13:20 — Gram restoration r36tcd3: 100-event zero-shot read-out (PI request)
+
+Extraction 7635717 + scoring 7635718 (same 100 val events and settings as simvis_wC; npz in exp/probes/analysis/simvis_wC_gram).
+Figure exp/probes/analysis/wei5r70son_C_dense_vs_images_100ev_2026-11-29.{png,csv}.
+Means (ARI / silhouette / purity): uncooled 14.96M 0.329 / 0.210 / 0.861; gram 15.38M 0.425 / 0.287 / 0.906; 15.80M 0.420 / 0.287 / 0.907;
+16.21M 0.424 / 0.288 / 0.906 (cd3 teacher 0.489 / 0.288 / 0.911; uncooled 1.25M 0.484 / 0.283 / 0.907).
+Paired: gram 16.21M - uncooled 14.96M ARI +0.094+-0.019, sil +0.079+-0.005 (92 % of events up), purity +0.045+-0.008;
+gram 16.21M - cd3 ARI -0.066+-0.017, sil +0.000+-0.003; uncooled 14.96M - 11.64M ARI -0.023+-0.013, sil -0.008+-0.002.
+Reading: silhouette and purity fully restored to the Gram teacher's level within ONE epoch and flat after; ARI recovers ~60 % of the
+loss (to the level between the 2.08M and 3.74M uncooled points). Probes interim: 15.38M 0.6259 (25/64), 15.80M 0.6286 (15/64); parent 14.96M final 0.6303.

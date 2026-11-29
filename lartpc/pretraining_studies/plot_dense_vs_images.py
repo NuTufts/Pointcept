@@ -19,16 +19,21 @@ SURFACE, TEXT, TEXT2, GRID = "#fcfcfb", "#1f1f1e", "#5c5b55", "#e6e5e0"
 SERIES = [
     dict(name="wei5r70son, uncooled full-C run", color="#2a78d6", marker="o", line=True,
          pts=[("uncooled 0.42M", 0.41568), ("uncooled 1.25M", 1.24704), ("uncooled 2.08M", 2.0784), ("uncooled 3.74M", 3.74112),
-              ("uncooled 5.40M", 5.40384), ("uncooled 7.48M", 7.48224), ("uncooled 11.64M", 11.63904)]),
+              ("uncooled 5.40M", 5.40384), ("uncooled 7.48M", 7.48224), ("uncooled 11.64M", 11.63904), ("uncooled 14.96M", 14.96448)]),
     dict(name="cooled branches (cd3 / cd9 / cd18)", color="#8b5cf6", marker="*", line=False,
          pts=[("cd3 1.50M", 1.496448), ("cd9 4.49M", 4.489344), ("cd18 8.98M", 8.978688)]),
     dict(name="LR-cut branch lq9 (lr/4 from 3.74M)", color="#eb6834", marker="s", line=True,
          pts=[("lq9 4.49M", 4.489344), ("lq9 5.24M", 5.237568)]),
     dict(name="momentum-freeze branch mf9", color="#1baf7a", marker="D", line=False, pts=[("mf9 4.49M", 4.489344)]),
+    dict(name="Gram restoration r36tcd3 (from 14.96M, cd3 teacher)", color="#d6336c", marker="^", line=True,
+         pts=[("gram 15.38M", 15.38016), ("gram 15.80M", 15.79584), ("gram 16.21M", 16.21152)]),
 ]
 PAIRS = [("cd3 1.50M", "uncooled 1.25M"), ("cd9 4.49M", "uncooled 3.74M"), ("cd18 8.98M", "uncooled 7.48M"),
          ("lq9 4.49M", "uncooled 3.74M"), ("lq9 5.24M", "uncooled 5.40M"), ("mf9 4.49M", "uncooled 3.74M"),
-         ("uncooled 3.74M", "uncooled 1.25M"), ("uncooled 11.64M", "uncooled 3.74M"), ("uncooled 11.64M", "uncooled 1.25M")]
+         ("uncooled 3.74M", "uncooled 1.25M"), ("uncooled 11.64M", "uncooled 3.74M"), ("uncooled 11.64M", "uncooled 1.25M"),
+         ("uncooled 14.96M", "uncooled 11.64M"), ("uncooled 14.96M", "uncooled 1.25M"),
+         ("gram 15.38M", "uncooled 14.96M"), ("gram 15.80M", "uncooled 14.96M"), ("gram 16.21M", "uncooled 14.96M"),
+         ("gram 16.21M", "uncooled 11.64M"), ("gram 16.21M", "cd3 1.50M"), ("gram 16.21M", "uncooled 1.25M")]
 PANELS = [("ari_instance", "instance ARI (spectral clustering vs true particles)", "Zero-shot instance clustering, ARI"),
           ("silhouette_instance", "instance silhouette (cosine, true particles)", "Feature coherence within particles, silhouette"),
           ("purity_class", "class purity of the clusters", "Class purity of the zero-shot clusters")]
@@ -82,7 +87,7 @@ def main():
         ax.grid(True, color=GRID, lw=0.8); ax.set_axisbelow(True)
         for s in ("top", "right"): ax.spines[s].set_visible(False)
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.005, 0.94), ncol=4, frameon=False, fontsize=9.5)
+    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.005, 0.94), ncol=5, frameon=False, fontsize=9.5)
     n = stat(per[SERIES[0]["pts"][0][0]][keys[0]])[2]
     fig.suptitle(a.title or f"Zero-shot dense readouts vs images seen ({n} val events; bars = SE of the mean)", x=0.008, ha="left", fontsize=13)
     fig.text(0.008, 0.008, "Frozen backbone features on ~1 cm cells; k-way spectral clustering (edge threshold = top 20 % of pairwise similarities, k from the eigengap). "
