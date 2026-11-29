@@ -132,7 +132,7 @@ def main():
     axs[0].set_ylabel("feature rho - input-control rho" if a.y == "excess" else "within-particle Spearman rho"); axs[4].set_ylabel(axs[0].get_ylabel())
     axs[-1].axis("off"); h, l = [], []
     for ax in axs[:-1]:
-        if len(ax.lines) <= 1: ax.axis("off")   # target not defined for this class (track-only targets on showers)
+        if len(ax.lines) <= 1: ax.set_visible(False)   # target not defined for this class (track-only targets on showers)
     for ax in axs[:-1]:
         for hh, ll in zip(*ax.get_legend_handles_labels()):
             if ll not in l: h.append(hh); l.append(ll)
