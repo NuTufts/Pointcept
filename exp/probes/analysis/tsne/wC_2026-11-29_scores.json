@@ -1,0 +1,285 @@
+{
+ "args": {
+  "features": [
+   "/cluster/tufts/wongjiradlab/larbys/data/ub_on_tufts/hdf5/v3_larmatch_truthaux/physics_probes_cache/val5k/features/P5E.Sc12.lr32wei5r70son.cd36-mc_lm_416k_c12_lr32_wei5r70_son_cd36-s0/img017957376",
+   "/cluster/tufts/wongjiradlab/larbys/data/ub_on_tufts/hdf5/v3_larmatch_truthaux/physics_probes_cache/val5k/features/P5E.Sc12.lr32wei5r70son.lq9-mc_lm_416k_c12_lr32_wei5r70_son_lq9-s0/img012470400"
+  ],
+  "labels": [
+   "cd36_17.96M",
+   "lq9_12.47M"
+  ],
+  "out": "exp/probes/analysis/tsne/wC_2026-11-29",
+  "names": [
+   "electron",
+   "muon",
+   "pion",
+   "proton",
+   "gamma",
+   "michel",
+   "delta",
+   "led"
+  ],
+  "per_class": 4000,
+  "per_particle": 20,
+  "pca": 50,
+  "perplexity": [
+   30.0,
+   100.0,
+   300.0
+  ],
+  "metric": [
+   "euclidean",
+   "cosine"
+  ],
+  "detail_perplexity": 100,
+  "n_iter": 1500,
+  "early_exaggeration": 12.0,
+  "knn": 20,
+  "backend": "sklearn",
+  "seed": 0
+ },
+ "scores": {
+  "cd36_17.96M": {
+   "n": 36000,
+   "pca_dims": 50,
+   "pca_explained_variance": 0.6631085276603699,
+   "feature_space": {
+    "euclidean": {
+     "mean": 0.573723611111111,
+     "per_class": {
+      "electron": 0.5033125,
+      "gamma": 0.4418375,
+      "michel": 0.750925,
+      "muon:nu": 0.4488625,
+      "muon:cosmic": 0.53825,
+      "pion": 0.346225,
+      "proton": 0.6469125,
+      "delta": 0.7145124999999999,
+      "led": 0.772675
+     }
+    },
+    "cosine": {
+     "mean": 0.576101388888889,
+     "per_class": {
+      "electron": 0.5131875,
+      "gamma": 0.3956375,
+      "michel": 0.7673374999999999,
+      "muon:nu": 0.45515,
+      "muon:cosmic": 0.5496125,
+      "pion": 0.3404,
+      "proton": 0.6560999999999999,
+      "delta": 0.7251875,
+      "led": 0.7823
+     }
+    }
+   },
+   "embedding": {
+    "euclidean_perp30": {
+     "mean": 0.5478361111111111,
+     "per_class": {
+      "electron": 0.4648625,
+      "gamma": 0.43811249999999996,
+      "michel": 0.7385750000000001,
+      "muon:nu": 0.40704999999999997,
+      "muon:cosmic": 0.5158875,
+      "pion": 0.34526249999999997,
+      "proton": 0.6173375,
+      "delta": 0.6755874999999999,
+      "led": 0.7278499999999999
+     }
+    },
+    "euclidean_perp100": {
+     "mean": 0.5481416666666666,
+     "per_class": {
+      "electron": 0.4643125,
+      "gamma": 0.44265,
+      "michel": 0.7433249999999999,
+      "muon:nu": 0.401175,
+      "muon:cosmic": 0.5046875,
+      "pion": 0.34497500000000003,
+      "proton": 0.623925,
+      "delta": 0.6776375,
+      "led": 0.7305875
+     }
+    },
+    "euclidean_perp300": {
+     "mean": 0.5378,
+     "per_class": {
+      "electron": 0.46283749999999996,
+      "gamma": 0.4345,
+      "michel": 0.7414749999999999,
+      "muon:nu": 0.38445000000000007,
+      "muon:cosmic": 0.48061249999999994,
+      "pion": 0.3299375,
+      "proton": 0.6126375,
+      "delta": 0.6654249999999999,
+      "led": 0.728325
+     }
+    },
+    "cosine_perp30": {
+     "mean": 0.5444944444444445,
+     "per_class": {
+      "electron": 0.465975,
+      "gamma": 0.4329375,
+      "michel": 0.7363500000000001,
+      "muon:nu": 0.401825,
+      "muon:cosmic": 0.5182875,
+      "pion": 0.33611250000000004,
+      "proton": 0.61525,
+      "delta": 0.6696624999999999,
+      "led": 0.72405
+     }
+    },
+    "cosine_perp100": {
+     "mean": 0.543136111111111,
+     "per_class": {
+      "electron": 0.46248749999999994,
+      "gamma": 0.4291875,
+      "michel": 0.7428374999999999,
+      "muon:nu": 0.3984375,
+      "muon:cosmic": 0.504925,
+      "pion": 0.34020000000000006,
+      "proton": 0.612,
+      "delta": 0.66875,
+      "led": 0.7294
+     }
+    },
+    "cosine_perp300": {
+     "mean": 0.5350472222222221,
+     "per_class": {
+      "electron": 0.458125,
+      "gamma": 0.4202125,
+      "michel": 0.7445375000000001,
+      "muon:nu": 0.38265,
+      "muon:cosmic": 0.4777375,
+      "pion": 0.3318,
+      "proton": 0.606125,
+      "delta": 0.6658,
+      "led": 0.7284375
+     }
+    }
+   }
+  },
+  "lq9_12.47M": {
+   "n": 36000,
+   "pca_dims": 50,
+   "pca_explained_variance": 0.6278353333473206,
+   "feature_space": {
+    "euclidean": {
+     "mean": 0.5603888888888888,
+     "per_class": {
+      "electron": 0.49985,
+      "gamma": 0.46129999999999993,
+      "michel": 0.7028125,
+      "muon:nu": 0.44778749999999995,
+      "muon:cosmic": 0.5241500000000001,
+      "pion": 0.33152499999999996,
+      "proton": 0.639575,
+      "delta": 0.6704,
+      "led": 0.7661
+     }
+    },
+    "cosine": {
+     "mean": 0.5653180555555556,
+     "per_class": {
+      "electron": 0.5006,
+      "gamma": 0.3949125,
+      "michel": 0.7368250000000001,
+      "muon:nu": 0.4425625,
+      "muon:cosmic": 0.54815,
+      "pion": 0.3280125,
+      "proton": 0.645375,
+      "delta": 0.7107625,
+      "led": 0.7806624999999999
+     }
+    }
+   },
+   "embedding": {
+    "euclidean_perp30": {
+     "mean": 0.5368736111111112,
+     "per_class": {
+      "electron": 0.4538875,
+      "gamma": 0.429225,
+      "michel": 0.7199625,
+      "muon:nu": 0.40145000000000003,
+      "muon:cosmic": 0.507375,
+      "pion": 0.3354875,
+      "proton": 0.6093500000000001,
+      "delta": 0.6581625,
+      "led": 0.7169625000000001
+     }
+    },
+    "euclidean_perp100": {
+     "mean": 0.5375027777777777,
+     "per_class": {
+      "electron": 0.45535,
+      "gamma": 0.4345375,
+      "michel": 0.726275,
+      "muon:nu": 0.39726249999999996,
+      "muon:cosmic": 0.5018625000000001,
+      "pion": 0.336225,
+      "proton": 0.6064749999999999,
+      "delta": 0.6580125,
+      "led": 0.7215249999999999
+     }
+    },
+    "euclidean_perp300": {
+     "mean": 0.5329388888888889,
+     "per_class": {
+      "electron": 0.4568,
+      "gamma": 0.43158749999999996,
+      "michel": 0.717775,
+      "muon:nu": 0.39154999999999995,
+      "muon:cosmic": 0.49341250000000003,
+      "pion": 0.3272875,
+      "proton": 0.5978375,
+      "delta": 0.6577375,
+      "led": 0.7224625
+     }
+    },
+    "cosine_perp30": {
+     "mean": 0.5314861111111111,
+     "per_class": {
+      "electron": 0.45403750000000004,
+      "gamma": 0.4225875,
+      "michel": 0.7168625000000001,
+      "muon:nu": 0.398375,
+      "muon:cosmic": 0.5014000000000001,
+      "pion": 0.329825,
+      "proton": 0.5985625,
+      "delta": 0.6544000000000001,
+      "led": 0.7073250000000001
+     }
+    },
+    "cosine_perp100": {
+     "mean": 0.5335972222222222,
+     "per_class": {
+      "electron": 0.455275,
+      "gamma": 0.4209,
+      "michel": 0.723125,
+      "muon:nu": 0.396425,
+      "muon:cosmic": 0.5043875,
+      "pion": 0.33005,
+      "proton": 0.6040875000000001,
+      "delta": 0.6573249999999999,
+      "led": 0.7108
+     }
+    },
+    "cosine_perp300": {
+     "mean": 0.5271777777777777,
+     "per_class": {
+      "electron": 0.453975,
+      "gamma": 0.4194125,
+      "michel": 0.7250875,
+      "muon:nu": 0.3769625,
+      "muon:cosmic": 0.48891249999999997,
+      "pion": 0.32477500000000004,
+      "proton": 0.5859125000000001,
+      "delta": 0.6539375,
+      "led": 0.715625
+     }
+    }
+   }
+  }
+ }
+}

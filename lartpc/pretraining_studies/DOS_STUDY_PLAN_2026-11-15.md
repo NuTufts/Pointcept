@@ -720,3 +720,20 @@ Paired: gram 16.21M - uncooled 14.96M ARI +0.094+-0.019, sil +0.079+-0.005 (92 %
 gram 16.21M - cd3 ARI -0.066+-0.017, sil +0.000+-0.003; uncooled 14.96M - 11.64M ARI -0.023+-0.013, sil -0.008+-0.002.
 Reading: silhouette and purity fully restored to the Gram teacher's level within ONE epoch and flat after; ARI recovers ~60 % of the
 loss (to the level between the 2.08M and 3.74M uncooled points). Probes interim: 15.38M 0.6259 (25/64), 15.80M 0.6286 (15/64); parent 14.96M final 0.6303.
+
+### 2026-11-29 15:20 — receptive field; t-SNE tool rebuilt
+
+- **Receptive field (PI question: does depth set the ~40 cm horizon?).** 20 whole events with cosmics: tokens/event
+  51.5k / 25.3k / 8.75k / 3.43k / 1.48k per stage; cumulative reach median / p90 = 20/81, 111/232, 206/377, 323/633 cm,
+  100 % of the event after stage 3. Architecture is not the limit (PI agreed; no perturbation test).
+- **t-SNE.** Old tools/visualize_sonata_tsne*.py are stale for current checkpoints (raw-cm coords, pixval/500, 20 cm
+  crop, up_cast_level 4, strict=False load); marked in their docstrings. New tools/visualize_sonata_tsne_probe_features.py
+  reads the physics-probes feature cache (probe features), balanced 9-class sample (muon split nu / cosmic), <= 4000 per
+  class, <= 20 per particle, standardise -> PCA-50 -> t-SNE at perplexity 30/100/300 x euclidean/cosine, plus 20-NN
+  class purity in feature space and in each embedding (chance 0.11).
+- First run, exp/probes/analysis/tsne/wC_2026-11-29_*: cd36 final 17.96M vs lq9 12.47M (same 36,000 points).
+  Feature-space purity (euclidean) 0.574 vs 0.560; per class cd36 / lq9: electron .50/.50, gamma .44/.46, michel .75/.70,
+  muon:nu .45/.45, muon:cosmic .54/.52, pion .35/.33, proton .65/.64, delta .71/.67, led .77/.77. Embedding purity
+  0.535-0.548, insensitive to perplexity and metric. Picture: michel, delta, led, electron core and a proton island are
+  compact; gamma overlaps electron; pion is spread over the muon and proton regions; nu and cosmic muons share one region.
+  Caches for both checkpoints deleted after the run (2 min each to regenerate on H200/B200).
