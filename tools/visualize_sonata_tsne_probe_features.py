@@ -87,8 +87,14 @@ def knn_purity(Z, lab, k=20, metric="euclidean"):
     return {CLASSES[c]: float(same[lab == c].mean()) for c in np.unique(lab)}, float(np.mean([same[lab == c].mean() for c in np.unique(lab)]))
 
 
-def run_tsne(Z, perplexity, metric, seed, backend, n_iter, exaggeration):
-    lr = max(len(Z) / exaggeration, 200.0)
+def natural_sample(lab, n, rng):
+    """n points at the natural class frequencies of the cache (no per-particle cap); returns sorted row indices."""
+    cand = np.flatnonzero(lab >= 0)
+    return np.sort(rng.choice(cand, min(n, len(cand)), replace=False))
+
+
+def run_tsne(Z, perplexity, metric, seed, backend, n_iter, exaggeration, lr=None):
+    lr = lr or max(len(Z) / exaggeration, 200.0)
     if backend == "cuml":
         from cuml.manifold import TSNE
         return np.asarray(TSNE(n_components=2, perplexity=perplexity, learning_rate=lr, n_iter=n_iter, early_exaggeration=exaggeration,
@@ -129,6 +135,8 @@ def main():
     ap.add_argument("--detail-perplexity", type=float, default=100); ap.add_argument("--n-iter", type=int, default=1500)
     ap.add_argument("--early-exaggeration", type=float, default=12.0); ap.add_argument("--knn", type=int, default=20)
     ap.add_argument("--backend", default="sklearn", choices=["sklearn", "cuml"]); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--prep", default="standard", choices=["standard", "raw"], help="raw = control: no standardisation, no PCA, t-SNE learning rate 200 (what the old scripts did)")
+    ap.add_argument("--sampling", default="balanced", choices=["balanced", "natural"], help="natural = control: the same number of points at the natural class frequencies, no per-particle cap")
     a = ap.parse_args(); assert len(a.features) == len(a.labels)
     from sklearn.decomposition import PCA
     plt.rcParams.update({"font.size": 10, "text.color": TEXT, "axes.labelcolor": TEXT, "figure.facecolor": SURFACE, "axes.facecolor": SURFACE})
@@ -138,22 +146,26 @@ def main():
         lab_all = display_class(P["cls"], P["origin"], a.names)
         if rows0 is None or len(lab_all) != n0:      # same rows for every checkpoint when the caches hold the same points
             rows0 = balanced_sample(lab_all, P["pid"], P["event"], a.per_class, a.per_particle, np.random.default_rng(a.seed)); n0 = len(lab_all)
+            if a.sampling == "natural": rows0 = natural_sample(lab_all, len(rows0), np.random.default_rng(a.seed))
         rows = rows0; lab = lab_all[rows]; X = load_rows(shards, sizes, rows)
         print(f"[{label}] {fdir}\n  {n0:,} cached points -> {len(rows):,} sampled, D={X.shape[1]}: " +
               ", ".join(f"{CLASSES[c]} {int((lab == c).sum())}" for c in np.unique(lab)), flush=True)
-        Xs = (X - X.mean(0)) / X.std(0).clip(min=1e-6)
-        pca = PCA(n_components=min(a.pca, X.shape[1]), random_state=a.seed).fit(Xs); Z = pca.transform(Xs).astype(np.float32)
-        evr = float(pca.explained_variance_ratio_.sum())
+        if a.prep == "raw": Z = X; evr = 1.0
+        else:
+            Xs = (X - X.mean(0)) / X.std(0).clip(min=1e-6)
+            pca = PCA(n_components=min(a.pca, X.shape[1]), random_state=a.seed).fit(Xs); Z = pca.transform(Xs).astype(np.float32)
+            evr = float(pca.explained_variance_ratio_.sum())
+        prep = "raw features" if a.prep == "raw" else f"PCA-{Z.shape[1]}, {100 * evr:.0f}% var"
         Zm = {"euclidean": Z, "cosine": Z / np.linalg.norm(Z, axis=1, keepdims=True).clip(min=1e-9)}
         sc = {"n": int(len(rows)), "pca_dims": int(Z.shape[1]), "pca_explained_variance": evr, "feature_space": {}, "embedding": {}}
         for m in a.metric:
             per, mean = knn_purity(Zm[m], lab, a.knn); sc["feature_space"][m] = dict(mean=mean, per_class=per)
-            print(f"  feature-space {a.knn}-NN class purity ({m}, PCA-{Z.shape[1]}, {100 * evr:.0f}% var): mean {mean:.3f}  " + "  ".join(f"{k} {v:.2f}" for k, v in per.items()), flush=True)
+            print(f"  feature-space {a.knn}-NN class purity ({m}, {prep}): mean {mean:.3f}  " + "  ".join(f"{k} {v:.2f}" for k, v in per.items()), flush=True)
         emb = {}
         for m in a.metric:
             for p in a.perplexity:
                 # cosine: Euclidean t-SNE on the L2-normalised scores (same neighbour ranking as the cosine distance)
-                t1 = time.time(); E = run_tsne(Zm[m], p, "euclidean", a.seed, a.backend, a.n_iter, a.early_exaggeration); emb[(m, p)] = E
+                t1 = time.time(); E = run_tsne(Zm[m], p, "euclidean", a.seed, a.backend, a.n_iter, a.early_exaggeration, lr=200.0 if a.prep == "raw" else None); emb[(m, p)] = E
                 per, mean = knn_purity(E, lab, a.knn); sc["embedding"][f"{m}_perp{p:g}"] = dict(mean=mean, per_class=per)
                 print(f"  t-SNE {m} perplexity {p:g}: {time.time() - t1:.0f} s, embedding {a.knn}-NN purity {mean:.3f}", flush=True)
         scores[label] = sc; present = list(np.unique(lab)); rng = np.random.default_rng(a.seed)
@@ -167,8 +179,8 @@ def main():
                 scatter(axs[i, j], emb[(m, p)], lab, rng)
                 axs[i, j].set_title(f"{m}, perplexity {p:g}   ({a.knn}-NN purity {sc['embedding'][f'{m}_perp{p:g}']['mean']:.2f})", loc="left", fontsize=10.5)
         fig.legend(handles=legend_handles(present), loc="upper left", bbox_to_anchor=(0.005, 1 - 0.55 / (5.0 * nr + 0.9)), ncol=min(len(present), 4 * nc), frameon=False, fontsize=9.5, handletextpad=0.2, columnspacing=1.2)
-        fig.suptitle(f"t-SNE of frozen features, {label}: {len(rows):,} points, <= {a.per_class} per class, <= {a.per_particle} per particle", x=0.006, ha="left", fontsize=13)
-        fig.text(0.006, 0.006, f"Probe features (backbone + up_cast), standardised, PCA-{Z.shape[1]} ({100 * evr:.0f}% of the variance); cosine = L2-normalised PCA scores. "
+        fig.suptitle(f"t-SNE of frozen features, {label}: {len(rows):,} points, " + (f"<= {a.per_class} per class, <= {a.per_particle} per particle" if a.sampling == "balanced" else "natural class frequencies"), x=0.006, ha="left", fontsize=13)
+        fig.text(0.006, 0.006, ("Probe features (backbone + up_cast), raw (no standardisation, no PCA), t-SNE learning rate 200. " if a.prep == "raw" else f"Probe features (backbone + up_cast), standardised, PCA-{Z.shape[1]} ({100 * evr:.0f}% of the variance); cosine = L2-normalised PCA scores. ") +
                  f"Feature-space {a.knn}-NN class purity: " + ", ".join(f"{m} {sc['feature_space'][m]['mean']:.2f}" for m in a.metric) + ".", fontsize=8, color=TEXT2)
         fig.tight_layout(rect=(0, 0.02, 1, 1 - 0.85 / (5.0 * nr + 0.9))); f = f"{a.out}_{label}_grid.png"; fig.savefig(f, dpi=130); plt.close(fig); print("  wrote", f)
         # ---- one class highlighted per panel
@@ -179,7 +191,7 @@ def main():
         fs = sc["feature_space"][m0]["per_class"]
         for ax, c in zip(axs.ravel(), present):
             scatter(ax, emb[(m0, p0)], lab, rng, s=1.5, highlight=c)
-            ax.set_title(f"{CLASSES[c]}  (n {int((lab == c).sum())}, feature-space purity {fs[CLASSES[c]]:.2f})", loc="left", fontsize=9.5)
+            ax.set_title(f"{CLASSES[c]}  (n {int((lab == c).sum())}, purity {fs[CLASSES[c]]:.2f})", loc="left", fontsize=9.5)
         fig.suptitle(f"t-SNE by class, {label} ({m0}, perplexity {p0:g})", x=0.006, ha="left", fontsize=13)
         fig.tight_layout(rect=(0, 0, 1, 1 - 0.35 / (3.6 * nrow + 0.6))); f = f"{a.out}_{label}_classes.png"; fig.savefig(f, dpi=130); plt.close(fig); print("  wrote", f, f"({time.time() - t0:.0f} s)")
     json.dump(dict(args=vars(a), scores=scores), open(a.out + "_scores.json", "w"), indent=1); print("wrote", a.out + "_scores.json")

@@ -737,3 +737,23 @@ loss (to the level between the 2.08M and 3.74M uncooled points). Probes interim:
   0.535-0.548, insensitive to perplexity and metric. Picture: michel, delta, led, electron core and a proton island are
   compact; gamma overlaps electron; pion is spread over the muon and proton regions; nu and cosmic muons share one region.
   Caches for both checkpoints deleted after the run (2 min each to regenerate on H200/B200).
+
+### 2026-11-29 17:00 — t-SNE: old models through the same tool, preparation controls
+
+PI: the new plots separate far better than anything seen before; how much is the feature preparation? Ran L0 final
+(13.82M) and the deployed reco backbone V6LR (35.88M) through the same tool and points, plus two controls
+(tool flags --prep raw, --sampling natural). Feature-space 20-NN purity, euclidean (chance 0.11 balanced):
+
+| | cd36 17.96M (S) | L0 13.82M (L) | V6LR 35.88M (L) |
+|---|---|---|---|
+| standard (standardise + PCA-50), balanced | 0.574 | 0.557 | 0.569 |
+| raw features, t-SNE lr 200, balanced | 0.592 (embedding 0.56) | 0.507 (0.49) | 0.548 (0.51) |
+| standard, natural class frequencies (class-mean) | 0.458 | 0.460 | 0.463 |
+
+- With the current preparation the old models separate about as well as the new one: the improvement in the picture is
+  mostly preparation, not the model. Per class L0 vs cd36: electron .45/.50, delta .61/.71, proton .68/.65, rest within .02.
+- Natural sampling is the big lever: rare classes vanish (electron 0.12, muon:nu 0.07, pion 0.11, gamma 0.16 in every
+  model); the map is cosmic muon + delta. Balanced, per-particle-capped sampling is what makes the classes visible.
+- Standardise + PCA matters for the old L models (L0 +0.05, V6LR +0.02), not for cd36 (raw is slightly better).
+- Not controlled: old 6-class labels (michel / delta / led now separate), old extraction path (20 cm crop, input scaling,
+  up_cast_level 4). Figures exp/probes/analysis/tsne/{old,rawprep,natural}_2026-11-29_*. Caches deleted.
