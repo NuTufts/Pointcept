@@ -56,7 +56,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--target", default="s", help="s | logdstart | logdend"); ap.add_argument("--readout", default="ridge")
-    ap.add_argument("--y", default="excess", choices=["excess", "raw"])
+    ap.add_argument("--y", default="excess", choices=["excess", "raw", "abs"])
     ap.add_argument("--classes", default="proton,pion,muon:nu,muon:cosmic,michel,gamma,electron")
     ap.add_argument("--len-bins", default="0,20,40,80,160,1e9"); ap.add_argument("--min-particles", type=int, default=30)
     ap.add_argument("--horizon-rho", type=float, default=0.5)
@@ -95,7 +95,7 @@ def main():
         if n < a.min_particles: return None
         zf, zi = fz(t["f"][m]), fz(t["i"][m])
         raw, ctl = float(np.tanh(zf.mean())), float(np.tanh(zi.mean()))
-        if a.y == "raw": val, se = raw, boot_se(lambda k: np.tanh(zf[k].mean()), n, rng)
+        if a.y in ("raw", "abs"): val, se = raw, boot_se(lambda k: np.tanh(zf[k].mean()), n, rng)
         else: val, se = raw - ctl, boot_se(lambda k: np.tanh(zf[k].mean()) - np.tanh(zi[k].mean()), n, rng)
         return dict(val=val, se=se, raw=raw, ctl=ctl, n=n)
 
@@ -111,11 +111,13 @@ def main():
     S0, pts0 = have[0]
     for ax, cls in zip(axs, classes):
         for b in range(nbin):
-            xs, ys, es = [], [], []
+            xs, ys, es, cs = [], [], [], []
             for st, x in pts0:
                 p = point(st, cls, b)
-                if p: xs.append(x); ys.append(p["val"]); es.append(p["se"])
+                if p: xs.append(x); ys.append(p["val"]); es.append(p["se"]); cs.append(p["ctl"])
             if len(xs) >= 1:
+                if a.y == "abs":   # input control (coordinates + strength) of the same particles: dashed, same colour
+                    ax.plot(xs, cs, color=BIN_COLORS[b], lw=1.6, ls="--", zorder=2)
                 ax.errorbar(xs, ys, yerr=es, color=BIN_COLORS[b], lw=2, marker="o", ms=5, mfc=SURFACE, mec=BIN_COLORS[b], mew=1.5,
                             elinewidth=1, capsize=2, label=blab[b], zorder=3)
         for S, pts in have:
@@ -130,11 +132,17 @@ def main():
     axs[0].set_ylabel("feature rho - input-control rho" if a.y == "excess" else "within-particle Spearman rho"); axs[4].set_ylabel(axs[0].get_ylabel())
     axs[-1].axis("off"); h, l = [], []
     for ax in axs[:-1]:
+        if len(ax.lines) <= 1: ax.axis("off")   # target not defined for this class (track-only targets on showers)
+    for ax in axs[:-1]:
         for hh, ll in zip(*ax.get_legend_handles_labels()):
             if ll not in l: h.append(hh); l.append(ll)
     o = sorted(range(len(l)), key=lambda i: blab.index(l[i]))
+    if a.y == "abs":
+        from matplotlib.lines import Line2D
+        h = [h[i] for i in o] + [Line2D([], [], color=TEXT2, lw=2), Line2D([], [], color=TEXT2, lw=1.6, ls="--")]
+        l = [l[i] for i in o] + ["features (ridge readout)", "input control (coordinates + strength)"]; o = list(range(len(l)))
     axs[-1].legend([h[i] for i in o], [l[i] for i in o], loc="center left", frameon=False, title="particle size (track: start-end path; shower: extent from start)", title_fontsize=9)
-    ylab = "excess over the input control (coordinates + strength)" if a.y == "excess" else "raw"
+    ylab = "excess over the input control (coordinates + strength)" if a.y == "excess" else "absolute; dashed = input control, same colour" if a.y == "abs" else "raw"
     fig.suptitle(f"Physics-probe readout of '{a.target}' vs images seen, uncooled wei5r70son run: within-particle Spearman by class and size ({ylab})", x=0.008, ha="left", fontsize=13)
     fig.text(0.008, 0.008, f"Frozen features, per-class {a.readout} readout fitted on the fit split, scored on the same test-split particles at every checkpoint (val 5000 events). "
              f"Fisher-z mean over particles; bars = particle-bootstrap SE; bins with < {a.min_particles} particles dropped.", fontsize=7.8, color=TEXT2)
