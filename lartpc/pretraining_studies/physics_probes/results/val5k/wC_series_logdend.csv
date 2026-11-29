@@ -1,0 +1,253 @@
+series,checkpoint,images_seen_M,class,size_bin,n_particles,rho_feature,rho_input_control,excess,se
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,proton,0-20 cm,1397,0.4413,0.0942,0.3471,0.0120
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,proton,20-40 cm,275,0.3349,0.2131,0.1218,0.0249
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,proton,40-80 cm,171,0.2552,0.2249,0.0303,0.0290
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,proton,80-160 cm,55,0.1594,0.2342,-0.0748,0.0488
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,proton,0-20 cm,1400,0.5914,0.0936,0.4977,0.0118
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,proton,20-40 cm,275,0.6086,0.2156,0.3929,0.0214
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,proton,40-80 cm,171,0.5382,0.2353,0.3030,0.0265
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,proton,80-160 cm,55,0.3835,0.2416,0.1419,0.0479
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,proton,0-20 cm,1397,0.6322,0.0942,0.5380,0.0109
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,proton,20-40 cm,275,0.6788,0.2131,0.4656,0.0206
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,proton,40-80 cm,171,0.5646,0.2249,0.3397,0.0277
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,proton,80-160 cm,55,0.3452,0.2342,0.1110,0.0549
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,proton,0-20 cm,1397,0.6608,0.0942,0.5666,0.0088
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,proton,20-40 cm,275,0.6950,0.2131,0.4819,0.0198
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,proton,40-80 cm,171,0.5698,0.2249,0.3449,0.0291
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,proton,80-160 cm,55,0.2710,0.2342,0.0367,0.0499
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,proton,0-20 cm,1397,0.6651,0.0942,0.5709,0.0099
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,proton,20-40 cm,275,0.6873,0.2131,0.4742,0.0205
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,proton,40-80 cm,171,0.5455,0.2249,0.3206,0.0312
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,proton,80-160 cm,55,0.2531,0.2342,0.0188,0.0560
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,proton,0-20 cm,1397,0.6667,0.0942,0.5725,0.0099
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,proton,20-40 cm,275,0.6914,0.2131,0.4783,0.0211
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,proton,40-80 cm,171,0.5624,0.2249,0.3375,0.0284
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,proton,80-160 cm,55,0.2748,0.2342,0.0405,0.0526
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,proton,0-20 cm,1397,0.6616,0.0942,0.5674,0.0101
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,proton,20-40 cm,275,0.6707,0.2131,0.4576,0.0222
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,proton,40-80 cm,171,0.4921,0.2249,0.2672,0.0355
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,proton,80-160 cm,55,0.2231,0.2342,-0.0112,0.0486
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,proton,0-20 cm,1397,0.6850,0.0942,0.5909,0.0092
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,proton,20-40 cm,275,0.6909,0.2131,0.4778,0.0203
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,proton,40-80 cm,171,0.5033,0.2249,0.2784,0.0323
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,proton,80-160 cm,55,0.2718,0.2342,0.0376,0.0574
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,proton,0-20 cm,1400,0.6119,0.0936,0.5183,0.0106
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,proton,20-40 cm,275,0.6207,0.2156,0.4051,0.0195
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,proton,40-80 cm,171,0.5658,0.2353,0.3305,0.0296
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,proton,80-160 cm,55,0.3799,0.2416,0.1383,0.0551
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,proton,0-20 cm,1397,0.6708,0.0942,0.5766,0.0095
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,proton,20-40 cm,275,0.6824,0.2131,0.4693,0.0182
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,proton,40-80 cm,171,0.5757,0.2249,0.3508,0.0280
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,proton,80-160 cm,55,0.3085,0.2342,0.0742,0.0533
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,proton,0-20 cm,1397,0.6688,0.0942,0.5747,0.0096
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,proton,20-40 cm,275,0.6792,0.2131,0.4660,0.0216
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,proton,40-80 cm,171,0.5561,0.2249,0.3312,0.0303
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,proton,80-160 cm,55,0.2868,0.2342,0.0525,0.0535
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,proton,0-20 cm,1397,0.6777,0.0942,0.5835,0.0102
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,proton,20-40 cm,275,0.6859,0.2131,0.4728,0.0193
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,proton,40-80 cm,171,0.5803,0.2249,0.3554,0.0278
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,proton,80-160 cm,55,0.3131,0.2342,0.0788,0.0543
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,proton,0-20 cm,1397,0.6841,0.0942,0.5899,0.0090
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,proton,20-40 cm,275,0.7070,0.2131,0.4939,0.0188
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,proton,40-80 cm,171,0.5849,0.2249,0.3601,0.0304
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,proton,80-160 cm,55,0.3163,0.2342,0.0821,0.0592
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,proton,0-20 cm,1397,0.6640,0.0942,0.5698,0.0089
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,proton,20-40 cm,275,0.6854,0.2131,0.4722,0.0186
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,proton,40-80 cm,171,0.5523,0.2249,0.3274,0.0352
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,proton,80-160 cm,55,0.3011,0.2342,0.0669,0.0489
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,pion,0-20 cm,257,0.3788,0.1662,0.2126,0.0345
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,pion,20-40 cm,142,0.3285,0.1464,0.1821,0.0450
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,pion,40-80 cm,103,0.1599,0.0551,0.1048,0.0384
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,pion,80-160 cm,43,0.0778,0.0349,0.0428,0.0565
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,pion,0-20 cm,257,0.4933,0.1722,0.3210,0.0326
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,pion,20-40 cm,142,0.4220,0.1486,0.2734,0.0455
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,pion,40-80 cm,103,0.2839,0.0680,0.2158,0.0366
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,pion,80-160 cm,43,0.1272,0.0369,0.0903,0.0537
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,pion,0-20 cm,257,0.5034,0.1662,0.3372,0.0335
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,pion,20-40 cm,142,0.4341,0.1464,0.2878,0.0414
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,pion,40-80 cm,103,0.3278,0.0551,0.2728,0.0414
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,pion,80-160 cm,43,0.1508,0.0349,0.1158,0.0616
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,pion,0-20 cm,257,0.5054,0.1662,0.3391,0.0343
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,pion,20-40 cm,142,0.4878,0.1464,0.3414,0.0453
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,pion,40-80 cm,103,0.3000,0.0551,0.2450,0.0427
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,pion,80-160 cm,43,0.1393,0.0349,0.1043,0.0623
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,pion,0-20 cm,257,0.5416,0.1662,0.3754,0.0334
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,pion,20-40 cm,142,0.4725,0.1464,0.3262,0.0419
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,pion,40-80 cm,103,0.3009,0.0551,0.2459,0.0462
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,pion,80-160 cm,43,0.1329,0.0349,0.0980,0.0516
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,pion,0-20 cm,257,0.5448,0.1662,0.3786,0.0337
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,pion,20-40 cm,142,0.4798,0.1464,0.3335,0.0403
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,pion,40-80 cm,103,0.2994,0.0551,0.2443,0.0381
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,pion,80-160 cm,43,0.1662,0.0349,0.1312,0.0637
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,pion,0-20 cm,257,0.5330,0.1662,0.3668,0.0311
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,pion,20-40 cm,142,0.4870,0.1464,0.3406,0.0439
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,pion,40-80 cm,103,0.2459,0.0551,0.1908,0.0387
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,pion,80-160 cm,43,0.1124,0.0349,0.0774,0.0654
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,pion,0-20 cm,257,0.5242,0.1662,0.3580,0.0340
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,pion,20-40 cm,142,0.4641,0.1464,0.3177,0.0477
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,pion,40-80 cm,103,0.2614,0.0551,0.2064,0.0373
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,pion,80-160 cm,43,0.1246,0.0349,0.0897,0.0595
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,pion,0-20 cm,257,0.5107,0.1722,0.3385,0.0345
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,pion,20-40 cm,142,0.4308,0.1486,0.2822,0.0473
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,pion,40-80 cm,103,0.2872,0.0680,0.2191,0.0379
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,pion,80-160 cm,43,0.1395,0.0369,0.1026,0.0629
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,pion,0-20 cm,257,0.5547,0.1662,0.3885,0.0297
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,pion,20-40 cm,142,0.4831,0.1464,0.3367,0.0416
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,pion,40-80 cm,103,0.3492,0.0551,0.2942,0.0420
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,pion,80-160 cm,43,0.1451,0.0349,0.1102,0.0598
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,pion,0-20 cm,257,0.5530,0.1662,0.3868,0.0324
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,pion,20-40 cm,142,0.4755,0.1464,0.3291,0.0403
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,pion,40-80 cm,103,0.2756,0.0551,0.2205,0.0373
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,pion,80-160 cm,43,0.1966,0.0349,0.1617,0.0538
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,pion,0-20 cm,257,0.5491,0.1662,0.3829,0.0309
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,pion,20-40 cm,142,0.4803,0.1464,0.3340,0.0436
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,pion,40-80 cm,103,0.3631,0.0551,0.3081,0.0427
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,pion,80-160 cm,43,0.1169,0.0349,0.0819,0.0632
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,pion,0-20 cm,257,0.5610,0.1662,0.3948,0.0327
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,pion,20-40 cm,142,0.4997,0.1464,0.3533,0.0470
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,pion,40-80 cm,103,0.3409,0.0551,0.2858,0.0416
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,pion,80-160 cm,43,0.1138,0.0349,0.0789,0.0701
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,pion,0-20 cm,257,0.5293,0.1662,0.3631,0.0299
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,pion,20-40 cm,142,0.4794,0.1464,0.3331,0.0418
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,pion,40-80 cm,103,0.3221,0.0551,0.2671,0.0424
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,pion,80-160 cm,43,0.1250,0.0349,0.0901,0.0681
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:nu,0-20 cm,49,0.5559,0.0701,0.4859,0.0623
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:nu,20-40 cm,48,0.6222,0.1799,0.4423,0.0565
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:nu,40-80 cm,91,0.3310,0.2213,0.1096,0.0344
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:nu,80-160 cm,138,0.2761,0.3118,-0.0357,0.0273
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:nu,> 160 cm,160,0.1116,0.4112,-0.2996,0.0239
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:nu,0-20 cm,49,0.5477,0.0693,0.4784,0.0699
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:nu,20-40 cm,48,0.6512,0.1738,0.4774,0.0496
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:nu,40-80 cm,91,0.4187,0.2200,0.1987,0.0419
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:nu,80-160 cm,138,0.3833,0.3137,0.0696,0.0245
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:nu,> 160 cm,160,0.2017,0.4203,-0.2187,0.0287
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:nu,0-20 cm,49,0.5411,0.0701,0.4711,0.0742
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:nu,20-40 cm,48,0.7826,0.1799,0.6026,0.0301
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:nu,40-80 cm,91,0.4949,0.2213,0.2736,0.0437
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:nu,80-160 cm,138,0.4001,0.3118,0.0883,0.0258
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:nu,> 160 cm,160,0.2140,0.4112,-0.1973,0.0324
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:nu,0-20 cm,49,0.5549,0.0701,0.4849,0.0681
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:nu,20-40 cm,48,0.7588,0.1799,0.5789,0.0328
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:nu,40-80 cm,91,0.6049,0.2213,0.3836,0.0422
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:nu,80-160 cm,138,0.4504,0.3118,0.1386,0.0279
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:nu,> 160 cm,160,0.2455,0.4112,-0.1657,0.0308
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:nu,0-20 cm,49,0.6078,0.0701,0.5377,0.0561
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:nu,20-40 cm,48,0.7547,0.1799,0.5748,0.0341
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:nu,40-80 cm,91,0.5750,0.2213,0.3536,0.0382
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:nu,80-160 cm,138,0.4486,0.3118,0.1368,0.0252
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:nu,> 160 cm,160,0.2419,0.4112,-0.1693,0.0283
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:nu,0-20 cm,49,0.6692,0.0701,0.5991,0.0482
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:nu,20-40 cm,48,0.7645,0.1799,0.5846,0.0396
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:nu,40-80 cm,91,0.5761,0.2213,0.3548,0.0471
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:nu,80-160 cm,138,0.4392,0.3118,0.1274,0.0308
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:nu,> 160 cm,160,0.2239,0.4112,-0.1874,0.0330
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:nu,0-20 cm,49,0.6312,0.0701,0.5611,0.0657
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:nu,20-40 cm,48,0.7623,0.1799,0.5824,0.0435
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:nu,40-80 cm,91,0.5866,0.2213,0.3652,0.0461
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:nu,80-160 cm,138,0.4061,0.3118,0.0943,0.0289
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:nu,> 160 cm,160,0.2179,0.4112,-0.1933,0.0278
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:nu,0-20 cm,49,0.6306,0.0701,0.5606,0.0618
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:nu,20-40 cm,48,0.7341,0.1799,0.5541,0.0477
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:nu,40-80 cm,91,0.6095,0.2213,0.3882,0.0395
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:nu,80-160 cm,138,0.3943,0.3118,0.0825,0.0317
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:nu,> 160 cm,160,0.2718,0.4112,-0.1394,0.0286
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:nu,0-20 cm,49,0.5224,0.0693,0.4531,0.0736
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:nu,20-40 cm,48,0.6838,0.1738,0.5100,0.0443
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:nu,40-80 cm,91,0.4457,0.2200,0.2258,0.0436
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:nu,80-160 cm,138,0.3927,0.3137,0.0790,0.0270
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:nu,> 160 cm,160,0.2357,0.4203,-0.1846,0.0276
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:nu,0-20 cm,49,0.6307,0.0701,0.5606,0.0615
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:nu,20-40 cm,48,0.7717,0.1799,0.5917,0.0337
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:nu,40-80 cm,91,0.6131,0.2213,0.3917,0.0393
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:nu,80-160 cm,138,0.4809,0.3118,0.1691,0.0268
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:nu,> 160 cm,160,0.2453,0.4112,-0.1659,0.0312
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:nu,0-20 cm,49,0.7027,0.0701,0.6327,0.0473
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:nu,20-40 cm,48,0.7539,0.1799,0.5740,0.0424
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:nu,40-80 cm,91,0.6120,0.2213,0.3906,0.0368
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:nu,80-160 cm,138,0.4555,0.3118,0.1437,0.0277
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:nu,> 160 cm,160,0.2403,0.4112,-0.1709,0.0292
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:nu,0-20 cm,49,0.6356,0.0701,0.5655,0.0727
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:nu,20-40 cm,48,0.7812,0.1799,0.6012,0.0280
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:nu,40-80 cm,91,0.6050,0.2213,0.3837,0.0404
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:nu,80-160 cm,138,0.4936,0.3118,0.1818,0.0278
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:nu,> 160 cm,160,0.2673,0.4112,-0.1440,0.0287
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:nu,0-20 cm,49,0.6747,0.0701,0.6046,0.0545
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:nu,20-40 cm,48,0.7806,0.1799,0.6007,0.0319
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:nu,40-80 cm,91,0.6083,0.2213,0.3870,0.0422
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:nu,80-160 cm,138,0.4781,0.3118,0.1663,0.0290
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:nu,> 160 cm,160,0.2844,0.4112,-0.1269,0.0275
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:nu,0-20 cm,49,0.6024,0.0701,0.5323,0.0634
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:nu,20-40 cm,48,0.7866,0.1799,0.6067,0.0311
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:nu,40-80 cm,91,0.5896,0.2213,0.3683,0.0363
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:nu,80-160 cm,138,0.4654,0.3118,0.1535,0.0258
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:nu,> 160 cm,160,0.2390,0.4112,-0.1722,0.0300
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:cosmic,0-20 cm,1169,0.7353,0.1376,0.5977,0.0084
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:cosmic,20-40 cm,1415,0.4906,0.1147,0.3759,0.0108
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:cosmic,40-80 cm,2630,0.2101,0.1952,0.0148,0.0064
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:cosmic,80-160 cm,4409,0.1108,0.3685,-0.2577,0.0045
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img000415680,0.416,muon:cosmic,> 160 cm,9186,0.0624,0.5540,-0.4915,0.0032
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:cosmic,0-20 cm,1167,0.7417,0.1356,0.6061,0.0085
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:cosmic,20-40 cm,1415,0.5458,0.1114,0.4344,0.0093
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:cosmic,40-80 cm,2630,0.2696,0.1957,0.0740,0.0071
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:cosmic,80-160 cm,4409,0.1498,0.3699,-0.2202,0.0048
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img001247040,1.247,muon:cosmic,> 160 cm,9186,0.0743,0.5548,-0.4805,0.0033
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:cosmic,0-20 cm,1169,0.7681,0.1376,0.6306,0.0068
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:cosmic,20-40 cm,1415,0.6651,0.1147,0.5504,0.0089
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:cosmic,40-80 cm,2630,0.3734,0.1952,0.1782,0.0070
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:cosmic,80-160 cm,4409,0.2037,0.3685,-0.1648,0.0049
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img002078400,2.078,muon:cosmic,> 160 cm,9186,0.0954,0.5540,-0.4586,0.0032
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:cosmic,0-20 cm,1169,0.7960,0.1376,0.6585,0.0067
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:cosmic,20-40 cm,1415,0.7182,0.1147,0.6035,0.0079
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:cosmic,40-80 cm,2630,0.4421,0.1952,0.2469,0.0071
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:cosmic,80-160 cm,4409,0.2494,0.3685,-0.1191,0.0060
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img003741120,3.741,muon:cosmic,> 160 cm,9186,0.1379,0.5540,-0.4160,0.0037
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:cosmic,0-20 cm,1169,0.7702,0.1376,0.6326,0.0072
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:cosmic,20-40 cm,1415,0.6805,0.1147,0.5657,0.0089
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:cosmic,40-80 cm,2630,0.4147,0.1952,0.2195,0.0070
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:cosmic,80-160 cm,4409,0.2307,0.3685,-0.1378,0.0058
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img005403840,5.404,muon:cosmic,> 160 cm,9186,0.1217,0.5540,-0.4323,0.0035
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:cosmic,0-20 cm,1169,0.8075,0.1376,0.6699,0.0062
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:cosmic,20-40 cm,1415,0.7083,0.1147,0.5936,0.0078
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:cosmic,40-80 cm,2630,0.4272,0.1952,0.2320,0.0070
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:cosmic,80-160 cm,4409,0.2384,0.3685,-0.1301,0.0057
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img007482240,7.482,muon:cosmic,> 160 cm,9186,0.1244,0.5540,-0.4295,0.0037
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:cosmic,0-20 cm,1169,0.7704,0.1376,0.6328,0.0061
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:cosmic,20-40 cm,1415,0.6402,0.1147,0.5254,0.0090
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:cosmic,40-80 cm,2630,0.3669,0.1952,0.1717,0.0083
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:cosmic,80-160 cm,4409,0.2011,0.3685,-0.1673,0.0054
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img011639040,11.639,muon:cosmic,> 160 cm,9186,0.1066,0.5540,-0.4473,0.0040
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:cosmic,0-20 cm,1169,0.7633,0.1376,0.6257,0.0066
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:cosmic,20-40 cm,1415,0.6506,0.1147,0.5358,0.0088
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:cosmic,40-80 cm,2630,0.3790,0.1952,0.1838,0.0080
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:cosmic,80-160 cm,4409,0.1994,0.3685,-0.1691,0.0054
+"wei5r70son, uncooled full-C run",P5E.Sc12.lr32wei5r70son_img014964480,14.964,muon:cosmic,> 160 cm,9186,0.1003,0.5540,-0.4536,0.0037
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:cosmic,0-20 cm,1167,0.7550,0.1356,0.6194,0.0080
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:cosmic,20-40 cm,1415,0.5558,0.1114,0.4444,0.0097
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:cosmic,40-80 cm,2630,0.2759,0.1957,0.0803,0.0066
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:cosmic,80-160 cm,4409,0.1522,0.3699,-0.2177,0.0048
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd3_img001496448,1.496,muon:cosmic,> 160 cm,9186,0.0801,0.5548,-0.4747,0.0034
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:cosmic,0-20 cm,1169,0.8011,0.1376,0.6636,0.0060
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:cosmic,20-40 cm,1415,0.7127,0.1147,0.5979,0.0085
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:cosmic,40-80 cm,2630,0.4391,0.1952,0.2439,0.0074
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:cosmic,80-160 cm,4409,0.2550,0.3685,-0.1135,0.0056
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd9_img004489344,4.489,muon:cosmic,> 160 cm,9186,0.1462,0.5540,-0.4078,0.0036
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:cosmic,0-20 cm,1169,0.8028,0.1376,0.6652,0.0057
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:cosmic,20-40 cm,1415,0.7191,0.1147,0.6044,0.0080
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:cosmic,40-80 cm,2630,0.4370,0.1952,0.2418,0.0077
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:cosmic,80-160 cm,4409,0.2406,0.3685,-0.1279,0.0058
+cooled branches (cd3 / cd9 / cd18),P5E.Sc12.lr32wei5r70son.cd18_img008978688,8.979,muon:cosmic,> 160 cm,9186,0.1304,0.5540,-0.4236,0.0034
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:cosmic,0-20 cm,1169,0.7931,0.1376,0.6555,0.0072
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:cosmic,20-40 cm,1415,0.7000,0.1147,0.5852,0.0082
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:cosmic,40-80 cm,2630,0.4367,0.1952,0.2415,0.0074
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:cosmic,80-160 cm,4409,0.2550,0.3685,-0.1135,0.0054
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img004489344,4.489,muon:cosmic,> 160 cm,9186,0.1428,0.5540,-0.4111,0.0036
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:cosmic,0-20 cm,1169,0.8100,0.1376,0.6724,0.0058
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:cosmic,20-40 cm,1415,0.7118,0.1147,0.5970,0.0081
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:cosmic,40-80 cm,2630,0.4375,0.1952,0.2423,0.0074
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:cosmic,80-160 cm,4409,0.2495,0.3685,-0.1190,0.0054
+LR-cut branch lq9 (lr/4 from 3.74M),P5E.Sc12.lr32wei5r70son.lq9_img005237568,5.238,muon:cosmic,> 160 cm,9186,0.1428,0.5540,-0.4112,0.0034
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:cosmic,0-20 cm,1169,0.8060,0.1376,0.6685,0.0056
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:cosmic,20-40 cm,1415,0.7368,0.1147,0.6220,0.0076
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:cosmic,40-80 cm,2630,0.4435,0.1952,0.2483,0.0070
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:cosmic,80-160 cm,4409,0.2361,0.3685,-0.1323,0.0050
+momentum-freeze branch mf9,P5E.Sc12.lr32wei5r70son.mf9_img004489344,4.489,muon:cosmic,> 160 cm,9186,0.1345,0.5540,-0.4194,0.0034

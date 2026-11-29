@@ -192,13 +192,13 @@ def main():
                 if r and r[k]["n_particles"] >= 10 and r[k]["within_median"] is not None and np.isfinite(r[k]["within_median"]): xs.append(x); ys.append(r[k]["within_median"])
             w0, w1 = r0[k]["window"]
             if xs: ax.plot(xs, ys, color=WIN_COLORS[k % len(WIN_COLORS)], lw=2, marker="o", ms=5, mfc=SURFACE, mew=1.5, label=f"{w0:.0f}-{w1:.0f} cm" if w1 < 1e8 else f"> {w0:.0f} cm")
-        ax.axhline(a.horizon_rho, color=TEXT2, lw=0.8, ls=":"); ax.set_title(f"{cls}: rho of distance-to-end inside distance windows", loc="left", fontsize=10.5)
+        ax.axhline(a.horizon_rho, color=TEXT2, lw=0.8, ls=":"); ax.set_title(f"{cls}: windowed rho of distance-to-end", loc="left", fontsize=10.5)
         ax = axs[1, j]
         for S, pts in have:
             xs = [x for st, x in pts]; ys = [horizon(st, cls) for st, _ in pts]
             ax.plot(xs, ys, color=S["color"], ls="-" if S["line"] else "none", lw=2, marker=S["marker"], ms=11 if S["marker"] == "*" else 6,
                     mfc=S["color"] if S["marker"] == "*" else SURFACE, mec=S["color"], mew=1.5, label=S["name"], zorder=4 if not S["line"] else 3)
-        ax.set_title(f"{cls}: horizon (distance where the windowed rho = {a.horizon_rho:g})", loc="left", fontsize=10.5)
+        ax.set_title(f"{cls}: horizon (windowed rho = {a.horizon_rho:g})", loc="left", fontsize=10.5)
         for ax in axs[:, j]:
             ax.set_xscale("log"); ax.set_xticks([0.5, 1, 2, 5, 10]); ax.set_xticklabels(["0.5", "1", "2", "5", "10"]); ax.minorticks_off()
             ax.grid(True, color=GRID, lw=0.8); ax.set_axisbelow(True); ax.set_xlabel("images seen (millions)")
