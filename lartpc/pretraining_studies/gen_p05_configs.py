@@ -2129,7 +2129,8 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
                             zipf_alpha=zipf_alpha, overrides=overrides, objective_extra=objective_extra)
 
 
-def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None, end_epoch=None):
+def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None, end_epoch=None,
+                 from_branch=None):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
@@ -2186,6 +2187,18 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
                f"Launch with resume=True weight=<run dir>/model/model_last.pth (RESUME=0 on link 1).")
         n_epoch, hooks_extra = end_epoch, ""
         snaps = [e * ipe for e in range(1, end_epoch + 1) if e * ipe > stop]
+    if from_branch:   # NESTED LR cut (PI 2026-11-29): branch off an LR-cut branch at one of ITS epoch checkpoints, own run dir
+        ftag, fcut = from_branch
+        assert lr_cut and end_epoch and int(cooldown_iters) == 0
+        fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+        hdr = (f"NESTED LR-CUT BRANCH (PI 2026-11-29) of the LR-cut branch {parent}.{ftag}: resume from THAT branch's model/epoch_{branch_epoch}.pth\n"
+               f"(step {bstep:,} = {bstep * c['batch']:,} images; LR lr/{fcut:g} since its own branch point) and STEP the learning rate again, to "
+               f"lr/{lr_cut:g}, then hold it to epoch {end_epoch}\n(step {end_epoch * ipe:,} = {end_epoch * ipe * c['batch']:,} images); teacher momentum "
+               f"{c['momentum']} and WD 0.04 held, no cooldown, no StopAtIter.\nDoes a second cut stay ahead of its parent ({parent}.{ftag}) at matched "
+               f"images the way the first cut stayed ahead of {parent}?\nSnapshots at 1/8, 1/4, 1/2 epoch after the cut, then at the epoch boundaries "
+               f"(matched images against both ladders).\nScheduler: WSDLR with stable_end = the branch step and final_div_factor = {lr_cut:g}/100 -> "
+               f"lambda 1/{lr_cut:g} after the branch step.\nLaunch (RESUME=0): resume=True weight=sonata/p5e/<{parent}.{ftag} run dir>/model/epoch_{branch_epoch}.pth")
+        snaps = [bstep + round(q * ipe) for q in (0.125, 0.25, 0.5)] + [e * ipe for e in range(branch_epoch + 1, end_epoch + 1)]
     sched = (_wsd_sched_block(warmup, 0) if hold_lr else
              _wsd_sched_block(warmup, 1, stable_end=bstep_opt, final_div=repr(lr_cut / 100.0)) if lr_cut else
              _wsd_sched_block(warmup, cd_opt, stable_end=bstep_opt))
@@ -2200,7 +2213,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp" + mom_kw),
          HOOKS_EXTRA=hooks_extra,
          **WIDTH_S, **c.get("overrides", {}))
-    if not end_epoch:      # a continuation's cell is already listed under its branch config
+    if not end_epoch or from_branch:      # a continuation's cell is already listed under its branch config
         P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2934,6 +2947,9 @@ _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4)
 # PI 2026-11-28: lq9 continued to epoch 36 (C) under the same held settings (same run dir; this call replaces the branch
 # config's generator entry, the 13-epoch branch config stays on disk as launched).
 _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=36)
+# PI 2026-11-29: a SECOND LR cut, branching from the lq9 branch at its epoch 18 (7.48M images): lr/4 -> lr/16 (0.2e-3), momentum
+# and WD held, to epoch 36. Does it stay ahead of lq9 the way lq9 stayed ahead of the uncooled run?
+_dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
 # GRAM RESTORATION branch of the Sonata C run (PI 2026-11-28: "3 epoch gram anchor run that continues from the ep36 checkpoint
 # and uses the cd3 branch for the gram anchor"): the DOS r36t5 recipe (late model + early Gram teacher, constant LR / momentum /
 # WD) on the uniform Sonata objective. Gram teacher = the EMA teacher of the cooled cd3 branch (1.50M images), the best dense
