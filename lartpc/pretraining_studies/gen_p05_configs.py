@@ -256,9 +256,9 @@ model = dict(
     teacher_temp_base=@TEACHER_TEMP_BASE@,
     teacher_temp_warmup_ratio=@TEACHER_TEMP_WARMUP_RATIO@,
     student_temp=@STUDENT_TEMP@,@EXTRA_MODEL_KWARGS@
-    mask_loss_weight=2 / 8,
-    roll_mask_loss_weight=2 / 8,
-    unmask_loss_weight=4 / 8,
+    mask_loss_weight=@MASK_LOSS_W@,
+    roll_mask_loss_weight=@ROLL_MASK_LOSS_W@,
+    unmask_loss_weight=@UNMASK_LOSS_W@,
     momentum_base=@MOMENTUM_BASE@,
     momentum_final=1.0,
     match_max_k=8,
@@ -1255,6 +1255,10 @@ def build_ssl(run_id, filename, header, overrides):
         EXTRA_MODEL_KWARGS=overrides.get("EXTRA_MODEL_KWARGS", ""),   # appended after student_temp (default: nothing)
         TEACHER_TEMP_WARMUP_RATIO=overrides.get("TEACHER_TEMP_WARMUP_RATIO", "0.06"),
         MASK_RATIO_BASE=overrides.get("MASK_RATIO_BASE", "0.7"),
+        # Task weights (2026-11-30, PI: task-weight test). Defaults render every existing config byte-identically.
+        MASK_LOSS_W=overrides.get("MASK_LOSS_W", "2 / 8"),
+        ROLL_MASK_LOSS_W=overrides.get("ROLL_MASK_LOSS_W", "2 / 8"),
+        UNMASK_LOSS_W=overrides.get("UNMASK_LOSS_W", "4 / 8"),
         MASK_SIZE_CM=overrides.get("MASK_SIZE_CM", "15.0"),   # mask cube side in cm (2026-11-21 island cells: 5.0)
         # Global-view extent (2026-11-25, PI: whole-event views): k nearest points to a random centre with k = U(scale) x N;
         # "(1.0, 1.0)" = both global views are the whole (sphere-cropped, <= 20,480-point) event. Default = byte-identical.
@@ -2871,7 +2875,11 @@ _sonata_island_cell("i5g5", "SEEDED 5 cm islands at minimum gap 5 cm on the STAN
 SONATA_VISIBLE_EXTRA = "    student_input='visible',   # DOS observable input under the Sonata loss (PI 2026-11-25)\n"
 
 
-def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)", mask_size_cm="5.0", gap_sched=None):
+def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)", mask_size_cm="5.0", gap_sched=None,
+                        loss_weights=None):
+    """loss_weights: (mask, roll_mask, unmask) in eighths; None = the default 2 / 2 / 4."""
+    _w = {} if loss_weights is None else dict(MASK_LOSS_W=f"{loss_weights[0]} / 8", ROLL_MASK_LOSS_W=f"{loss_weights[1]} / 8",
+                                              UNMASK_LOSS_W=f"{loss_weights[2]} / 8")
     cell = f"P5E.Sc12.lr32{tag}son"
     hdr = ("SONATA-objective STABLE cell (PI 2026-11-25): " + what + "\n"
            "Sonata loss (assignment target, uniform prior) with the DOS observable input (masked points removed from the student),\n"
@@ -2882,7 +2890,7 @@ def _sonata_stable_cell(tag, what, model_extra="", global_view_scale="(0.4, 1.0)
     _dosw_cell(cell, f"mc_lm_416k_c12_lr32{('_' + tag) if tag else ''}_son", f"pretrain-sonata-p5e-sc12-lr32{tag}son-mc-lm-416k.py",
                hdr, lr=3.2e-3, batch=48, momentum="0.994", model_extra=model_extra,
                objective_extra=SONATA_VISIBLE_EXTRA,
-               overrides=dict(MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=global_view_scale))
+               overrides=dict(MASK_SIZE_CM=mask_size_cm, MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=global_view_scale, **_w))
     _island_branches(cell, gap_sched)
     return cell
 
@@ -2920,6 +2928,14 @@ _sonata_stable_cell("clu", "the lr32son BASELINE (15 cm cube @ 0.7, standard vie
 _sonata_stable_cell("wei5r70clu", "wei5r70son (WHOLE-EVENT global views + 5 cm cube mask @ 0.7) with the CAPI-style DECOUPLED\n"
                     "CLUSTERING HEAD (target_head=cluster): gate B, read against P5E.Sc12.lr32wei5r70son.",
                     model_extra=CLUSTER_MODEL_EXTRA, global_view_scale=WE_SCALE)
+
+# TASK-WEIGHT test (PI 2026-11-30): the default weights are mask 2/8, roll_mask 2/8, unmask 4/8, so half the loss is the
+# local-crop -> global-teacher term. m4u2 swaps mask and unmask (mask 4/8, roll_mask 2/8, unmask 2/8) on wei5r70son at C/12;
+# read the cooled cd3 probe / LDA / occupancy against P5E.Sc12.lr32wei5r70son (cd3 0.5796), never the loss (the total is a
+# different mixture of the three terms).
+_sonata_stable_cell("wei5r70m4u2", "wei5r70son (WHOLE-EVENT global views + 5 cm cube mask @ 0.7) with the TASK WEIGHTS mask 4/8,\n"
+                    "roll_mask 2/8, unmask 2/8 (default 2/8, 2/8, 4/8): PI 2026-11-30 task-weight test, read against\n"
+                    "P5E.Sc12.lr32wei5r70son.", global_view_scale=WE_SCALE, loss_weights=(4, 2, 2))
 
 # FULL-C CONTINUATION of wei5r70son (PI 2026-11-26: "proceed with first trying the lr32wei5r70 run ... a continuation of that run
 # to a full C run"). Best cooled C/12 cell of the Sonata stable set (cd3 0.5796, +0.053 over lr32son; the cluster-head twin was
