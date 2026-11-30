@@ -2080,9 +2080,11 @@ DOSW_WARMUP_ITERS = 1560
 DOSW_CELLS = {}   # cell -> dict(run_id=..., epochs=..., batch=..., lr=...) for the branch builder + launcher
 
 
-def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None, final_div="lr_final_div_factor"):
+def _wsd_sched_block(warmup, cooldown, stable_end=None, rewarm=None, final_div="lr_final_div_factor", cooldown_from=None):
     se = ("" if stable_end is None else
           f"\n    stable_end={stable_end},        # cooldown BRANCH: the cooldown starts at this global step")
+    if cooldown_from is not None:
+        se += f"\n    cooldown_from={cooldown_from},   # the cooldown starts from this fraction of the base LR (LR-cut parent)"
     if rewarm is not None:   # RESTART from a cooled checkpoint: second linear warm-up at (start, iters)
         se += (f"\n    rewarm_start={rewarm[0]},       # RESTART: the cooled checkpoint's global step"
                f"\n    rewarm_iters={rewarm[1]},        # linear re-warm-up lr/100 -> lr, then the stable rate again")
@@ -2219,6 +2221,34 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
          **WIDTH_S, **c.get("overrides", {}))
     if not end_epoch or from_branch:      # a continuation's cell is already listed under its branch config
         P5E_TIER_CELLS.append((cell, run_id, fname))
+    return cell
+
+
+def _dosw_nested_cooldown(parent, ftag, fcut, branch_epoch, cooldown_iters, tag):
+    """Standard cooldown BRANCH (LR 1-sqrt to lr/1e5, momentum -> 1, WD -> 0.2) of an LR-CUT branch <parent>.<ftag> held at
+    lr/fcut, from THAT branch's model/epoch_<branch_epoch>.pth; own run dir <parent>.<ftag>.<tag>. PI 2026-11-30."""
+    c = DOSW_CELLS[parent]; assert c.get("ga", 1) == 1
+    ipe = N_MC_TRAIN_FILES // c["batch"]; bstep = branch_epoch * ipe; cd = int(cooldown_iters); stop = bstep + cd
+    warmup = c.get("warmup", DOSW_WARMUP_ITERS)
+    cell = f"{parent}.{ftag}.{tag}"; run_id = f"{cell}-{c['run_tail']}_{ftag}_{tag}-s0"
+    fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
+    obj_extra = (_dos_model_extra(c.get("zipf_alpha", "1.3")) if c.get("objective_extra") is None else c["objective_extra"])
+    hdr = (f"Cooldown BRANCH (PI 2026-11-30) of the LR-cut branch {parent}.{ftag} (held at lr/{fcut:g}): resume from THAT branch's\n"
+           f"model/epoch_{branch_epoch}.pth (step {bstep:,} = {bstep * c['batch']:,} images) and cool down over {cd:,} steps ({cd / ipe:.2f} epochs,\n"
+           f"{100 * cd / bstep:.0f}% of the steps at the branch) = the {tag} schedule of {parent}: LR 1-sqrt from lr/{fcut:g} to lr/1e5, momentum -> 1,\n"
+           f"WD -> 0.2; StopAtIter ends the run at step {stop:,} = {stop * c['batch']:,} images (snapshot + model_last).\n"
+           f"Read against {parent}.{tag} (the same cooldown from the uncooled run at the same step).\n"
+           f"Launch (RESUME=0): resume=True weight=sonata/p5e/<{parent}.{ftag} run dir>/model/epoch_{branch_epoch}.pth")
+    _p5e(run_id, fname, hdr, EPOCH=-(-stop // ipe), SNAPSHOT_ITERS=[stop], BASE_LR=c["lr"], BATCH_SIZE=c["batch"],
+         MOMENTUM_BASE=c["momentum"], MODEL_EXTRA=obj_extra + c["model_extra"], RUNTIME_EXTRA=c["runtime_extra"],
+         SCHEDULER_BLOCK=_wsd_sched_block(warmup, cd, stable_end=bstep, cooldown_from=repr(1.0 / fcut)),
+         WD_HOOK_EXTRA=f", cooldown_iters={cd}, cooldown_start={bstep}",
+         EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
+                             f"\n    momentum_cooldown_iters={cd},  # momentum 0.994 until the cooldown, then cosine -> 1"
+                             f"\n    momentum_cooldown_start={bstep},"),
+         HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
+         **WIDTH_S, **c.get("overrides", {}))
+    P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
 
@@ -2966,6 +2996,8 @@ _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=3
 # PI 2026-11-29: a SECOND LR cut, branching from the lq9 branch at its epoch 18 (7.48M images): lr/4 -> lr/16 (0.2e-3), momentum
 # and WD held, to epoch 36. Does it stay ahead of lq9 the way lq9 stayed ahead of the uncooled run?
 _dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
+# PI 2026-11-30: the standard cd36 cooldown from the END of lq9q18 (epoch 36, held at lr/16), to compare with <cell>.cd36.
+_dosw_nested_cooldown(_cell, "lq9q18", 16, 36, round(0.2 * 36 * _ipe48), "cd36")
 # GRAM RESTORATION branch of the Sonata C run (PI 2026-11-28: "3 epoch gram anchor run that continues from the ep36 checkpoint
 # and uses the cd3 branch for the gram anchor"): the DOS r36t5 recipe (late model + early Gram teacher, constant LR / momentum /
 # WD) on the uniform Sonata objective. Gram teacher = the EMA teacher of the cooled cd3 branch (1.50M images), the best dense

@@ -493,9 +493,13 @@ class WSDLR(lr_scheduler.LambdaLR):
         stable_end=None,
         rewarm_start=None,
         rewarm_iters=0,
+        cooldown_from=None,
         last_epoch=-1,
     ):
         assert cooldown in ("linear", "cos", "sqrt"), cooldown
+        # cooldown_from (2026-11-30, cooldown BRANCH of an LR-cut branch): the lambda the cooldown starts from
+        # (e.g. 1/16 for a run held at lr/16). Default None = 1.0 (byte-identical lambda values).
+        top = 1.0 if cooldown_from is None else float(cooldown_from)
         assert warmup_iters + cooldown_iters <= total_steps, (warmup_iters, cooldown_iters, total_steps)
         start = 1.0 / div_factor
         final = 1.0 / (div_factor * final_div_factor)
@@ -529,7 +533,7 @@ class WSDLR(lr_scheduler.LambdaLR):
                 g = 0.5 * (1.0 + np.cos(np.pi * p))
             else:
                 g = 1.0 - np.sqrt(p)
-            return final + (1.0 - final) * g
+            return final + (top - final) * g
 
         super().__init__(optimizer=optimizer, lr_lambda=wsd, last_epoch=last_epoch)
 
