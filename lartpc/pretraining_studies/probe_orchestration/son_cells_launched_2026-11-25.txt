@@ -21,3 +21,5 @@
 2026-11-28T08:53:28 P5E.Sc12.lr32wei5r70son.lq9 e36 continuation (lr/4 held, from model_last step 109,116 to epoch 36) link1 7610715 link2 7610716 (afternotok)
 2026-11-28T11:44:30 P5E.Sc12.lr32wei5r70son.r36tcd3 (Gram restoration from epoch 36, Gram teacher = cd3 EMA teacher, w 10, 3 epochs) watcher 7612590 (submits the 4-GPU branch when model/epoch_36.pth appears)
 2026-11-29T09:26:51 P5E.Sc12.lr32wei5r70son.lq9q18 (second LR cut: lq9 epoch 18 -> lr/16, momentum/WD held, to epoch 36) link1 7631282 (afterany:7630933 physics plot) link2 7631283 (afternotok)
+2026-11-30T10:11:11 P5E.Sc12.lr32wei5r70m4u2son (task weights mask 4/8, roll 2/8, unmask 2/8; PI 2026-11-30) parent 7661054 resume-link 7661055 (afternotok) watcher 7661056 cfg configs/lartpc/p05/pretrain-sonata-p5e-sc12-lr32wei5r70m4u2son-mc-lm-416k.py run sonata/p5e/P5E.Sc12.lr32wei5r70m4u2son-mc_lm_416k_c12_lr32_wei5r70m4u2_son-s0
+2026-11-30T15:52:07 P5E.Sc12.lr32wei5r70m4u2son e36 continuation (PI 2026-11-30; task weights 4/2/2, from epoch_3 to epoch 36) link1 7683526 link2 7683528 (afterany) watcher 7683531

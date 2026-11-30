@@ -2972,6 +2972,18 @@ _dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9"
 # point of the 100-event read-out (ARI 0.489 / silhouette 0.288 vs 0.352 / 0.217 at 11.64M uncooled). 3 epochs, snapshots at
 # epochs 37 / 38 / 39; w = GRAM_W as in the DOS restoration branches (re-checked on this run: gram_drift / gram_grad_ratio jsons).
 _gram_branch(_cell, 36, 3, "r36tcd3", GRAM_W, gram_teacher_branch="cd3")
+# FULL-C CONTINUATION of the task-weight cell (PI 2026-11-30: "worth running a C job to see if that improvement persists";
+# does the mask / roll-mask loss stall near epoch 10 as in wei5r70son while unmask keeps improving?). Same stable settings,
+# same run dir, from model/epoch_3.pth to epoch 36; cd9 / cd18 / cd36 cooled branches as for the wei5r70son C run.
+_cell = "P5E.Sc12.lr32wei5r70m4u2son"
+_dosw_continuation(_cell, 36, "pretrain-sonata-p5e-sc12-lr32wei5r70m4u2son-e36-mc-lm-416k.py",
+                   "Sonata stable set, FULL-C CONTINUATION (PI 2026-11-30) of P5E.Sc12.lr32wei5r70m4u2son (task weights mask 4/8,\n"
+                   "roll_mask 2/8, unmask 2/8) from model/epoch_3.pth to epoch 36 (C = 14,964,480 images) under the same stable settings:\n"
+                   "visible-only student, whole-event global views, 5 cm cube mask @ 0.7, batch 48, constant lr 3.2e-3 / momentum 0.994 /\n"
+                   "WD 0.04, no cooldown; same run dir. Read against the P5E.Sc12.lr32wei5r70son C run at matched images (probe, physics\n"
+                   "probes, per-term held-out losses; never the total loss). Launch with resume=True weight=<run dir>/model/epoch_3.pth.")
+for _ep in (9, 18, 36):
+    _dosw_branch(_cell, _ep, round(0.2 * _ep * _ipe48), f"cd{_ep}")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
