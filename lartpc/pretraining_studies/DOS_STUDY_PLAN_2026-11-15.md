@@ -778,3 +778,4 @@ PI: the new plots separate far better than anything seen before; how much is the
   every existing config regenerates byte-identically. Not established: the muP transfer of 3.2e-3 on this recipe / constant rate at L;
   cut epochs taken from S; no S control with both 4/2/2 weights and the staged LR.
 - Timing / memory test 7724516 (trunk config, 4 GPUs, 40 min, save_path sonata/timing_test/, wandb offline).
+- Timing test 7724516 (4 B200, pax184): 2,247 steps in 45 min, mean 1.13 s/step (old L cosine cell on 4 H200: 1.14); sampled GPU memory <= 42 GB per rank (5-min instantaneous samples, not a true peak); loss 5.48 at step 2,247 with the LR at 3.2e-3, no NaN. 36 epochs = 98 h (trunk 24.5 h, lq9 24.5 h, lq9q18 49 h = two links), cd36 +19.6 h. Test dir removed.
