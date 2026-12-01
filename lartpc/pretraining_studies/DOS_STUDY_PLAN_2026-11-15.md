@@ -761,3 +761,20 @@ PI: the new plots separate far better than anything seen before; how much is the
 2026-11-29 18:00 (PI: update the mIoU-vs-images plot, lq9q18 probes are in): exp/probes/analysis/wei5r70son_C_probe_vs_images_2026-11-29.png and ..._zoom_2026-11-29.png (lq9q18 and Gram r36tcd3 added as series; cd36 star at 17.96M). Final mIoU, complete probes. lq9q18 (lr/16 from lq9 7.48M = 0.6416): 7.53M 0.6431, 7.59M 0.6444, 7.69M 0.6445, 7.90M 0.6464 (8.31M 0.6462 at 27/64). At 7.90M: lq9q18 0.6464 vs lq9 0.6402 (+0.006) vs parent 0.6248 (+0.022). The second cut gains +0.005 in 0.4M images; the first cut gained +0.015 over the same distance (3.74M 0.6215 -> 4.12M 0.6326, 4.49M 0.6361). lq9 continuation: 0.643-0.647 from 8.3M to 14.13M (13.72M 0.6473, 14.13M 0.6450), +0.012-0.017 over the parent. Parent final 14.96M 0.6303; cd36 cooled 17.96M 0.6357 (+0.005); Gram 15.38M 0.6320, 15.80M 0.6341, 16.21M 0.6347 (+0.004 over 14.96M, = cd36 within noise; electron / gamma / pion barely recover).
 
 2026-11-30 15:55 TASK-WEIGHT test (PI: half the loss is unmask = local crop -> whole-event teacher, which rewards context-independent features; try mask 4/8, roll_mask 2/8, unmask 2/8). Cell P5E.Sc12.lr32wei5r70m4u2son (generator: MASK_LOSS_W / ROLL_MASK_LOSS_W / UNMASK_LOSS_W template fields, defaults byte-identical; `_sonata_stable_cell(loss_weights=)`), C/12 run 7661054 COMPLETED 04:33, cd1 / cd3 branches done. PI on the C/12 read: a bit better than wei5r70son -> FULL-C CONTINUATION launched 15:52 (7683526, link 2 7683528, watcher 7683531 for cd9 / cd18 / cd36; same run dir, from epoch_3). Questions: does the gain persist; do mask / roll_mask stall near epoch 10 while unmask keeps falling, as in wei5r70son. Read at matched images against the wei5r70son C run: probe, physics probes, PER-TERM losses (the total is a different mixture). PI: after the epoch-10 read, choose the configuration for the first L run. MAX_PROBE stays 4 (run 4 + branch 4 + probes 4).
+
+### 2026-12-01 — lq9q18 ladder, lq9q18.cd36, first L run drafted
+
+- lq9q18 (lr/16 from 7.48M) final probes: 10.81M 0.6527, 12.47M 0.6549, 13.30M 0.6561, 13.72M 0.6544, 14.13M 0.6568 (lq9 14.13M 0.6450;
+  constant-LR parent 14.96M 0.6303; cd36 17.96M 0.6357). The staged LR is the largest gain of the S study (+0.027 at ~14M).
+- lq9q18.cd36 (7686296, launched 2026-11-30 16:24) COMPLETED 03:43 at step 374,112 (17.96M). Its probe was queued behind the m4u2 ladder;
+  cell moved to the front of PROBE_FIRST 2026-12-01.
+- Task weights (PI read of m4u2): no harm, mask / roll-mask loss mildly better, probe ~unchanged (pion slightly up), slightly more effective
+  prototypes on the mask term -> PI: use mask 4/8, roll 2/8, unmask 2/8 for the L run. m4u2 probes: cd1 0.4994, cd3 0.5812 (wei5r70son
+  0.497 / 0.5796); uncooled 1.25M 0.5678, 1.66M 0.5853, 2.08M 0.6004.
+- FIRST L RUN DRAFTED (launch = PI call, after the timing test and the lq9q18.cd36 probe): cell P5E.Lc1.lr32wei5r70m4u2son = L hd8 width under
+  relative muP, the wei5r70 Sonata recipe, weights 4/2/2, batch 48, lr 3.2e-3, trunk to epoch 9; branches .lq9 (lr/4, one run from the
+  trunk's epoch_9 to epoch 18, `_dosw_branch(..., end_epoch=18, from_parent=True)`), .lq9q18 (lr/16, 18 -> 36), .lq9q18.cd36 (optional
+  cooldown), .cd9 (cooled read of the trunk). Generator: `_dosw_*` now merge the width through overrides (`dict(WIDTH_S, **overrides)`);
+  every existing config regenerates byte-identically. Not established: the muP transfer of 3.2e-3 on this recipe / constant rate at L;
+  cut epochs taken from S; no S control with both 4/2/2 weights and the staged LR.
+- Timing / memory test 7724516 (trunk config, 4 GPUs, 40 min, save_path sonata/timing_test/, wandb offline).

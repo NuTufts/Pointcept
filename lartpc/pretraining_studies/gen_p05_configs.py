@@ -2128,7 +2128,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
          WD_HOOK_EXTRA=", cooldown_iters=0",          # constant WD 0.04 (no cooldown in the main run)
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (no cooldown in the main run)"),
-         **WIDTH_S, **overrides)
+         **dict(WIDTH_S, **overrides))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     DOSW_CELLS[cell] = dict(run_id=run_id, run_tail=run_tail, epochs=epochs, batch=batch, lr=lr, ga=int(ga),
                             warmup=warmup, momentum=momentum, model_extra=model_extra, runtime_extra=runtime_extra,
@@ -2136,7 +2136,7 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
 
 
 def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, hold_lr=False, lr_cut=None, end_epoch=None,
-                 from_branch=None):
+                 from_branch=None, from_parent=False):
     """Cooldown BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under
     this config (resume=True weight=...), cool down over cooldown_iters and stop at the cooled step.
     Launch (RESUME=0 so the launcher adds no model_last resume):
@@ -2193,6 +2193,14 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
                f"Launch with resume=True weight=<run dir>/model/model_last.pth (RESUME=0 on link 1).")
         n_epoch, hooks_extra = end_epoch, ""
         snaps = [e * ipe for e in range(1, end_epoch + 1) if e * ipe > stop]
+        if from_parent:   # ONE run from the parent's epoch checkpoint (2026-12-01, L): the branch ladder + every epoch after the cut
+            snaps = sorted(set([bstep + round(q * int(cooldown_iters) / 8) for q in (1, 2, 4, 6)] + [stop]
+                               + [e * ipe for e in range(branch_epoch + 1, end_epoch + 1)]))
+            hdr = (f"LR-CUT BRANCH of {parent} in ONE run (2026-12-01): resume from the parent's model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
+                   f"{bstep * c['batch']:,} images), STEP the learning rate to lr/{lr_cut:g} there and hold it to epoch {end_epoch} (step {end_epoch * ipe:,} = "
+                   f"{end_epoch * ipe * c['batch']:,} images);\nteacher momentum {c['momentum']} and WD 0.04 held, no cooldown, no StopAtIter. Snapshots = the S lq9 "
+                   f"branch ladder (1/8, 1/4, 1/2, 3/4, 1 of {int(cooldown_iters):,} steps)\nplus every epoch boundary after the cut. "
+                   f"Launch (RESUME=0): resume=True weight=sonata/p5e/<{parent} run dir>/model/epoch_{branch_epoch}.pth")
     if from_branch:   # NESTED LR cut (PI 2026-11-29): branch off an LR-cut branch at one of ITS epoch checkpoints, own run dir
         ftag, fcut = from_branch
         assert lr_cut and end_epoch and int(cooldown_iters) == 0
@@ -2218,8 +2226,8 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
          WD_HOOK_EXTRA=(", cooldown_iters=0" if (hold_lr or lr_cut) else f", cooldown_iters={cd_opt}, cooldown_start={bstep_opt}"),
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp" + mom_kw),
          HOOKS_EXTRA=hooks_extra,
-         **WIDTH_S, **c.get("overrides", {}))
-    if not end_epoch or from_branch:      # a continuation's cell is already listed under its branch config
+         **dict(WIDTH_S, **c.get("overrides", {})))
+    if not end_epoch or from_branch or from_parent:      # a continuation's cell is already listed under its branch config
         P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2247,7 +2255,7 @@ def _dosw_nested_cooldown(parent, ftag, fcut, branch_epoch, cooldown_iters, tag)
                              f"\n    momentum_cooldown_iters={cd},  # momentum 0.994 until the cooldown, then cosine -> 1"
                              f"\n    momentum_cooldown_start={bstep},"),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # cooled end of the branch (after the snapshot above)\n',
-         **WIDTH_S, **c.get("overrides", {}))
+         **dict(WIDTH_S, **c.get("overrides", {})))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2281,7 +2289,7 @@ def _dosw_restart(parent, branch_tag, branch_epoch, cooldown_iters, end_epoch, r
          WD_HOOK_EXTRA=", cooldown_iters=0",
          EXTRA_MODEL_KWARGS=(f"\n    schedule_warmup_iters={warmup},   # fixed warm-up (steps) for mask size / ratio, teacher temp"
                              f"\n    momentum_cooldown_iters=0,  # constant momentum (stable phase again)"),
-         **WIDTH_S, **c.get("overrides", {}))
+         **dict(WIDTH_S, **c.get("overrides", {})))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2548,7 +2556,7 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
                              f"\n    gram_teacher_refresh_iters={'None' if refresh is None else int(refresh)},  # None = frozen anchor"
                              f"\n    gram_start_iter=0,          # on from the first branch step" + gt_kw),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S, **c.get("overrides", {}))
+         **dict(WIDTH_S, **c.get("overrides", {})))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2648,7 +2656,7 @@ def _mix_branch(parent, branch_epoch, n_epochs, tag, weight, prior="uniform"):
                              f"\n    assignment_mix_weight={weight:g},   # per-point assignment loss mixed into the soft-map loss (every term)"
                              + (f"\n    assignment_mix_prior=\"{prior}\",   # prototype marginal of that term's Sinkhorn target = the Zipf prototype_prior" if prior != "uniform" else "")),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S, **c.get("overrides", {}))
+         **dict(WIDTH_S, **c.get("overrides", {})))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -2696,7 +2704,7 @@ def _rep_branch(parent, branch_epoch, n_epochs, tag, weight, mode="koleo", margi
                              + (f"\n    prototype_repulsion_corr_margin={corr_margin:g},   # hinge on |corr| of the student similarity columns over points (0 = plain Barlow Twins)" if mode == "decorr" else "")
                              + (f"\n    prototype_repulsion_detach_features=True,   # head-only: similarities recomputed from detached up-cast features" if mode == "decorr" and detach else "")),
          HOOKS_EXTRA=f'    dict(type="StopAtIter", stop_iter={stop}),   # end of the branch (after the snapshot above)\n',
-         **WIDTH_S, **c.get("overrides", {}))
+         **dict(WIDTH_S, **c.get("overrides", {})))
     P5E_TIER_CELLS.append((cell, run_id, fname))
     return cell
 
@@ -3016,6 +3024,30 @@ _dosw_continuation(_cell, 36, "pretrain-sonata-p5e-sc12-lr32wei5r70m4u2son-e36-m
                    "probes, per-term held-out losses; never the total loss). Launch with resume=True weight=<run dir>/model/epoch_3.pth.")
 for _ep in (9, 18, 36):
     _dosw_branch(_cell, _ep, round(0.2 * _ep * _ipe48), f"cd{_ep}")
+# FIRST L RUN on the converged S recipe (PI 2026-12-01: "I would like to use this weight config for the L run"). L width in the
+# head_dim-8 family (48..512, heads 6..64, 98.4M params) under relative muP (S base), everything else = the S path that gave
+# the best probe: wei5r70 Sonata (visible-only student, whole-event global views, 5 cm cube mask @ 0.7), task weights mask 4/8,
+# roll_mask 2/8, unmask 2/8, batch 48, momentum 0.994, WD 0.04, 1,560-step warm-up, lr 3.2e-3 (muP transfer of the S rate;
+# verified only on the cosine uniform cells at C/36 and C/12), then the staged LR of the S study: lr/4 from epoch 9 (lq9),
+# lr/16 from epoch 18 (lq9q18), to epoch 36 (S probe at 14.13M: constant 0.630 / lq9 0.645 / lq9q18 0.657). Built from the
+# branch machinery: trunk to epoch 9, lq9 branch in one run to epoch 18 (the S lq9 snapshot ladder + every epoch), lq9q18
+# from the lq9 epoch 18, optional cd36 cooldown from its end and a cd9 cooled read of the trunk. DRAFTED, launch = PI call.
+_cell = "P5E.Lc1.lr32wei5r70m4u2son"
+_dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e-lc1-lr32wei5r70m4u2son-mc-lm-416k.py",
+           "FIRST L RUN on the converged S recipe (PI 2026-12-01), TRUNK: L width (head_dim 8: 48..512, heads 6..64) under relative\n"
+           "muP (S base), Sonata loss with the visible-only student, whole-event global views, 5 cm cube mask @ 0.7, task weights\n"
+           "mask 4/8, roll_mask 2/8, unmask 2/8, batch 48 (12 per rank on 4 GPUs), lr 3.2e-3 after a 1,560-step warm-up, teacher\n"
+           "momentum 0.994, WD 0.04, constant (no cooldown) for 9 epochs (3,741,120 images). The staged LR continues in the branches:\n"
+           "<cell>.lq9 (lr/4, epochs 9-18) and <cell>.lq9q18 (lr/16, epochs 18-36); S twin path = P5E.Sc12.lr32wei5r70son (+ .lq9,\n"
+           ".lq9q18; task weights 2/2/4 there) and P5E.Sc12.lr32wei5r70m4u2son (same weights, constant LR).",
+           lr=3.2e-3, epochs=9, batch=48, momentum="0.994", model_extra=MUP_REL_S_BASE["MODEL_EXTRA"],
+           objective_extra=SONATA_VISIBLE_EXTRA,
+           overrides=dict(WIDTH_L_HD8, BACKBONE_EXTRA=MUP_REL_S_BASE["BACKBONE_EXTRA"], MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7",
+                          GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8", ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
+_dosw_branch(_cell, 9, round(0.2 * 9 * _ipe48), "cd9")
+_dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=18, from_parent=True)
+_dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
+_dosw_nested_cooldown(_cell, "lq9q18", 16, 36, round(0.2 * 36 * _ipe48), "cd36")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
