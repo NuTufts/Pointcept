@@ -791,3 +791,9 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Loss: the test passed the end of the 1,560-step warm-up and ran ~740 steps at lr 3.2e-3. Total loss by 250-step window 7.95, 6.62, 5.45, 5.11, 5.12, 5.27, 5.41, 5.36, 5.34 against L 7.96, 6.68, 5.51, 5.20, 5.21, 5.38, 5.52, 5.47, 5.45: same shape, XL 0.06-0.11 lower. Same rate transfers so far (short read).
 - 4x params (L -> XL) cost only 1.78x in step time, so the GPUs are not yet saturated at 12 events/rank. XXL (~1.4B) therefore brackets at 2x-4x XL = 4-8 s/step on 4 GPUs (10 epochs = 4-8 days); 8 GPUs unmeasured.
 - Scratch dir sonata/timing_test/XL_m4u2 removed. XL trunk launch and an 8-GPU repeat stay the PI's call.
+
+### 2026-12-02 16:45 — XL trunk launched (PI call)
+
+- `P5E.XLc1.lr32wei5r70m4u2son` trunk to epoch 9: link 1 7815496 (2-day limit, ~43 h expected), link 2 7815497 (afternotok, 16 h). No cooldown, no branch watcher; the lr/4 branch from epoch 9 is a separate PI call.
+- 4 B200 are free on pax184; the 12-GPU cap is the only block (L branch 4 + S link 4 + 4 probes). MAX_PROBE set to 0 until the trunk starts, then restored to 4 by a session watcher (check pacer.conf line 40 if the session dies first).
+- Cap conflict ahead: with L branch + XL running, the S cd36 branch (7807652, 4 GPUs, on dependency) and probes compete for the last 4 slots until the L branch ends (~2026-12-03 evening).
