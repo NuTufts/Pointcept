@@ -1,0 +1,28 @@
+<title>LArTPC Sonata Study Digest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column, lab-notebook register; tables are the data, set in mono tabular figures */
+:root { --bg:#f7f8f6; --panel:#ffffff; --fg:#1b2422; --muted:#5a6663; --rule:#d5dbd7; --accent:#0d6b62; --code:#e9eeeb;
+  --text:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121716; --panel:#1a2120; --fg:#e3e9e6; --muted:#9aa8a4; --rule:#2f3a38; --accent:#5cc4b7; --code:#232c2a; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#121716; --panel:#1a2120; --fg:#e3e9e6; --muted:#9aa8a4; --rule:#2f3a38; --accent:#5cc4b7; --code:#232c2a; color-scheme:dark }
+body { background:var(--bg); color:var(--fg); font-family:var(--text); font-size:16px; line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:2rem 4rem; }
+main { max-width:54rem; margin:0 auto; display:flex; flex-direction:column; gap:.9rem; min-width:0; }
+h1 { font-size:1.7rem; line-height:1.2; font-weight:600; margin:0; text-wrap:balance; }
+h2 { font-size:1.25rem; font-weight:600; margin:1.6rem 0 0; padding-top:1rem; border-top:2px solid var(--fg); text-wrap:balance; }
+h3 { font-size:1.02rem; font-weight:600; margin:.8rem 0 0; color:var(--accent); text-wrap:balance; }
+p, ul, ol { margin:0; max-width:46rem; } ul, ol { padding-left:1.3rem; display:flex; flex-direction:column; gap:.35rem; }
+code { font-family:var(--mono); font-size:.86em; background:var(--code); padding:.08em .3em; border-radius:3px; overflow-wrap:anywhere; }
+.tw { overflow-x:auto; background:var(--panel); border:1px solid var(--rule); border-radius:4px; }
+table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; padding:.4rem .7rem; border-bottom:1px solid var(--rule); vertical-align:top; }
+th { font-weight:600; color:var(--muted); font-size:.78rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+tbody tr:last-child td { border-bottom:0; }
+nav { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:.88rem; }
+nav span { color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-size:.75rem; align-self:center; }
+a { color:var(--accent); } a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.note { background:var(--panel); border:1px solid var(--rule); border-left:4px solid var(--accent); padding:.8rem 1rem; display:flex; flex-direction:column; gap:.5rem; font-size:.93rem; }
+.note ul { gap:.2rem; }
+</style>
