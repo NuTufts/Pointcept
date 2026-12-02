@@ -3048,6 +3048,23 @@ _dosw_branch(_cell, 9, round(0.2 * 9 * _ipe48), "cd9")
 _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=18, from_parent=True)
 _dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
 _dosw_nested_cooldown(_cell, "lq9q18", 16, 36, round(0.2 * 36 * _ipe48), "cd36")
+# XL on the same recipe (PI 2026-12-02: model size is the scaling axis to investigate; past ~epoch 10 the large models are
+# taken to be in the saturation region). Identical to the L cell except the width: XL head_dim-8 family (96..960, heads
+# 12..120, 347.5M backbone / 359.3M student) under relative muP from the S base (m = 6). Trunk to epoch 9 at constant LR is
+# the scaling point; the lq9 / lq9q18 branch configs are drafted for completeness only. DRAFTED, launch = PI call.
+_cell = "P5E.XLc1.lr32wei5r70m4u2son"
+_dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-mc-lm-416k.py",
+           "XL RUN on the converged S recipe (PI 2026-12-02), TRUNK: XL width (head_dim 8: 96..960, heads 12..120) under relative\n"
+           "muP (S base, m = 6), Sonata loss with the visible-only student, whole-event global views, 5 cm cube mask @ 0.7, task\n"
+           "weights mask 4/8, roll_mask 2/8, unmask 2/8, batch 48 (12 per rank on 4 GPUs), lr 3.2e-3 after a 1,560-step warm-up,\n"
+           "teacher momentum 0.994, WD 0.04, constant (no cooldown) for 9 epochs (3,741,120 images). Width twin of\n"
+           "P5E.Lc1.lr32wei5r70m4u2son (L) and P5E.Sc12.lr32wei5r70m4u2son (S); optional staged-LR branches <cell>.lq9 / .lq9q18.",
+           lr=3.2e-3, epochs=9, batch=48, momentum="0.994", model_extra=MUP_REL_S_BASE["MODEL_EXTRA"],
+           objective_extra=SONATA_VISIBLE_EXTRA,
+           overrides=dict(WIDTH_XL_HD8, BACKBONE_EXTRA=MUP_REL_S_BASE["BACKBONE_EXTRA"], MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7",
+                          GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8", ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
+_dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=18, from_parent=True)
+_dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
