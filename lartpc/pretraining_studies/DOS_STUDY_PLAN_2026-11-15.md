@@ -814,3 +814,9 @@ PI: the new plots separate far better than anything seen before; how much is the
 - So these probes differ from every earlier probe in GPU (B200 vs A100) AND attention backend (flash_attn vs xformers). Cross-check: the 4.16M snapshot (A100 result 0.6930) reruns on B200 as 7827168 into exp/probes_b200check/ with heads under probe_heads_b200check (the A100 head is not overwritten).
 - Speed: ~0.45 s/step, about 1.5 h per probe with four running.
 - Epoch 17 and 18 snapshots still need a hand submission when they appear (the pacer would send them to A100).
+
+### 2026-12-03 11:15 — B200 probe cross-check passes; first L lq9 points
+
+- Cross-check (4.16M snapshot): A100 + xformers 0.6930 final (0.6942 at the previous evaluation) vs B200 + flash_attn 0.6930 (0.6942); per-class IoU equal to 1e-4. B200 probes sit on the same curve.
+- L lq9 final mIoU: 3.93M 0.6913, 4.16M 0.6930, 4.49M 0.6946, 5.40M 0.6972, 6.65M 0.6980 (trunk end 3.74M 0.6865). +0.0115 over the trunk end, of which +0.008 in the first 0.75M images; +0.0008 over the last 1.25M. S lq9 over the same span: 0.6215 -> 0.6411 (S 2/2/4 trunk; +0.020).
+- 7.07M submitted (7828747); 7.48M is submitted by a session watcher when the snapshot appears. Helper: probe_orchestration/sub_lq9_b200.sh <images>.
