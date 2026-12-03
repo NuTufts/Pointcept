@@ -807,3 +807,10 @@ PI: the new plots separate far better than anything seen before; how much is the
 - muP reminder: the nominal rate is shared across widths; hidden and output weights get lr x 1/m_in inside the optimizer (m = 3 for L, 6 for XL). The brackets that validated the transfer (M and L at C/4, L at C/36) were on the old recipe; the new recipe has no L bracket.
 - XL trunk (7815496) epoch 4: mask term by epoch 4.936, 4.737, 4.614 against L 5.041, 4.795, 4.711; below L throughout, no instability.
 - pax185 is draining (reboot pending); the L branch on it has ~4 h left and should finish.
+
+### 2026-12-03 09:00 — L lq9 probes moved to B200 (PI call)
+
+- The four pending A100 probes (7817685, 7817814, 7824439, 7827056) were cancelled and all ten remaining lq9 snapshots (4.12M .. 6.65M) submitted by hand to the blackwell partition: jobs 7827169-78, cu128 container, same probe config and options plus `model.backbone.backbone.flash_backend=flash_attn` (the cu128 container has no xformers; the first attempt 7827150-62 failed on that assertion in seconds). `.submitted` files written so the pacer skips them.
+- So these probes differ from every earlier probe in GPU (B200 vs A100) AND attention backend (flash_attn vs xformers). Cross-check: the 4.16M snapshot (A100 result 0.6930) reruns on B200 as 7827168 into exp/probes_b200check/ with heads under probe_heads_b200check (the A100 head is not overwritten).
+- Speed: ~0.45 s/step, about 1.5 h per probe with four running.
+- Epoch 17 and 18 snapshots still need a hand submission when they appear (the pacer would send them to A100).
