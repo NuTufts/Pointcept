@@ -832,3 +832,15 @@ PI: the new plots separate far better than anything seen before; how much is the
 - XL trunk snapshots 24k .. 1.25M had no probes yet. All nine submitted to B200 by hand (7828907-15; helper probe_orchestration/sub_probe_b200.sh <run_id> <probe_cfg> <images>): 1.25M, 0.83M, 0.42M, 0.19M run first; the other five start after the L continuation 7828865 starts (--dependency=after). A session loop submits each new XL epoch snapshot to B200 as it appears (log logs/xl_b200_probe_loop.log); P5E.XLc1.lr32wei5r70m4u2son is first in the pacer's PROBE_FIRST as the A100 fallback.
 - Remaining L lq9 probes (5.24M, 5.82M, 6.24M, 7.07M, 7.48M) stay held until the L continuation is running.
 - Only pax184 has usable B200s while pax185 drains for its reboot: XL trunk 4 + 4 for probes / the L continuation.
+
+### 2026-12-03 13:15 — pax185 back; L continuation running; prototype-ratio check
+
+- pax185 rebooted and returned on its own after the L lr/4 branch (7805269) COMPLETED at 12:49. No admin action needed.
+- L constant-rate continuation 7828865 started 13:07 on pax185: resumed from epoch_9.pth, stepping at epoch 10/18,
+  Lr 0.00320 (constant), ~0.94 s/step, ends ~2026-12-04 09:30. Link 2 = 7828866.
+- Probe order: XL probes ahead of the remaining L lq9 probes (lq9 pending jobs set to nice=1000). First XL probe
+  (1.25M images, 7828907) running; lq9 4.57M / 4.86M / 4.99M finishing.
+- Prototype-ratio check for the queued S prototype study (PI question): DINOv3 ViT-7B patch head = 98,304 prototypes on
+  ~315k masked patch tokens per step (~3 per prototype); ours = 4,096 prototypes on ~37k-124k (mask terms) / ~94k
+  (unmask) head points per step at batch 48 (~10-30 per prototype; CPU count over 300 events, an estimate). Gap is
+  ~3-10x, so x4 (16,384) about matches DINOv3 and x10 (40,960) goes slightly past. Suggested scan: 16,384 and 40,960.
