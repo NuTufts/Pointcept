@@ -3052,6 +3052,14 @@ _dosw_nested_cooldown(_cell, "lq9q18", 16, 36, round(0.2 * 36 * _ipe48), "cd36")
 # taken to be in the saturation region). Identical to the L cell except the width: XL head_dim-8 family (96..960, heads
 # 12..120, 347.5M backbone / 359.3M student) under relative muP from the S base (m = 6). Trunk to epoch 9 at constant LR is
 # the scaling point; the lq9 / lq9q18 branch configs are drafted for completeness only. DRAFTED, launch = PI call.
+# CONSTANT-RATE CONTINUATION of the L trunk (PI 2026-12-03): does the trunk slow down by itself over epochs 9-18, i.e. did the
+# lr/4 cut (.lq9: +0.0115 probe by 6.65M, nearly flat after 5.4M) cut off improvement? Same run dir, from model/epoch_9.pth.
+_dosw_continuation("P5E.Lc1.lr32wei5r70m4u2son", 18, "pretrain-sonata-p5e-lc1-lr32wei5r70m4u2son-e18-mc-lm-416k.py",
+                   "L on the converged recipe, CONSTANT-RATE CONTINUATION (PI 2026-12-03) of the P5E.Lc1.lr32wei5r70m4u2son trunk from\n"
+                   "model/epoch_9.pth to epoch 18 (7,482,240 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
+                   "WD 0.04, no cooldown); same run dir. Control for the lr/4 branch .lq9 over the same epochs: read the probe at matched\n"
+                   "images. Launch with resume=True weight=<run dir>/model/epoch_9.pth.")
+
 _cell = "P5E.XLc1.lr32wei5r70m4u2son"
 _dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-mc-lm-416k.py",
            "XL RUN on the converged S recipe (PI 2026-12-02), TRUNK: XL width (head_dim 8: 96..960, heads 12..120) under relative\n"
