@@ -844,3 +844,12 @@ PI: the new plots separate far better than anything seen before; how much is the
   ~315k masked patch tokens per step (~3 per prototype); ours = 4,096 prototypes on ~37k-124k (mask terms) / ~94k
   (unmask) head points per step at batch 48 (~10-30 per prototype; CPU count over 300 events, an estimate). Gap is
   ~3-10x, so x4 (16,384) about matches DINOv3 and x10 (40,960) goes slightly past. Suggested scan: 16,384 and 40,960.
+
+### 2026-12-03 16:10 — first XL probe points
+
+- XL trunk probes (final mIoU, B200 route): 0.19M 0.5069, 0.42M 0.5722, 0.83M 0.6186, 1.25M 0.6468 (1.66M 0.6595 interim).
+  L at the same points 0.4774 / 0.5421 / 0.5924 / 0.6198 (1.66M 0.6493); S 0.4282 / 0.4858 / 0.5441 / 0.5678.
+  XL - L = +0.030 / +0.030 / +0.026 / +0.027; L - S = +0.049 / +0.056 / +0.048 / +0.052.
+- Per class at 1.25M (XL / L): pion 0.380 / 0.350, michel 0.503 / 0.459, led 0.565 / 0.527 (led is XL's largest relative gain).
+- Figure exp/probes/analysis/XLc1_wei5r70m4u2son_probe_vs_images_2026-12-03.png.
+- L lq9 additional points: 4.12M 0.6925, 4.57M 0.6952, 4.86M 0.6962, 4.99M 0.6961.
