@@ -797,3 +797,13 @@ PI: the new plots separate far better than anything seen before; how much is the
 - `P5E.XLc1.lr32wei5r70m4u2son` trunk to epoch 9: link 1 7815496 (2-day limit, ~43 h expected), link 2 7815497 (afternotok, 16 h). No cooldown, no branch watcher; the lr/4 branch from epoch 9 is a separate PI call.
 - 4 B200 are free on pax184; the 12-GPU cap is the only block (L branch 4 + S link 4 + 4 probes). MAX_PROBE set to 0 until the trunk starts, then restored to 4 by a session watcher (check pacer.conf line 40 if the session dies first).
 - Cap conflict ahead: with L branch + XL running, the S cd36 branch (7807652, 4 GPUs, on dependency) and probes compete for the last 4 slots until the L branch ends (~2026-12-03 evening).
+
+### 2026-12-03 09:15 — L lr/4 branch status; is the L / XL rate too high?
+
+- Figure exp/probes/analysis/Lc1_wei5r70m4u2son_probe_vs_images_2026-12-03.png (L trunk + lq9 branch against the S series, x to 15M).
+- L lq9 branch (7805269) is at epoch 17 of 18 but only two probes are complete: 3.93M 0.6913, 4.16M 0.6930 (trunk end 3.74M 0.6865). Four more (4.12M, 4.49M, 6.24M, 6.65M) are pending on A100 priority (est. start 14:30-19:00); epochs 12-14 and 17-18 not yet submitted. No verdict on a probe plateau yet.
+- Train loss, second half of each epoch (mask / roll / unmask): L trunk ep 9 4.542 / 4.569 / 3.769; lq9 ep 10 4.411 / 4.438 / 3.648, ep 13 4.392 / 4.419 / 3.598, ep 16 4.383 / 4.409 / 3.571. The step at the cut is -0.131 on the mask term, then -0.03 over six epochs; the unmask term keeps falling slowly.
+- Same read on S (wei5r70son -> .lq9): mask term 4.841 -> 4.715 at the cut (-0.126), then -0.05 over three epochs. The L step equals the S step, so L at nominal 3.2e-3 is no further above its noise floor than S is.
+- muP reminder: the nominal rate is shared across widths; hidden and output weights get lr x 1/m_in inside the optimizer (m = 3 for L, 6 for XL). The brackets that validated the transfer (M and L at C/4, L at C/36) were on the old recipe; the new recipe has no L bracket.
+- XL trunk (7815496) epoch 4: mask term by epoch 4.936, 4.737, 4.614 against L 5.041, 4.795, 4.711; below L throughout, no instability.
+- pax185 is draining (reboot pending); the L branch on it has ~4 h left and should finish.
