@@ -914,3 +914,9 @@ PI: the new plots separate far better than anything seen before; how much is the
 - P5E.Sc4.lr32wei5r70m4u2p32kson (7856226): step 4,848 of epoch 1 at 11:48, mean 0.765 s/step (faster than the
   0.89 of the short test), peak sampled memory 70.8 GB/rank (52 samples; the 2-sample test figure of 52 GB was low).
   Pacer submits its probes on the A100 route with the prototype option (24k, 48k running, 192k pending).
+
+### 2026-12-04 12:30 — L trunk 7.48M final; XL / L probe ladders complete
+
+- L trunk 7.48M final 0.6983 vs lq9 0.6986 (-0.0003). End of the comparison: the lr/4 cut gave a one-off step that the
+  constant-rate trunk closes by 7.5M; both end at ~0.698. XL 3.74M 0.7042 is above both at half the images.
+- Figures regenerated with all points final.
