@@ -871,3 +871,9 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Continuation gained +0.006 over 3.74M -> 4.99M (0.6865 -> 0.6926); lq9 gained +0.010 over the same span, of which
   +0.0065 in the first epoch after the cut. Both arms slow; the cut gave a one-off step, it did not cut off improvement.
 - XL 2.49M interim (62/64) 0.6867 vs L 0.6712.
+
+### 2026-12-04 01:10 — figures updated (XL to 2.49M; L trunk vs lq9 zoom)
+
+- XL 2.49M final 0.6905 (pion 0.433) vs L 0.6712 (0.403): XL - L = +0.019 (was +0.030 at 0.2-0.4M, +0.023 at 1.66M, +0.021 at 2.08M).
+- lq9 5.24M final 0.6979. Continuation 5.40M interim (56/64) 0.6957 vs lq9 0.6972.
+- Figures exp/probes/analysis/XLc1_wei5r70m4u2son_probe_vs_images_2026-12-04.png and Lc1_trunk_vs_lq9_zoom_2026-12-04.png.
