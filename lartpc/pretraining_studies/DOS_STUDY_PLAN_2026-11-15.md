@@ -853,3 +853,13 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Per class at 1.25M (XL / L): pion 0.380 / 0.350, michel 0.503 / 0.459, led 0.565 / 0.527 (led is XL's largest relative gain).
 - Figure exp/probes/analysis/XLc1_wei5r70m4u2son_probe_vs_images_2026-12-03.png.
 - L lq9 additional points: 4.12M 0.6925, 4.57M 0.6952, 4.86M 0.6962, 4.99M 0.6961.
+
+### 2026-12-03 21:20 — first L continuation probe vs the lr/4 branch; XL through 2.08M
+
+- L constant-rate continuation (7828865), first final probe at 4.16M: 0.6877 (trunk 3.74M 0.6865, so +0.0012 in one
+  epoch). lq9 at 4.16M: 0.6930 -> continuation - lq9 = -0.005 (every class <= 0; gamma -0.010, pion/proton -0.008).
+  Against the trunk trend line (fit 1.66-3.74M, rms 0.0015) lq9 was 0.000 at 4.16M, so the constant-rate trunk is
+  ~-0.005 below its own trend one epoch later. Interim 4.57M (30/64) 0.6902 vs lq9 0.6952.
+  Continuation probes were NOT picked up by the pacer; loop logs/l_e18_b200_probe_loop.log submits them to B200.
+- XL final probes: 24k 0.3673, 48k 0.4139, 96k 0.4576, 192k 0.5069, 384k 0.5664, 416k 0.5722, 768k 0.6138, 831k 0.6186,
+  1.25M 0.6468, 1.66M 0.6718, 2.08M 0.6837. XL - L = +0.021 .. +0.032 (2.08M: +0.021; pion 0.423 vs 0.395).
