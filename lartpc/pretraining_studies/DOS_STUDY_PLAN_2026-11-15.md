@@ -929,3 +929,8 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Test 7860687 (4 B200, ~950 steps): 0.79 s/step (-> ~17 h for 9 epochs), 18.5 GB/rank (3 samples), no errors.
   Probe test 7860974 (midwidth cfg, mup_base_head_dim=8, B200): missing keys = seg_head only, no unexpected; trains.
   Both cancelled, scratch dirs removed. PROBE_MAP "P5E.Mc1" already matches. Launch = PI call.
+
+### 2026-12-04 14:10 — M run LAUNCHED (PI call)
+
+- P5E.Mc1.lr32wei5r70m4u2son link1 7862468 (4 B200, pax184, 24 h limit, ~17 h expected) + resume link 7862469 (afternotok).
+  Added to pacer PROBE_FIRST (second, after the 32,768-prototype cell). Read: probe at matched images vs S / L / XL trunks.
