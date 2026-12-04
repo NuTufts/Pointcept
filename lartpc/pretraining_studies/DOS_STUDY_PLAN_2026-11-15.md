@@ -905,3 +905,12 @@ PI: the new plots separate far better than anything seen before; how much is the
   First in PROBE_FIRST; the pacer probes it on A100 as the twin was.
 - Reading: probe / LDA / occupancy at matched images vs the twin; never the loss. The hook's argmax effP is capped by
   points per step (~124k) so read it as a fraction, not against 32,768.
+
+### 2026-12-04 11:55 — XL final probe; L trunk 7.07M; 32,768-prototype run status
+
+- XL 3.74M (end of 9 epochs) probe final 0.7042 (7854863). XL - L at 3.74M = +0.018. XL ladder complete.
+- L continuation 7828865 COMPLETED 10:17 (epoch 18, 7.48M). Trunk 7.07M final 0.6970 vs lq9 0.6978 (-0.001);
+  trunk 7.48M probe 7855785 still running (interim 42/64 0.6993; lq9 0.6986).
+- P5E.Sc4.lr32wei5r70m4u2p32kson (7856226): step 4,848 of epoch 1 at 11:48, mean 0.765 s/step (faster than the
+  0.89 of the short test), peak sampled memory 70.8 GB/rank (52 samples; the 2-sample test figure of 52 GB was low).
+  Pacer submits its probes on the A100 route with the prototype option (24k, 48k running, 192k pending).
