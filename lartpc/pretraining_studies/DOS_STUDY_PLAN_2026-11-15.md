@@ -877,3 +877,14 @@ PI: the new plots separate far better than anything seen before; how much is the
 - XL 2.49M final 0.6905 (pion 0.433) vs L 0.6712 (0.403): XL - L = +0.019 (was +0.030 at 0.2-0.4M, +0.023 at 1.66M, +0.021 at 2.08M).
 - lq9 5.24M final 0.6979. Continuation 5.40M interim (56/64) 0.6957 vs lq9 0.6972.
 - Figures exp/probes/analysis/XLc1_wei5r70m4u2son_probe_vs_images_2026-12-04.png and Lc1_trunk_vs_lq9_zoom_2026-12-04.png.
+
+### 2026-12-04 09:30 — XL trunk COMPLETED (9 epochs); L continuation vs lq9 through 6.65M
+
+- XL trunk 7815496 COMPLETED 09:26 (39 h 25 min on 4 B200); resume link 7815497 auto-cancelled. Final 3.74M probe 7854863 running.
+- XL final probes: 2.49M 0.6905, 2.91M 0.6969, 3.33M 0.6999 (pion 0.4527). XL - L = +0.019 / +0.019 / +0.017.
+  XL at 3.33M (0.6999) is already above the L lq9 branch's end value (7.48M 0.6986).
+- L continuation | lq9 (final mIoU): 4.16M 0.6877 | 0.6930; 4.57M 0.6914 | 0.6952; 4.99M 0.6926 | 0.6961; 5.40M 0.6940 | 0.6972;
+  5.82M 0.6962 | 0.6980; 6.24M 0.6964 | 0.6976; 6.65M 0.6956 | 0.6980. Gap -0.005 -> -0.001..-0.002: the constant-rate
+  trunk catches up to within noise; lq9 is flat from 5.24M (0.6979) to 7.48M (0.6986). The S prediction (constant rate
+  falls further behind) does NOT hold for L.
+- 8 GPUs free after XL; next XL step (lq9 branch / continuation) = PI call.
