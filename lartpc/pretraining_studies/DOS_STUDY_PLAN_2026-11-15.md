@@ -863,3 +863,11 @@ PI: the new plots separate far better than anything seen before; how much is the
   Continuation probes were NOT picked up by the pacer; loop logs/l_e18_b200_probe_loop.log submits them to B200.
 - XL final probes: 24k 0.3673, 48k 0.4139, 96k 0.4576, 192k 0.5069, 384k 0.5664, 416k 0.5722, 768k 0.6138, 831k 0.6186,
   1.25M 0.6468, 1.66M 0.6718, 2.08M 0.6837. XL - L = +0.021 .. +0.032 (2.08M: +0.021; pion 0.423 vs 0.395).
+
+### 2026-12-04 00:05 — L continuation vs lr/4 branch, three matched points
+
+- Final mIoU (pion), continuation | lq9: 4.16M 0.6877 (0.4336) | 0.6930 (0.4411); 4.57M 0.6914 (0.4346) | 0.6952 (0.4379);
+  4.99M 0.6926 (0.4362) | 0.6961 (0.4398). Gap -0.0053 / -0.0038 / -0.0035.
+- Continuation gained +0.006 over 3.74M -> 4.99M (0.6865 -> 0.6926); lq9 gained +0.010 over the same span, of which
+  +0.0065 in the first epoch after the cut. Both arms slow; the cut gave a one-off step, it did not cut off improvement.
+- XL 2.49M interim (62/64) 0.6867 vs L 0.6712.
