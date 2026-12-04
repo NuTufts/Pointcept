@@ -3090,6 +3090,20 @@ _dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e
                           GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8", ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
 _dosw_branch(_cell, 9, 2 * round(0.2 * 9 * _ipe48), "lq9", lr_cut=4, end_epoch=18, from_parent=True)
 _dosw_branch(_cell, 18, 0, "lq9q18", lr_cut=16, end_epoch=36, from_branch=("lq9", 4))
+# M on the same recipe (PI 2026-12-04): the fourth point of the model-width scaling study (S / M / L / XL at 9 epochs).
+# Identical to the L and XL trunk cells except the width: M head_dim-8 family (24..256, heads 3..32) under relative muP from
+# the S base (m = 1.5). Trunk to epoch 9 at constant LR, no branches. Probe: PROBE_MAP "P5E.Mc1" (midwidth + mup_base_head_dim=8).
+_dosw_cell("P5E.Mc1.lr32wei5r70m4u2son", "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup",
+           "pretrain-sonata-p5e-mc1-lr32wei5r70m4u2son-mc-lm-416k.py",
+           "M RUN on the converged S recipe (PI 2026-12-04), TRUNK: M width (head_dim 8: 24..256, heads 3..32) under relative\n"
+           "muP (S base, m = 1.5), Sonata loss with the visible-only student, whole-event global views, 5 cm cube mask @ 0.7, task\n"
+           "weights mask 4/8, roll_mask 2/8, unmask 2/8, batch 48 (12 per rank on 4 GPUs), lr 3.2e-3 after a 1,560-step warm-up,\n"
+           "teacher momentum 0.994, WD 0.04, constant (no cooldown) for 9 epochs (3,741,120 images). Width twin of\n"
+           "P5E.Lc1.lr32wei5r70m4u2son (L), P5E.XLc1.lr32wei5r70m4u2son (XL) and P5E.Sc12.lr32wei5r70m4u2son (S).",
+           lr=3.2e-3, epochs=9, batch=48, momentum="0.994", model_extra=MUP_REL_S_BASE["MODEL_EXTRA"],
+           objective_extra=SONATA_VISIBLE_EXTRA,
+           overrides=dict(WIDTH_M, BACKBONE_EXTRA=MUP_REL_S_BASE["BACKBONE_EXTRA"], MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7",
+                          GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8", ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

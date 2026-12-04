@@ -920,3 +920,12 @@ PI: the new plots separate far better than anything seen before; how much is the
 - L trunk 7.48M final 0.6983 vs lq9 0.6986 (-0.0003). End of the comparison: the lr/4 cut gave a one-off step that the
   constant-rate trunk closes by 7.5M; both end at ~0.698. XL 3.74M 0.7042 is above both at half the images.
 - Figures regenerated with all points final.
+
+### 2026-12-04 14:00 — M cell on the converged recipe CONFIGURED (not launched)
+
+- PI 2026-12-04: configure M so the width study has four points (S / M / L / XL at 9 epochs).
+- Cell P5E.Mc1.lr32wei5r70m4u2son (configs/lartpc/p05/pretrain-sonata-p5e-mc1-lr32wei5r70m4u2son-mc-lm-416k.py): identical to the
+  L trunk config except width (24..256, heads 3..32, relative muP m = 1.5), save path, header. 9 epochs, constant lr 3.2e-3.
+- Test 7860687 (4 B200, ~950 steps): 0.79 s/step (-> ~17 h for 9 epochs), 18.5 GB/rank (3 samples), no errors.
+  Probe test 7860974 (midwidth cfg, mup_base_head_dim=8, B200): missing keys = seg_head only, no unexpected; trains.
+  Both cancelled, scratch dirs removed. PROBE_MAP "P5E.Mc1" already matches. Launch = PI call.
