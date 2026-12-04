@@ -888,3 +888,20 @@ PI: the new plots separate far better than anything seen before; how much is the
   trunk catches up to within noise; lq9 is flat from 5.24M (0.6979) to 7.48M (0.6986). The S prediction (constant rate
   falls further behind) does NOT hold for L.
 - 8 GPUs free after XL; next XL step (lq9 branch / continuation) = PI call.
+
+### 2026-12-04 10:50 — S prototype-count run LAUNCHED (32,768 prototypes, 9 epochs)
+
+- PI 2026-12-04: "a power of two near 40k", S at 9 epochs, temperatures and LR unchanged (as DINOv3), make model /
+  monitoring / probe work, short test, then launch. K = 32,768 (2^15, x8).
+- Cell P5E.Sc4.lr32wei5r70m4u2p32kson = P5E.Sc12.lr32wei5r70m4u2son with head_num_prototypes=32768, epochs 9
+  (config diff vs the twin: save_path, epoch, snapshot ladder, prototype count only).
+- Changes: (1) generator cell; (2) PrototypeUsageLogger softmax chunk scales as 65,536 x 4,096 / K rows (unchanged at
+  K <= 4,096); (3) PROBE_MAP entry with model.backbone.head_num_prototypes=32768 + EXTRA_OPTS in sub_probe_b200.sh.
+  No model / loss change.
+- Tests: 7856106 (4 B200, ~650 steps): 0.89 s/step (4,096 twin 0.63), peak sampled 52 GB / rank (2 samples only), loss
+  falling through the warm-up (7.6 at step 650; ln K = 10.40), hook prints effP / H_point for all four heads.
+  Probe 7856210 on the step-500 snapshot: loads with no unexpected keys and trains. Both cancelled, scratch dirs removed.
+- Run: link1 7856226 (4 B200 pax185, started 10:46, ~19.2 h -> ends ~06:00 on 2026-12-05), link2 7856227 (afternotok).
+  First in PROBE_FIRST; the pacer probes it on A100 as the twin was.
+- Reading: probe / LDA / occupancy at matched images vs the twin; never the loss. The hook's argmax effP is capped by
+  points per step (~124k) so read it as a fraction, not against 32,768.

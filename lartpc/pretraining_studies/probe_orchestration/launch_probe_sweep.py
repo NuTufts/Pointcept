@@ -100,6 +100,9 @@ PROBE_MAP = [
      ["model.backbone.backbone.mup_base_head_dim=8"]),
     ("P5E.XLc1", "configs/lartpc/p05/linearprobe-sonata-p5e-xlhd8-tufts.py",
      ["model.backbone.backbone.mup_base_head_dim=8"]),
+    # 32,768-prototype S cell (PI 2026-12-04): the probe builds the pretraining heads, so the count must match.
+    ("P5E.Sc4.lr32wei5r70m4u2p32kson", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py",
+     ["model.backbone.head_num_prototypes=32768"]),
     ("P5E.S", "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py", []),
     ("P5E.M", "configs/lartpc/p05/linearprobe-sonata-p5e-midwidth-tufts.py", []),
     ("P5E.L", "configs/lartpc/p05/linearprobe-sonata-p05-mc-noghost-tufts.py", []),

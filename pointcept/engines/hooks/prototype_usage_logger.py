@@ -195,8 +195,11 @@ class PrototypeUsageLogger(HookBase):
                 temp = 0.07
             soft_sum = torch.zeros(output.shape[-1], dtype=torch.float64, device=output.device)
             ent_sum = torch.zeros((), dtype=torch.float64, device=output.device)
-            for i in range(0, output.shape[0], 65536):
-                p = torch.softmax(output[i:i + 65536].float() / float(temp), dim=-1)
+            # rows per chunk scale inversely with the prototype count (65,536 rows at K = 4,096, as before), so the
+            # chunk softmax stays ~1 GB at any K (2026-12-04: K = 32,768 cell)
+            chunk = max(1024, 65536 * 4096 // max(int(output.shape[-1]), 1)) if output.shape[-1] > 4096 else 65536
+            for i in range(0, output.shape[0], chunk):
+                p = torch.softmax(output[i:i + chunk].float() / float(temp), dim=-1)
                 soft_sum += p.sum(0).double()
                 ent_sum += -(p * torch.log(p.clamp(min=1e-30))).sum().double()
             n_local = torch.tensor(float(output.shape[0]), dtype=torch.float64, device=output.device)

@@ -3060,6 +3060,23 @@ _dosw_continuation("P5E.Lc1.lr32wei5r70m4u2son", 18, "pretrain-sonata-p5e-lc1-lr
                    "WD 0.04, no cooldown); same run dir. Control for the lr/4 branch .lq9 over the same epochs: read the probe at matched\n"
                    "images. Launch with resume=True weight=<run dir>/model/epoch_9.pth.")
 
+# PROTOTYPE-COUNT test on S (PI 2026-12-04): head_num_prototypes 4,096 -> 32,768 (2^15, x8; "a power of two near 40k"),
+# towards the DINOv3 points-per-prototype regime (ours ~10-30 head points per prototype per step at 4,096; DINOv3 iBOT ~3).
+# Everything else = P5E.Sc12.lr32wei5r70m4u2son (temperatures 0.04 -> 0.07 / 0.1 and lr 3.2e-3 unchanged, as DINOv3 does at
+# 65k-262k prototypes), run as ONE 9-epoch cell (3,741,120 images): the PI expects any gain late, after the many prototypes
+# are fitted. Loss is NOT comparable with the 4,096 cells (ln K 8.32 -> 10.40): read probe / LDA / occupancy at matched
+# images. Probes need model.backbone.head_num_prototypes=32768 (PROBE_MAP entry in launch_probe_sweep.py).
+_dosw_cell("P5E.Sc4.lr32wei5r70m4u2p32kson", "mc_lm_416k_c4_lr32_wei5r70m4u2_p32k_son",
+           "pretrain-sonata-p5e-sc4-lr32wei5r70m4u2p32kson-mc-lm-416k.py",
+           "PROTOTYPE-COUNT test (PI 2026-12-04): the converged S recipe P5E.Sc12.lr32wei5r70m4u2son (Sonata loss, visible-only\n"
+           "student, whole-event global views, 5 cm cube mask @ 0.7, task weights mask 4/8, roll_mask 2/8, unmask 2/8, batch 48,\n"
+           "lr 3.2e-3 after a 1,560-step warm-up, teacher momentum 0.994, WD 0.04, constant, no cooldown) with\n"
+           "head_num_prototypes = 32,768 (x8) for 9 epochs (3,741,120 images). Temperatures and LR unchanged. Compare with the\n"
+           "4,096 twin on probe / LDA / occupancy at matched images, never the loss (ln K moves 8.32 -> 10.40).",
+           lr=3.2e-3, epochs=9, batch=48, momentum="0.994", objective_extra=SONATA_VISIBLE_EXTRA,
+           overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8",
+                          ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8", PROTOTYPES=32768))
+
 _cell = "P5E.XLc1.lr32wei5r70m4u2son"
 _dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-mc-lm-416k.py",
            "XL RUN on the converged S recipe (PI 2026-12-02), TRUNK: XL width (head_dim 8: 96..960, heads 12..120) under relative\n"

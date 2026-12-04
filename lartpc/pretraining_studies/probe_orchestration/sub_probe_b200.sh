@@ -4,6 +4,7 @@
 REPO=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/isambard_pointcept
 CU=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/container_build/pointcept_cu128_torch2.7.1.sif
 TOK="epoch=1 eval_epoch=1 optimizer.lr=0.001 scheduler.max_lr=[0.001] data.train.label_version=precomplete data.val.label_version=precomplete model.backbone.backbone.mup_base_head_dim=8 model.backbone.backbone.flash_backend=flash_attn"
+[ -n "${EXTRA_OPTS:-}" ] && TOK="$TOK $EXTRA_OPTS"   # e.g. EXTRA_OPTS="model.backbone.head_num_prototypes=32768"
 cd $REPO/lartpc/pretraining_studies/probe_orchestration || exit 1
 R=$1; CFG=$2; img=$3; shift 3
 snap=$(ls $REPO/sonata/p5e/$R/snapshot/snapshot_iter*_img${img}.pth 2>/dev/null) || { echo "no snapshot $img"; exit 1; }
