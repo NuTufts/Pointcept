@@ -3077,6 +3077,14 @@ _dosw_cell("P5E.Sc4.lr32wei5r70m4u2p32kson", "mc_lm_416k_c4_lr32_wei5r70m4u2_p32
            overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8",
                           ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8", PROTOTYPES=32768))
 
+# CONTINUATION of the 32,768-prototype S cell to epoch 18 (PI 2026-12-05): through epoch 9 it tracks the 4,096 twin; does it
+# saturate the same way over epochs 9-18? Same run dir, constant settings, from model/epoch_9.pth (= model_last.pth).
+_dosw_continuation("P5E.Sc4.lr32wei5r70m4u2p32kson", 18, "pretrain-sonata-p5e-sc4-lr32wei5r70m4u2p32kson-e18-mc-lm-416k.py",
+                   "32,768-prototype S cell, CONSTANT-RATE CONTINUATION (PI 2026-12-05) of P5E.Sc4.lr32wei5r70m4u2p32kson from\n"
+                   "model/epoch_9.pth to epoch 18 (7,482,240 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
+                   "WD 0.04, no cooldown); same run dir. Read the probe at matched images against the 4,096 twin\n"
+                   "P5E.Sc12.lr32wei5r70m4u2son (e36 continuation). Launch with resume=True weight=<run dir>/model/epoch_9.pth.")
+
 _cell = "P5E.XLc1.lr32wei5r70m4u2son"
 _dosw_cell(_cell, "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup", "pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-mc-lm-416k.py",
            "XL RUN on the converged S recipe (PI 2026-12-02), TRUNK: XL width (head_dim 8: 96..960, heads 12..120) under relative\n"

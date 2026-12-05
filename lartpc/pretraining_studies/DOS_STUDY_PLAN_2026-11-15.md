@@ -934,3 +934,11 @@ PI: the new plots separate far better than anything seen before; how much is the
 
 - P5E.Mc1.lr32wei5r70m4u2son link1 7862468 (4 B200, pax184, 24 h limit, ~17 h expected) + resume link 7862469 (afternotok).
   Added to pacer PROBE_FIRST (second, after the 32,768-prototype cell). Read: probe at matched images vs S / L / XL trunks.
+
+### 2026-12-05 03:40 — 32,768-prototype S run COMPLETED (9 epochs); epoch-18 continuation LAUNCHED (PI call)
+
+- 7856226 COMPLETED 02:42 (15 h 58 min). PI: so far equivalent to the 4,096 twin; continue to epoch 18 to see whether it
+  saturates the same way.
+- Continuation config pretrain-sonata-p5e-sc4-lr32wei5r70m4u2p32kson-e18-mc-lm-416k.py (differs only in epoch 18 + snapshot
+  ladder), same run dir, resume from model_last.pth (= epoch_9.pth, cmp identical). link1 7881125 (4 B200, pax185, 24 h),
+  link2 7881126 (afternotok). Check that the pacer submits the continuation snapshots (it did not for the L continuation).
