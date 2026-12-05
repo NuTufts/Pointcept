@@ -949,3 +949,10 @@ PI: the new plots separate far better than anything seen before; how much is the
   +0.0005 at 3.74M (0.6306 vs 0.6301), -0.002 at 4.16M (0.6331 vs 0.6355). No separation outside single-run noise.
   Figure exp/probes/analysis/Sc4_p32k_vs_4096_probe_vs_images_2026-12-05.png. Pacer picks up the continuation snapshots.
 - M run 7862468 COMPLETED 05:29 (14 h 49 min); probes through 3.33M running/finished, 3.74M running.
+
+### 2026-12-05 12:40 — XL continuation to epoch 18 LAUNCHED (PI call)
+
+- Config pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-e18-mc-lm-416k.py (epoch 18 + per-epoch snapshots only), same run dir,
+  resume from model_last.pth (= epoch_9.pth). link1 7892880 (4 GPUs, 2 d), link2 7892881 (afternotok, 16 h). Expected ~39 h.
+- DISK: /cluster/tufts/wongjiradlabnu had 99 GB free at launch; the continuation writes ~78 GB (9 x 5.75 GB epoch files +
+  9 x 2.87 GB snapshots). Flagged to the PI; XL epoch_1..8.pth (46 GB) are the obvious deletion candidates (PI call).
