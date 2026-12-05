@@ -942,3 +942,10 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Continuation config pretrain-sonata-p5e-sc4-lr32wei5r70m4u2p32kson-e18-mc-lm-416k.py (differs only in epoch 18 + snapshot
   ladder), same run dir, resume from model_last.pth (= epoch_9.pth, cmp identical). link1 7881125 (4 B200, pax185, 24 h),
   link2 7881126 (afternotok). Check that the pacer submits the continuation snapshots (it did not for the L continuation).
+
+### 2026-12-05 08:00 — 32,768 vs 4,096 prototypes through 4.16M; M run COMPLETED
+
+- 32,768 - 4,096 (final mIoU, matched images): +0.001..+0.005 through 2.08M, +0.007 at 2.49M / 2.91M, +0.003 at 3.33M,
+  +0.0005 at 3.74M (0.6306 vs 0.6301), -0.002 at 4.16M (0.6331 vs 0.6355). No separation outside single-run noise.
+  Figure exp/probes/analysis/Sc4_p32k_vs_4096_probe_vs_images_2026-12-05.png. Pacer picks up the continuation snapshots.
+- M run 7862468 COMPLETED 05:29 (14 h 49 min); probes through 3.33M running/finished, 3.74M running.
