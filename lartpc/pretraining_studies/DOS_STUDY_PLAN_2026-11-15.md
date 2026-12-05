@@ -956,3 +956,4 @@ PI: the new plots separate far better than anything seen before; how much is the
   resume from model_last.pth (= epoch_9.pth). link1 7892880 (4 GPUs, 2 d), link2 7892881 (afternotok, 16 h). Expected ~39 h.
 - DISK: /cluster/tufts/wongjiradlabnu had 99 GB free at launch; the continuation writes ~78 GB (9 x 5.75 GB epoch files +
   9 x 2.87 GB snapshots). Flagged to the PI; XL epoch_1..8.pth (46 GB) are the obvious deletion candidates (PI call).
+- 13:40: PI approved; XL trunk model/epoch_1..8.pth deleted (46 GB); epoch_9.pth, model_last.pth and all snapshots kept.
