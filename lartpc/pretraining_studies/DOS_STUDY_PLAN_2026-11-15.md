@@ -967,3 +967,12 @@ PI: the new plots separate far better than anything seen before; how much is the
 - 32,768-prototype S continuation complete to 7.48M: 0.6432 vs 4,096 twin 0.6437; differences -0.004..+0.002 over
   epochs 10-18. Same saturation as the twin; no late gain from the prototype count.
 - Disk 90 GB free; XL has 3 epochs (~26 GB) left to write.
+
+### 2026-12-06 15:15 — XL continuation to epoch 27 QUEUED behind the e18 links (PI call)
+
+- Config pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-e27-mc-lm-416k.py (epoch 27 + per-epoch snapshots), same run dir,
+  resume from model_last.pth. link1 7944748 (dependency afterok:7892880?afterok:7892881, 2 d), link2 7944749 (afternotok).
+  e18 expected to end ~04:00 on 2026-12-07; e27 ~39 h after that (~19:00 on 2026-12-08).
+- DISK (PI: clear unneeded XL checkpoints): deleted XL model/epoch_10..15.pth (34.5 GB); kept epoch_9, model_last, all
+  snapshots. Plan: keep epoch_9 / 18 / 27 as branch points, remove the intermediate epoch files (16, 17, then 19..26) as
+  they are superseded. Budget: e18 remainder ~26 GB, e27 ~78 GB.

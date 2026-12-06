@@ -3104,6 +3104,12 @@ _dosw_continuation("P5E.XLc1.lr32wei5r70m4u2son", 18, "pretrain-sonata-p5e-xlc1-
                    "model/epoch_9.pth to epoch 18 (7,482,240 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
                    "WD 0.04, no cooldown); same run dir. Read the probe at matched images against the L continuation (same cell name\n"
                    "with Lc1). Launch with resume=True weight=<run dir>/model/epoch_9.pth.")
+# Second CONSTANT-RATE CONTINUATION of the XL trunk, to epoch 27 (PI 2026-12-06: find where XL saturates like the other widths).
+_dosw_continuation("P5E.XLc1.lr32wei5r70m4u2son", 27, "pretrain-sonata-p5e-xlc1-lr32wei5r70m4u2son-e27-mc-lm-416k.py",
+                   "XL on the converged recipe, CONSTANT-RATE CONTINUATION (PI 2026-12-06) of the P5E.XLc1.lr32wei5r70m4u2son trunk from\n"
+                   "model/epoch_18.pth to epoch 27 (11,223,360 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
+                   "WD 0.04, no cooldown); same run dir. Question: at what images-seen does XL saturate like S / M / L.\n"
+                   "Launch with resume=True weight=<run dir>/model/epoch_18.pth (= model_last.pth after the e18 link).")
 # M on the same recipe (PI 2026-12-04): the fourth point of the model-width scaling study (S / M / L / XL at 9 epochs).
 # Identical to the L and XL trunk cells except the width: M head_dim-8 family (24..256, heads 3..32) under relative muP from
 # the S base (m = 1.5). Trunk to epoch 9 at constant LR, no branches. Probe: PROBE_MAP "P5E.Mc1" (midwidth + mup_base_head_dim=8).
