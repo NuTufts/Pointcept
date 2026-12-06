@@ -957,3 +957,13 @@ PI: the new plots separate far better than anything seen before; how much is the
 - DISK: /cluster/tufts/wongjiradlabnu had 99 GB free at launch; the continuation writes ~78 GB (9 x 5.75 GB epoch files +
   9 x 2.87 GB snapshots). Flagged to the PI; XL epoch_1..8.pth (46 GB) are the obvious deletion candidates (PI call).
 - 13:40: PI approved; XL trunk model/epoch_1..8.pth deleted (46 GB); epoch_9.pth, model_last.pth and all snapshots kept.
+
+### 2026-12-06 15:00 — XL continuation through 5.40M; M and 32,768-prototype ladders complete
+
+- XL continuation (final mIoU) | L trunk continuation: 4.16M 0.7076 | 0.6877; 4.57M 0.7114 | 0.6914; 4.99M 0.7118 | 0.6926;
+  5.40M 0.7138 | 0.6940. XL - L = +0.019..+0.020, unchanged from the trunk's late gap. XL gains +0.010 over 3.74M -> 5.40M
+  (L +0.008 over the same span). 5.82M probe interim 0.719 (60/64). Training at epoch 16 of 18.
+- M 3.74M final 0.6536 (the interim 0.662 at 48/64 was high). S / M / L / XL at 3.74M: 0.6301 / 0.6536 / 0.6865 / 0.7042.
+- 32,768-prototype S continuation complete to 7.48M: 0.6432 vs 4,096 twin 0.6437; differences -0.004..+0.002 over
+  epochs 10-18. Same saturation as the twin; no late gain from the prototype count.
+- Disk 90 GB free; XL has 3 epochs (~26 GB) left to write.
