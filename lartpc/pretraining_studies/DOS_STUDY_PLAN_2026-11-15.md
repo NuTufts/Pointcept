@@ -976,3 +976,11 @@ PI: the new plots separate far better than anything seen before; how much is the
 - DISK (PI: clear unneeded XL checkpoints): deleted XL model/epoch_10..15.pth (34.5 GB); kept epoch_9, model_last, all
   snapshots. Plan: keep epoch_9 / 18 / 27 as branch points, remove the intermediate epoch files (16, 17, then 19..26) as
   they are superseded. Budget: e18 remainder ~26 GB, e27 ~78 GB.
+
+### 2026-12-07 08:50 — XL at epoch 18 (7.48M); epoch-27 leg running
+
+- XL e18 link 7892880 COMPLETED 03:52 (39 h 18 min); e27 link 7944748 started by its dependency, epoch 20 at 08:48.
+- XL continuation (final mIoU) | L continuation: 5.82M 0.7174 | 0.6962; 6.24M 0.7178 | 0.6964; 6.65M 0.7199 | 0.6956;
+  7.07M 0.7221 | 0.6970; 7.48M 0.7220 | 0.6983. XL - L = +0.021..+0.025 (was +0.018 at 3.74M): XL gains +0.018 over
+  epochs 9-18, L +0.012, S +0.014. XL has not flattened yet; last step 7.07M -> 7.48M is 0.000.
+- Disk: removed XL model/epoch_16, 17, 19 (17 GB) per the keep-9/18/27 plan; 78 GB free before the delete.
