@@ -992,3 +992,12 @@ PI: the new plots separate far better than anything seen before; how much is the
 - CPU job 7974335 (xl_prune, batch partition) removes XL model/epoch_19..26.pth once each is > 20 min old, while the e27
   links are in the queue; epoch_9 / 18 / 27, model_last and snapshots untouched. Log logs/xl_prune.<id>.log.
 - XL probes: 7.90M interim 0.725 (59/64), 8.31M interim (29/64); no new final point since 7.48M.
+
+### 2026-12-07 15:30 — Intermediate epoch checkpoints pruned (PI call)
+
+- PI: delete intermediate epoch checkpoints except epochs 9 / 18 / 27 / 36 (possible branch points).
+- Removed 2,106 files (867.9 GB) of sonata/*/*/model/epoch_N.pth: every epoch except each run's last and 9/18/27/36.
+  Kept all model_last.pth and all snapshots. Manifest: probe_orchestration/logs/epoch_prune_manifest_2026-12-07.txt.
+- Excluded: P5E.XLc1.lr32wei5r70m4u2son (running; xl_prune job 7974335 handles it) and P5E.Sc1.b192lr16m994dosw (36 files,
+  8.3 GB): the held Gram branches 7393454/5/6 load its epoch_5 / epoch_10.
+- No probe config under exp/probes references a deleted file (grep of config.py / .submitted).
