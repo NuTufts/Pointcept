@@ -984,3 +984,11 @@ PI: the new plots separate far better than anything seen before; how much is the
   7.07M 0.7221 | 0.6970; 7.48M 0.7220 | 0.6983. XL - L = +0.021..+0.025 (was +0.018 at 3.74M): XL gains +0.018 over
   epochs 9-18, L +0.012, S +0.014. XL has not flattened yet; last step 7.07M -> 7.48M is 0.000.
 - Disk: removed XL model/epoch_16, 17, 19 (17 GB) per the keep-9/18/27 plan; 78 GB free before the delete.
+
+### 2026-12-07 14:55 — DISK at 24 GB free; XL epoch-file pruning job
+
+- Lab volume fell from 78 GB (08:50) to 24 GB free although the XL run wrote only ~12 GB and 17 GB had been freed: the
+  growth (~70 GB) is not from this study's dirs. Removed XL epoch_20.pth (-> 29 GB). XL still writes 7 snapshots (~20 GB).
+- CPU job 7974335 (xl_prune, batch partition) removes XL model/epoch_19..26.pth once each is > 20 min old, while the e27
+  links are in the queue; epoch_9 / 18 / 27, model_last and snapshots untouched. Log logs/xl_prune.<id>.log.
+- XL probes: 7.90M interim 0.725 (59/64), 8.31M interim (29/64); no new final point since 7.48M.
