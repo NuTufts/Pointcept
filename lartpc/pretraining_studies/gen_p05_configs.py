@@ -2494,7 +2494,7 @@ GRAM_REFRESH_ITERS = 500
 
 
 def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram_teacher_epoch=None, cooldown_iters=0,
-                 gram_teacher_branch=None):
+                 gram_teacher_branch=None, gram_teacher_snapshot=None):
     """Gram-anchoring BRANCH of a DOS stable cell: resume from <parent>/model/epoch_<branch_epoch>.pth under this
     config (resume=True weight=...), same constant schedules as the parent, plus the Gram anchoring term; StopAtIter
     after n_epochs more epochs. Launch like the cooldown branches (RESUME=0, resume=True weight=<parent>/model/epoch_E.pth)."""
@@ -2529,6 +2529,15 @@ def _gram_branch(parent, branch_epoch, n_epochs, tag, weight, refresh=None, gram
         anchor = (f"the EMA teacher of the cooled branch {parent}.{gram_teacher_branch} (its model/model_last.pth), "
                   + ("FROZEN" if refresh is None else f"then REFRESHED by the current EMA teacher every {int(refresh):,} steps"))
         gt_kw = f'\n    gram_teacher_weight="{gt_path}",  # cooled-branch teacher anchor (restoration branch)'
+    if gram_teacher_snapshot is not None:
+        # PI 2026-12-08: the Gram teacher is the EMA teacher of an early epoch-boundary SNAPSHOT of the parent (weights-only
+        # file; the resumable epoch files of early epochs are pruned). Sonata.gram_teacher_state_dict reads either format.
+        assert gram_teacher_epoch is None and gram_teacher_branch is None
+        _gs = gram_teacher_snapshot * ipe
+        gt_path = f"{REPO_ROOT}/sonata/p5e/{parent}-{c['run_tail']}-s0/snapshot/snapshot_iter{_gs:07d}_img{_gs * c['batch']}.pth"
+        anchor = (f"the EMA teacher of the parent's epoch-{gram_teacher_snapshot} snapshot ({_gs * c['batch']:,} images), "
+                  + ("FROZEN" if refresh is None else f"then REFRESHED by the current EMA teacher every {int(refresh):,} steps"))
+        gt_kw = f'\n    gram_teacher_weight="{gt_path}",  # early-snapshot teacher anchor (restoration branch)'
     hdr = (f"GRAM-ANCHORING BRANCH of {parent} (DINOv3 Sec. 4): resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
            f"{bstep * c['batch']:,} images) at the parent's constant LR / momentum / WD, plus gram_loss_weight={weight:g} x the\n"
            f"within-cloud Gram-matrix distance between the student's and the Gram teacher's L2-normalised pre-head point features\n"
@@ -3110,6 +3119,14 @@ _dosw_continuation("P5E.XLc1.lr32wei5r70m4u2son", 27, "pretrain-sonata-p5e-xlc1-
                    "model/epoch_18.pth to epoch 27 (11,223,360 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
                    "WD 0.04, no cooldown); same run dir. Question: at what images-seen does XL saturate like S / M / L.\n"
                    "Launch with resume=True weight=<run dir>/model/epoch_18.pth (= model_last.pth after the e18 link).")
+# GRAM RESTORATION branches of the XL trunk (PI 2026-12-08: "go with epoch 2 for the gram anchor"; epoch 4 = closer to the DINOv3
+# recipe, a possible second branch). The S r36tcd3 recipe on XL: resume model/epoch_27.pth (11,223,360 images) at the trunk's
+# constant lr / momentum / WD, gram_loss_weight GRAM_W, FROZEN Gram teacher = the EMA teacher of the trunk's epoch-2 (831,360
+# images; best silhouette of the 100-event width scan, 0.252, ARI 0.486) or epoch-4 (1,662,720) snapshot; 3 epochs, snapshots at
+# epochs 28 / 29 / 30. r27t2cd = the same anchor during the standard 20 % cooldown from epoch 27 (5.4 epochs).
+_gram_branch("P5E.XLc1.lr32wei5r70m4u2son", 27, 3, "r27t2", GRAM_W, gram_teacher_snapshot=2)
+_gram_branch("P5E.XLc1.lr32wei5r70m4u2son", 27, 3, "r27t4", GRAM_W, gram_teacher_snapshot=4)
+_gram_branch("P5E.XLc1.lr32wei5r70m4u2son", 27, 3, "r27t2cd", GRAM_W, gram_teacher_snapshot=2, cooldown_iters=round(0.2 * 27 * _ipe48))
 # M on the same recipe (PI 2026-12-04): the fourth point of the model-width scaling study (S / M / L / XL at 9 epochs).
 # Identical to the L and XL trunk cells except the width: M head_dim-8 family (24..256, heads 3..32) under relative muP from
 # the S base (m = 1.5). Trunk to epoch 9 at constant LR, no branches. Probe: PROBE_MAP "P5E.Mc1" (midwidth + mup_base_head_dim=8).
