@@ -1001,3 +1001,11 @@ PI: the new plots separate far better than anything seen before; how much is the
 - Excluded: P5E.XLc1.lr32wei5r70m4u2son (running; xl_prune job 7974335 handles it) and P5E.Sc1.b192lr16m994dosw (36 files,
   8.3 GB): the held Gram branches 7393454/5/6 load its epoch_5 / epoch_10.
 - No probe config under exp/probes references a deleted file (grep of config.py / .submitted).
+
+### 2026-12-08 11:15 — Width scan of the zero-shot dense readouts (PI request; XL checkpoint choice for a Gram-anchor cooldown)
+
+PI: scan XL zero-shot clustering across its checkpoints, to compare the widths and to pick the Gram-anchor checkpoint. The earlier 100-event figure (2026-11-28/29) is the S wei5r70son C run (older recipe, no m4u2); no L scan existed, so S / M / L of the same converged recipe (wei5r70 m4u2 Sonata) are extracted on the same 100 val events (entries 0-99; same tools and settings: visualize_sonata_similarity.py extract, tokencut spectral, tau 0.8 percentile).
+- XL epochs 1-25 (0.42M-10.39M): extraction 8051390 (10 x 10-event tasks, H200|B200, cu128 container, 96 GB), scoring 8051391 (20 x 5-event CPU tasks, afterok) -> exp/probes/analysis/simvis_width_XL.
+- XL epochs 26, 27 (10.81M, 11.22M): extraction 8051397 behind afterok:7944748?afterok:7944749, scoring 8051400 -> simvis_width_XL_late.
+- S epochs 1,2,3,5,7,9,12,15,18,27,36; M 1,2,3,5,7,9; L 1,2,3,5,7,9,12,15,18: extraction 8051395, scoring 8051396 -> simvis_width_SML.
+- Command files probe_orchestration/cmds_simvis100_width_{XL,XL_late,SML}_2026-12-08.txt; figure script lartpc/pretraining_studies/plot_dense_width.py (labels "<W> <x.xx>M"; prints paired differences vs the best-silhouette XL checkpoint and XL - other width at matched images).
