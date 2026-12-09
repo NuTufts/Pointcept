@@ -3141,6 +3141,28 @@ _dosw_cell("P5E.Mc1.lr32wei5r70m4u2son", "mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup
            objective_extra=SONATA_VISIBLE_EXTRA,
            overrides=dict(WIDTH_M, BACKBONE_EXTRA=MUP_REL_S_BASE["BACKBONE_EXTRA"], MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7",
                           GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8", ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
+# CONSTANT-RATE CONTINUATION of the M trunk to epoch 18 (PI 2026-12-09): compare the gain vs width at a point where the
+# probe has begun to level off for every width (S / L / XL already reach 7.48M). Same run dir, from model/epoch_9.pth.
+_dosw_continuation("P5E.Mc1.lr32wei5r70m4u2son", 18, "pretrain-sonata-p5e-mc1-lr32wei5r70m4u2son-e18-mc-lm-416k.py",
+                   "M on the converged recipe, CONSTANT-RATE CONTINUATION (PI 2026-12-09) of the P5E.Mc1.lr32wei5r70m4u2son trunk from\n"
+                   "model/epoch_9.pth to epoch 18 (7,482,240 images) under the same settings (constant lr 3.2e-3 / momentum 0.994 /\n"
+                   "WD 0.04, no cooldown); same run dir. Width twin of the L / XL e18 continuations and the S e36 run at matched\n"
+                   "images. Launch with resume=True weight=<run dir>/model/epoch_9.pth.")
+
+# S LR BRACKET of the converged constant-LR recipe (PI 2026-12-09): does lr 3.2e-3, carried to M / L / XL by muP, still sit
+# inside an S bracket under the constant schedule (it was bracketed for the cosine tiers)? lr/2 and 2 x lr, everything else
+# = P5E.Sc12.lr32wei5r70m4u2son, run as ONE 9-epoch cell each; read at epoch 9 (3,741,120 images) against the lr32 trunk's
+# 3.74M snapshot: probe first, train-log per-term losses second (same objective and weights, so the loss IS comparable here).
+for _tag, _lr in (("lr16", 1.6e-3), ("lr64", 6.4e-3)):
+    _dosw_cell(f"P5E.Sc4.{_tag}wei5r70m4u2son", f"mc_lm_416k_c4_{_tag}_wei5r70m4u2_son",
+               f"pretrain-sonata-p5e-sc4-{_tag}wei5r70m4u2son-mc-lm-416k.py",
+               f"S LR BRACKET of the converged recipe (PI 2026-12-09): P5E.Sc12.lr32wei5r70m4u2son (Sonata loss, visible-only student,\n"
+               f"whole-event global views, 5 cm cube mask @ 0.7, task weights mask 4/8, roll_mask 2/8, unmask 2/8, batch 48, teacher\n"
+               f"momentum 0.994, WD 0.04, 1,560-step warm-up then constant, no cooldown) at lr = {_lr:g} ({'half' if _lr < 3e-3 else 'twice'} the recipe's\n"
+               f"3.2e-3) for 9 epochs (3,741,120 images). Read at epoch 9 against the lr32 trunk's 3.74M snapshot.",
+               lr=_lr, epochs=9, batch=48, momentum="0.994", objective_extra=SONATA_VISIBLE_EXTRA,
+               overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8",
+                              ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
