@@ -1,7 +1,7 @@
 """Zero-shot dense readouts (instance ARI, instance silhouette, class purity) vs images seen, one series per width.
 
 Input: tokencut summary jsons (tools/tokencut_sonata_features.py --summary) whose model labels are "<W> <x.xx>M"
-(W in XL / L / M / S, x = images seen in millions), as written by the 2026-12-08 width scan
+(W in XL / L / M / S, or XLg = the XL Gram-anchor branch r27t2; x = images seen in millions), as written by the 2026-12-08 width scan
 (exp/probes/analysis/simvis_width_{XL,XL_late,SML}/chunks/summary_*.json). Events are matched by entry, so the same
 100 val events serve every width and the paired per-event differences are the contrasts to read.
 
@@ -19,11 +19,12 @@ import matplotlib.pyplot as plt
 SURFACE, TEXT, TEXT2, GRID = "#fcfcfb", "#1f1f1e", "#5c5b55", "#e6e5e0"
 # same width order, hues and dashes as the probe-vs-images figure
 WIDTHS = [("XL", "XL (347.5M)", "#2a78d6", "-", "o"), ("L", "L (90.8M)", "#eb6834", "--", "s"),
-          ("M", "M (22.7M)", "#1baf7a", "-.", "D"), ("S", "S (9.7M)", "#eda100", ":", "^")]
+          ("M", "M (22.7M)", "#1baf7a", "-.", "D"), ("S", "S (9.7M)", "#eda100", ":", "^"),
+          ("XLg", "XL + Gram anchor (epoch-2 teacher, from 11.22M)", "#8b5cf6", "-", "*")]
 PANELS = [("ari_instance", "instance ARI (spectral clustering vs true particles)", "Zero-shot instance clustering, ARI"),
           ("silhouette_instance", "instance silhouette (cosine, true particles)", "Feature coherence within particles, silhouette"),
           ("purity_class", "class purity of the clusters", "Class purity of the zero-shot clusters")]
-LAB = re.compile(r"^(XL|L|M|S) ([0-9.]+)M$")
+LAB = re.compile(r"^(XLg|XL|L|M|S) ([0-9.]+)M$")
 
 
 def main():
@@ -74,6 +75,13 @@ def main():
                 if x in other:
                     print(f"  {lab:>10s} - {other[x]:<10s} " + "   ".join(paired(lab, other[x], k) for k in keys))
 
+    if series.get("XLg") and series.get("XL"):   # Gram branch vs its parent's last checkpoint and vs the anchor epoch
+        parent = series["XL"][-1][1]; anchor = min(series["XL"], key=lambda p: abs(p[0] - 0.83))[1]
+        print("\npaired per-event differences, Gram branch - parent end / - anchor checkpoint:")
+        for _, lab in series["XLg"]:
+            for ref in (parent, anchor):
+                print(f"  {lab:>10s} - {ref:<10s} " + "   ".join(paired(lab, ref, k) for k in keys))
+
     plt.rcParams.update({"font.size": 10, "text.color": TEXT, "axes.labelcolor": TEXT, "xtick.color": TEXT2, "ytick.color": TEXT2,
                          "axes.edgecolor": GRID, "figure.facecolor": SURFACE, "axes.facecolor": SURFACE})
     fig, axs = plt.subplots(1, 3, figsize=(15.5, 5.2))
@@ -81,14 +89,16 @@ def main():
         for w, name, color, ls, marker in WIDTHS:
             if not series[w]: continue
             xs = [x for x, _ in series[w]]; st = [stat(per[lab][k]) for _, lab in series[w]]
-            ax.errorbar(xs, [s[0] for s in st], yerr=[s[1] for s in st], color=color, ls=ls, lw=2, marker=marker, ms=5.5, mfc=SURFACE,
+            ax.errorbar(xs, [s[0] for s in st], yerr=[s[1] for s in st], color=color, ls=ls, lw=2, marker=marker, ms=9 if marker == "*" else 5.5, mfc=SURFACE,
                         mec=color, mew=1.5, elinewidth=1.1, capsize=2.5, label=name)
+            if w == "XLg" and series["XL"]:   # thin connector from the parent checkpoint the branch resumed
+                x0, l0 = series["XL"][-1]; ax.plot([x0, xs[0]], [stat(per[l0][k])[0], st[0][0]], color=color, lw=1.2, ls=":", zorder=1)
         ax.set_xscale("log"); ax.set_xlabel("images seen (millions)"); ax.set_ylabel(ylabel); ax.set_title(title, loc="left", fontsize=11)
         ax.set_xticks([0.5, 1, 2, 5, 10]); ax.set_xticklabels(["0.5", "1", "2", "5", "10"]); ax.minorticks_off()
         ax.grid(True, color=GRID, lw=0.8); ax.set_axisbelow(True)
         for s in ("top", "right"): ax.spines[s].set_visible(False)
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.005, 0.94), ncol=4, frameon=False, fontsize=9.5)
+    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.005, 0.94), ncol=5, frameon=False, fontsize=9.5)
     n = max(stat(per[lab][keys[0]])[2] for w in series for _, lab in series[w])
     fig.suptitle(a.title or f"Width study, converged recipe: zero-shot dense readouts vs images seen ({n} val events; bars = SE of the mean)",
                  x=0.008, ha="left", fontsize=13)

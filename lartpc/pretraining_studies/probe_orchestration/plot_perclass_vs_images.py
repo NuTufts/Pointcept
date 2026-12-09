@@ -63,6 +63,8 @@ def main():
     ap.add_argument("--logx", action="store_true", help="log x axis (ladders spanning 24k .. 15M images)")
     ap.add_argument("--partial", action="store_true", help="include on-going probes (latest epoch so far) as open markers")
     ap.add_argument("--branches", action="store_true", help="probe mode: add the cooled cd<N> branch probes as stars on each series")
+    ap.add_argument("--connect", nargs=2, type=int, action="append", default=[], metavar=("CHILD", "PARENT"),
+                    help="series indices (0 = --run, 1.. = --ref): dotted connector from the parent's last point at or before the child's first point (a branch resumed from that run)")
     a = ap.parse_args()
     global PARTIAL; PARTIAL = a.partial
     load = probe_rows if a.mode == "probe" else effp_rows
@@ -93,6 +95,11 @@ def main():
             for r in brs:  # cooled branch points: stars (filled = complete, open = on-going)
                 if key in r and a.xmin <= r["img"] <= xmax:
                     ax.plot(r["img"] / 1e6, r[key], "*", color=col, ms=10, mfc=(col if not r.get("partial") else "none"), mew=1.2, zorder=4)
+        for ci, pi in a.connect:   # branch series: connector from the parent checkpoint it resumed
+            ch = [r for r in data[ci] if key in r and not r.get("partial")]
+            pa = [r for r in data[pi] if key in r and not r.get("partial") and ch and r["img"] <= ch[0]["img"]]
+            if ch and pa and a.xmin <= pa[-1]["img"]:
+                ax.plot([pa[-1]["img"] / 1e6, ch[0]["img"] / 1e6], [pa[-1][key], ch[0][key]], ":", color=SERIES[ci], lw=1.2, zorder=2)
         if a.peak:
             ax.axvline(a.peak / 1e6, color=TEXT2, lw=0.8, ls=":", zorder=1)
         # summary: run value at the peak marker and at its last point
