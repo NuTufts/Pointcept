@@ -1,0 +1,1787 @@
+{
+ "features_dir": "/cluster/tufts/wongjiradlab/larbys/data/ub_on_tufts/hdf5/v3_larmatch_truthaux/physics_probes_cache/val5k/features/P5E.XLc1.lr32wei5r70m4u2son-mc_lm_416k_c1_lr32_wei5r70m4u2_son_mup-s0/img000831360",
+ "classes": {
+  "muon:nu": {
+   "min_length": 150.0,
+   "n_fit_points": 82918,
+   "n_long_test_particles": 179,
+   "targets": {
+    "logdend": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 496,
+        "pooled_rho": 0.46674970153888024,
+        "n_particles": 18,
+        "within_median": 0.837987012987013,
+        "within_frac_pos": 0.8888888888888888
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 411,
+        "pooled_rho": 0.2882755366424049,
+        "n_particles": 8,
+        "within_median": 0.6321428571428572,
+        "within_frac_pos": 0.75
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 832,
+        "pooled_rho": 0.11767633323809946,
+        "n_particles": 64,
+        "within_median": 0.5367965367965368,
+        "within_frac_pos": 0.734375
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1694,
+        "pooled_rho": 0.1350319827811331,
+        "n_particles": 134,
+        "within_median": 0.2708125208125209,
+        "within_frac_pos": 0.6865671641791045
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3313,
+        "pooled_rho": 0.04694059085155805,
+        "n_particles": 169,
+        "within_median": 0.06606437041219651,
+        "within_frac_pos": 0.5443786982248521
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3360,
+        "pooled_rho": 0.19186255175727732,
+        "n_particles": 139,
+        "within_median": -0.21610287098991454,
+        "within_frac_pos": 0.39568345323741005
+       }
+      ],
+      "long_track_within_median": 0.40468251480740336,
+      "n_long": 178
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 496,
+        "pooled_rho": 0.5941366129919768,
+        "n_particles": 18,
+        "within_median": 0.8214285714285716,
+        "within_frac_pos": 1.0
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 411,
+        "pooled_rho": 0.3058435643530129,
+        "n_particles": 8,
+        "within_median": 0.5714285714285715,
+        "within_frac_pos": 0.625
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 832,
+        "pooled_rho": 0.14745931002225937,
+        "n_particles": 64,
+        "within_median": 0.44855144855144863,
+        "within_frac_pos": 0.640625
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1694,
+        "pooled_rho": 0.13252856635392904,
+        "n_particles": 134,
+        "within_median": 0.27434368799835523,
+        "within_frac_pos": 0.6567164179104478
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3313,
+        "pooled_rho": 0.16632820650876556,
+        "n_particles": 169,
+        "within_median": 0.28120300751879695,
+        "within_frac_pos": 0.6982248520710059
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3360,
+        "pooled_rho": 0.3151339197802144,
+        "n_particles": 139,
+        "within_median": 0.07735742518351214,
+        "within_frac_pos": 0.5323741007194245
+       }
+      ],
+      "long_track_within_median": 0.6140872464573494,
+      "n_long": 178
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 496,
+        "pooled_rho": 0.12681997115783478,
+        "n_particles": 18,
+        "within_median": 0.1609224109224109,
+        "within_frac_pos": 0.7777777777777778
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 411,
+        "pooled_rho": 0.010892384595307933,
+        "n_particles": 8,
+        "within_median": 0.3214285714285715,
+        "within_frac_pos": 0.75
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 832,
+        "pooled_rho": 0.010812301871595625,
+        "n_particles": 64,
+        "within_median": 0.14285714285714288,
+        "within_frac_pos": 0.65625
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1694,
+        "pooled_rho": 0.1115535345096954,
+        "n_particles": 134,
+        "within_median": 0.30277653381101655,
+        "within_frac_pos": 0.7164179104477612
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3313,
+        "pooled_rho": 0.08695130264500844,
+        "n_particles": 169,
+        "within_median": 0.1808155080213904,
+        "within_frac_pos": 0.6449704142011834
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3360,
+        "pooled_rho": 0.024168698665667444,
+        "n_particles": 139,
+        "within_median": -0.22058823529411767,
+        "within_frac_pos": 0.3381294964028777
+       }
+      ],
+      "long_track_within_median": 0.405581209088042,
+      "n_long": 178
+     }
+    },
+    "logdstart": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 433,
+        "pooled_rho": 0.658301838166741,
+        "n_particles": 15,
+        "within_median": 0.7857142857142859,
+        "within_frac_pos": 0.9333333333333333
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 413,
+        "pooled_rho": 0.3536650596162226,
+        "n_particles": 13,
+        "within_median": 0.7714285714285715,
+        "within_frac_pos": 1.0
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 810,
+        "pooled_rho": 0.15376519792377766,
+        "n_particles": 59,
+        "within_median": 0.5428571428571429,
+        "within_frac_pos": 0.6949152542372882
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1697,
+        "pooled_rho": 0.11555629461593656,
+        "n_particles": 137,
+        "within_median": 0.18064869472578965,
+        "within_frac_pos": 0.6277372262773723
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3409,
+        "pooled_rho": 0.027331398103372172,
+        "n_particles": 170,
+        "within_median": 0.10216450216450218,
+        "within_frac_pos": 0.5764705882352941
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3344,
+        "pooled_rho": 0.2526909068991648,
+        "n_particles": 139,
+        "within_median": -0.12009803921568628,
+        "within_frac_pos": 0.381294964028777
+       }
+      ],
+      "long_track_within_median": 0.3984440122256183,
+      "n_long": 178
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 433,
+        "pooled_rho": 0.744055064812284,
+        "n_particles": 15,
+        "within_median": 0.8285714285714287,
+        "within_frac_pos": 1.0
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 413,
+        "pooled_rho": 0.3855050659394909,
+        "n_particles": 13,
+        "within_median": 0.7714285714285715,
+        "within_frac_pos": 1.0
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 810,
+        "pooled_rho": 0.15146247407445795,
+        "n_particles": 59,
+        "within_median": 0.2380952380952381,
+        "within_frac_pos": 0.711864406779661
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1697,
+        "pooled_rho": 0.07987468404372218,
+        "n_particles": 137,
+        "within_median": 0.2334677419354839,
+        "within_frac_pos": 0.6204379562043796
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3409,
+        "pooled_rho": 0.15091116480273423,
+        "n_particles": 170,
+        "within_median": 0.3198193111236589,
+        "within_frac_pos": 0.6588235294117647
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3344,
+        "pooled_rho": 0.2690063448683317,
+        "n_particles": 139,
+        "within_median": 0.19845559845559846,
+        "within_frac_pos": 0.60431654676259
+       }
+      ],
+      "long_track_within_median": 0.5624517950635377,
+      "n_long": 178
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 433,
+        "pooled_rho": 0.15638529966224946,
+        "n_particles": 15,
+        "within_median": 0.3714285714285715,
+        "within_frac_pos": 0.6666666666666666
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 413,
+        "pooled_rho": -0.052867598735482635,
+        "n_particles": 13,
+        "within_median": 0.28571428571428575,
+        "within_frac_pos": 0.6923076923076923
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 810,
+        "pooled_rho": 0.016209489161894214,
+        "n_particles": 59,
+        "within_median": -0.05454545454545454,
+        "within_frac_pos": 0.4745762711864407
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 1697,
+        "pooled_rho": -0.005105373759912981,
+        "n_particles": 137,
+        "within_median": -0.002197802197802198,
+        "within_frac_pos": 0.46715328467153283
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 3409,
+        "pooled_rho": -0.04303270263509146,
+        "n_particles": 170,
+        "within_median": -0.0919315225836965,
+        "within_frac_pos": 0.3941176470588235
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 3344,
+        "pooled_rho": 0.054548643448714206,
+        "n_particles": 139,
+        "within_median": -0.23923076923076922,
+        "within_frac_pos": 0.2302158273381295
+       }
+      ],
+      "long_track_within_median": -0.0866696474880618,
+      "n_long": 178
+     }
+    }
+   }
+  },
+  "muon:cosmic": {
+   "min_length": 150.0,
+   "n_fit_points": 3282356,
+   "n_long_test_particles": 9674,
+   "targets": {
+    "logdend": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 21061,
+        "pooled_rho": 0.5927731186749159,
+        "n_particles": 460,
+        "within_median": 0.7833333333333333,
+        "within_frac_pos": 0.9543478260869566
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 23500,
+        "pooled_rho": 0.21774951372944865,
+        "n_particles": 595,
+        "within_median": 0.4642857142857144,
+        "within_frac_pos": 0.7294117647058823
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 47381,
+        "pooled_rho": 0.11385421693039535,
+        "n_particles": 3473,
+        "within_median": 0.2,
+        "within_frac_pos": 0.6190613302620213
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 95039,
+        "pooled_rho": 0.13676244091226827,
+        "n_particles": 8194,
+        "within_median": 0.2,
+        "within_frac_pos": 0.6425433243836954
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 190677,
+        "pooled_rho": 0.10626110332155275,
+        "n_particles": 9616,
+        "within_median": 0.17142857142857143,
+        "within_frac_pos": 0.646734608985025
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 171882,
+        "pooled_rho": 0.0890268210539881,
+        "n_particles": 8143,
+        "within_median": -0.14737436476566912,
+        "within_frac_pos": 0.3650988579147734
+       }
+      ],
+      "long_track_within_median": 0.46746318421783833,
+      "n_long": 9673
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 21061,
+        "pooled_rho": 0.6973052210764826,
+        "n_particles": 460,
+        "within_median": 0.8571428571428573,
+        "within_frac_pos": 0.9630434782608696
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 23500,
+        "pooled_rho": 0.35780466803944705,
+        "n_particles": 595,
+        "within_median": 0.6071428571428572,
+        "within_frac_pos": 0.8521008403361344
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 47381,
+        "pooled_rho": 0.19103013411212713,
+        "n_particles": 3473,
+        "within_median": 0.3333333333333334,
+        "within_frac_pos": 0.7080334005182839
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 95039,
+        "pooled_rho": 0.27497816449247,
+        "n_particles": 8194,
+        "within_median": 0.4285714285714286,
+        "within_frac_pos": 0.7936294849890163
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 190677,
+        "pooled_rho": 0.3507787374532123,
+        "n_particles": 9616,
+        "within_median": 0.5129434548939193,
+        "within_frac_pos": 0.8512895174708819
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 171882,
+        "pooled_rho": 0.3389418545034037,
+        "n_particles": 8143,
+        "within_median": 0.28769230769230764,
+        "within_frac_pos": 0.7026894265012894
+       }
+      ],
+      "long_track_within_median": 0.8180500658761528,
+      "n_long": 9673
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 21061,
+        "pooled_rho": 0.03359602904056098,
+        "n_particles": 460,
+        "within_median": 0.8141730582900473,
+        "within_frac_pos": 0.9173913043478261
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 23500,
+        "pooled_rho": 0.07994010729736299,
+        "n_particles": 595,
+        "within_median": 0.7857142857142859,
+        "within_frac_pos": 0.8941176470588236
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 47381,
+        "pooled_rho": 0.13524692843423253,
+        "n_particles": 3473,
+        "within_median": 0.8928571428571429,
+        "within_frac_pos": 0.9450043190325367
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 95039,
+        "pooled_rho": 0.24668761182566856,
+        "n_particles": 8194,
+        "within_median": 0.942857142857143,
+        "within_frac_pos": 0.9286062972907005
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 190677,
+        "pooled_rho": 0.2047990357576414,
+        "n_particles": 9616,
+        "within_median": 0.8811188811188813,
+        "within_frac_pos": 0.7768302828618968
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 171882,
+        "pooled_rho": -0.2404045743192534,
+        "n_particles": 8143,
+        "within_median": -0.9205882352941176,
+        "within_frac_pos": 0.07785828318801424
+       }
+      ],
+      "long_track_within_median": 0.519456150604448,
+      "n_long": 9673
+     }
+    },
+    "logdstart": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 23540,
+        "pooled_rho": 0.6312769880245463,
+        "n_particles": 642,
+        "within_median": 0.8285714285714287,
+        "within_frac_pos": 0.9672897196261683
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 22627,
+        "pooled_rho": 0.17468594159868941,
+        "n_particles": 545,
+        "within_median": 0.3571428571428572,
+        "within_frac_pos": 0.6844036697247706
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 46743,
+        "pooled_rho": 0.08824646700938701,
+        "n_particles": 3419,
+        "within_median": 0.1785714285714286,
+        "within_frac_pos": 0.6028078385492834
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 93517,
+        "pooled_rho": 0.13673781530994458,
+        "n_particles": 8057,
+        "within_median": 0.21428571428571433,
+        "within_frac_pos": 0.6594265855777585
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 191022,
+        "pooled_rho": 0.14386687712600044,
+        "n_particles": 9609,
+        "within_median": 0.23928571428571427,
+        "within_frac_pos": 0.6858153814132584
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 172091,
+        "pooled_rho": 0.09334684342509647,
+        "n_particles": 8145,
+        "within_median": -0.15513833992094864,
+        "within_frac_pos": 0.3538367096378146
+       }
+      ],
+      "long_track_within_median": 0.49074742984162284,
+      "n_long": 9673
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 23540,
+        "pooled_rho": 0.7360900894498328,
+        "n_particles": 642,
+        "within_median": 0.8571428571428573,
+        "within_frac_pos": 0.9797507788161994
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 22627,
+        "pooled_rho": 0.30254743357058467,
+        "n_particles": 545,
+        "within_median": 0.5428571428571429,
+        "within_frac_pos": 0.8220183486238533
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 46743,
+        "pooled_rho": 0.15893194233274785,
+        "n_particles": 3419,
+        "within_median": 0.3090909090909091,
+        "within_frac_pos": 0.6940625914009945
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 93517,
+        "pooled_rho": 0.2789391798541578,
+        "n_particles": 8057,
+        "within_median": 0.42857142857142866,
+        "within_frac_pos": 0.8022837284349014
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 191022,
+        "pooled_rho": 0.40126428136131903,
+        "n_particles": 9609,
+        "within_median": 0.557142857142857,
+        "within_frac_pos": 0.8836507440940785
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 172091,
+        "pooled_rho": 0.3765116115669662,
+        "n_particles": 8145,
+        "within_median": 0.34615384615384615,
+        "within_frac_pos": 0.7502762430939226
+       }
+      ],
+      "long_track_within_median": 0.8424006668519036,
+      "n_long": 9673
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 23540,
+        "pooled_rho": 0.1644231488411418,
+        "n_particles": 642,
+        "within_median": 0.8833333333333333,
+        "within_frac_pos": 0.9704049844236761
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 22627,
+        "pooled_rho": 0.08477558866060263,
+        "n_particles": 545,
+        "within_median": 0.8285714285714287,
+        "within_frac_pos": 0.9596330275229358
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 46743,
+        "pooled_rho": 0.17480419757138738,
+        "n_particles": 3419,
+        "within_median": 0.9333333333333332,
+        "within_frac_pos": 0.9581749049429658
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 93517,
+        "pooled_rho": 0.28382741108016357,
+        "n_particles": 8057,
+        "within_median": 0.9580419580419581,
+        "within_frac_pos": 0.9407968226386992
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 191022,
+        "pooled_rho": 0.2849858317862498,
+        "n_particles": 9609,
+        "within_median": 0.9205882352941176,
+        "within_frac_pos": 0.8304714330315329
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 172091,
+        "pooled_rho": -0.25058126395311786,
+        "n_particles": 8145,
+        "within_median": -0.9090909090909091,
+        "within_frac_pos": 0.10779619398403929
+       }
+      ],
+      "long_track_within_median": 0.6034482758620691,
+      "n_long": 9673
+     }
+    }
+   }
+  },
+  "pion": {
+   "min_length": 40.0,
+   "n_fit_points": 88702,
+   "n_long_test_particles": 173,
+   "targets": {
+    "logdend": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1455,
+        "pooled_rho": 0.6229073594706983,
+        "n_particles": 112,
+        "within_median": 0.8686274509803922,
+        "within_frac_pos": 0.9375
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1324,
+        "pooled_rho": 0.19082232687590436,
+        "n_particles": 104,
+        "within_median": 0.4461872486284605,
+        "within_frac_pos": 0.7211538461538461
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2554,
+        "pooled_rho": -0.05836514696126495,
+        "n_particles": 145,
+        "within_median": 0.06847290640394087,
+        "within_frac_pos": 0.5310344827586206
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2511,
+        "pooled_rho": 0.06916901465321589,
+        "n_particles": 135,
+        "within_median": -0.4545454545454546,
+        "within_frac_pos": 0.28888888888888886
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 665,
+        "pooled_rho": 0.14051764872944328,
+        "n_particles": 35,
+        "within_median": -0.6,
+        "within_frac_pos": 0.2571428571428571
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 91,
+        "pooled_rho": 0.09837553750597229,
+        "n_particles": 7,
+        "within_median": -0.3029411764705882,
+        "within_frac_pos": 0.14285714285714285
+       }
+      ],
+      "long_track_within_median": 0.26379549874965275,
+      "n_long": 155
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1455,
+        "pooled_rho": 0.5774127880658831,
+        "n_particles": 112,
+        "within_median": 0.8020276936685605,
+        "within_frac_pos": 0.9375
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1324,
+        "pooled_rho": 0.1763564112671882,
+        "n_particles": 104,
+        "within_median": 0.3758241758241758,
+        "within_frac_pos": 0.7115384615384616
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2554,
+        "pooled_rho": 0.011678354922291497,
+        "n_particles": 145,
+        "within_median": 0.04195804195804196,
+        "within_frac_pos": 0.5379310344827586
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2511,
+        "pooled_rho": 0.08654768697833067,
+        "n_particles": 135,
+        "within_median": -0.19615384615384615,
+        "within_frac_pos": 0.43703703703703706
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 665,
+        "pooled_rho": 0.014593835614761424,
+        "n_particles": 35,
+        "within_median": -0.10294117647058824,
+        "within_frac_pos": 0.42857142857142855
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 91,
+        "pooled_rho": 0.14288899506290814,
+        "n_particles": 7,
+        "within_median": -0.14285714285714288,
+        "within_frac_pos": 0.42857142857142855
+       }
+      ],
+      "long_track_within_median": 0.47685468185607127,
+      "n_long": 155
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1455,
+        "pooled_rho": 0.12927452215698376,
+        "n_particles": 112,
+        "within_median": 0.22097069597069596,
+        "within_frac_pos": 0.6785714285714286
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1324,
+        "pooled_rho": 0.001504219708714121,
+        "n_particles": 104,
+        "within_median": 0.02201842275371687,
+        "within_frac_pos": 0.5192307692307693
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2554,
+        "pooled_rho": -0.031008227160227,
+        "n_particles": 145,
+        "within_median": 0.01764705882352941,
+        "within_frac_pos": 0.5379310344827586
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2511,
+        "pooled_rho": 0.0065862663460398655,
+        "n_particles": 135,
+        "within_median": -0.11151266328595341,
+        "within_frac_pos": 0.34074074074074073
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 665,
+        "pooled_rho": -0.06746437148170381,
+        "n_particles": 35,
+        "within_median": -0.18059855521155832,
+        "within_frac_pos": 0.37142857142857144
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 91,
+        "pooled_rho": 0.022965440356744703,
+        "n_particles": 7,
+        "within_median": -0.2571428571428572,
+        "within_frac_pos": 0.2857142857142857
+       }
+      ],
+      "long_track_within_median": 0.06157265907196444,
+      "n_long": 155
+     }
+    },
+    "logdstart": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1209,
+        "pooled_rho": 0.4899460547637515,
+        "n_particles": 91,
+        "within_median": 0.8909090909090909,
+        "within_frac_pos": 0.9340659340659341
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1281,
+        "pooled_rho": 0.2986803998741726,
+        "n_particles": 95,
+        "within_median": 0.7459062676453981,
+        "within_frac_pos": 0.8736842105263158
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2656,
+        "pooled_rho": 0.028604604037713286,
+        "n_particles": 144,
+        "within_median": 0.24343120647468475,
+        "within_frac_pos": 0.6180555555555556
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2676,
+        "pooled_rho": 0.057537627807870806,
+        "n_particles": 141,
+        "within_median": -0.4757481940144479,
+        "within_frac_pos": 0.24822695035460993
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 688,
+        "pooled_rho": 0.06748281423009725,
+        "n_particles": 37,
+        "within_median": -0.5516483516483517,
+        "within_frac_pos": 0.21621621621621623
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 90,
+        "pooled_rho": 0.04760258468123637,
+        "n_particles": 6,
+        "within_median": -0.512049062049062,
+        "within_frac_pos": 0.16666666666666666
+       }
+      ],
+      "long_track_within_median": 0.25582461553754676,
+      "n_long": 155
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1209,
+        "pooled_rho": 0.487483193010698,
+        "n_particles": 91,
+        "within_median": 0.8571428571428573,
+        "within_frac_pos": 0.8791208791208791
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1281,
+        "pooled_rho": 0.31689498770650926,
+        "n_particles": 95,
+        "within_median": 0.6823529411764706,
+        "within_frac_pos": 0.8947368421052632
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2656,
+        "pooled_rho": 0.0936944723533095,
+        "n_particles": 144,
+        "within_median": 0.34538699388997635,
+        "within_frac_pos": 0.6458333333333334
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2676,
+        "pooled_rho": 0.128293498511311,
+        "n_particles": 141,
+        "within_median": -0.011432744489139845,
+        "within_frac_pos": 0.48226950354609927
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 688,
+        "pooled_rho": 0.06413118964101396,
+        "n_particles": 37,
+        "within_median": -0.06373626373626373,
+        "within_frac_pos": 0.43243243243243246
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 90,
+        "pooled_rho": 0.24991562744371731,
+        "n_particles": 6,
+        "within_median": 0.0605283605283605,
+        "within_frac_pos": 0.5
+       }
+      ],
+      "long_track_within_median": 0.518310641844957,
+      "n_long": 155
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 1209,
+        "pooled_rho": 0.1340598660661727,
+        "n_particles": 91,
+        "within_median": 0.11818181818181818,
+        "within_frac_pos": 0.6153846153846154
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 1281,
+        "pooled_rho": -0.010904369889360218,
+        "n_particles": 95,
+        "within_median": -0.03529411764705882,
+        "within_frac_pos": 0.4631578947368421
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 2656,
+        "pooled_rho": 0.02085637011544293,
+        "n_particles": 144,
+        "within_median": -0.006908674400934463,
+        "within_frac_pos": 0.4930555555555556
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 2676,
+        "pooled_rho": 0.03413148257567384,
+        "n_particles": 141,
+        "within_median": -0.1632295023306942,
+        "within_frac_pos": 0.3617021276595745
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 688,
+        "pooled_rho": 0.153497662950487,
+        "n_particles": 37,
+        "within_median": -0.07272727272727274,
+        "within_frac_pos": 0.35135135135135137
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 90,
+        "pooled_rho": 0.03109025805655019,
+        "n_particles": 6,
+        "within_median": -0.3104451104451104,
+        "within_frac_pos": 0.3333333333333333
+       }
+      ],
+      "long_track_within_median": -0.05001389274798557,
+      "n_long": 155
+     }
+    }
+   }
+  },
+  "proton": {
+   "min_length": 30.0,
+   "n_fit_points": 337082,
+   "n_long_test_particles": 367,
+   "targets": {
+    "logdend": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 4223,
+        "pooled_rho": 0.6380562190876968,
+        "n_particles": 291,
+        "within_median": 0.9272727272727272,
+        "within_frac_pos": 0.9690721649484536
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3854,
+        "pooled_rho": 0.33455138288792863,
+        "n_particles": 284,
+        "within_median": 0.6651348651348652,
+        "within_frac_pos": 0.823943661971831
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6611,
+        "pooled_rho": 0.12442937822611197,
+        "n_particles": 331,
+        "within_median": 0.11188811188811189,
+        "within_frac_pos": 0.5589123867069486
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 3844,
+        "pooled_rho": 0.09721385352322517,
+        "n_particles": 196,
+        "within_median": -0.3030339775167361,
+        "within_frac_pos": 0.27040816326530615
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 758,
+        "pooled_rho": 0.14681124230370385,
+        "n_particles": 44,
+        "within_median": -0.3283516483516483,
+        "within_frac_pos": 0.3409090909090909
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 75,
+        "pooled_rho": -0.25089615931721193,
+        "n_particles": 5,
+        "within_median": -0.14285714285714288,
+        "within_frac_pos": 0.4
+       }
+      ],
+      "long_track_within_median": 0.555867473379944,
+      "n_long": 334
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 4223,
+        "pooled_rho": 0.6737409855391593,
+        "n_particles": 291,
+        "within_median": 0.9256965944272446,
+        "within_frac_pos": 0.9759450171821306
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3854,
+        "pooled_rho": 0.38975252103248825,
+        "n_particles": 284,
+        "within_median": 0.7050949050949051,
+        "within_frac_pos": 0.8802816901408451
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6611,
+        "pooled_rho": 0.2924830112221038,
+        "n_particles": 331,
+        "within_median": 0.4031620553359684,
+        "within_frac_pos": 0.7129909365558912
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 3844,
+        "pooled_rho": 0.1338536714858352,
+        "n_particles": 196,
+        "within_median": 0.09809972636059594,
+        "within_frac_pos": 0.5459183673469388
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 758,
+        "pooled_rho": 0.19676309454831847,
+        "n_particles": 44,
+        "within_median": -0.11384910485933503,
+        "within_frac_pos": 0.4090909090909091
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 75,
+        "pooled_rho": -0.4348790896159317,
+        "n_particles": 5,
+        "within_median": -0.2053663570691434,
+        "within_frac_pos": 0.4
+       }
+      ],
+      "long_track_within_median": 0.7760766879688804,
+      "n_long": 334
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 4223,
+        "pooled_rho": 0.10135454465110272,
+        "n_particles": 291,
+        "within_median": 0.19047619047619052,
+        "within_frac_pos": 0.6701030927835051
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3854,
+        "pooled_rho": 0.01205445469925093,
+        "n_particles": 284,
+        "within_median": 0.007692908973603177,
+        "within_frac_pos": 0.5140845070422535
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6611,
+        "pooled_rho": 0.08523623035504968,
+        "n_particles": 331,
+        "within_median": 0.11462450592885376,
+        "within_frac_pos": 0.6314199395770392
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 3844,
+        "pooled_rho": 0.04450531225258113,
+        "n_particles": 196,
+        "within_median": 0.0260396451202601,
+        "within_frac_pos": 0.5408163265306123
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 758,
+        "pooled_rho": 0.0630562939374745,
+        "n_particles": 44,
+        "within_median": -0.013216783216783214,
+        "within_frac_pos": 0.5
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 75,
+        "pooled_rho": 0.03305832147937411,
+        "n_particles": 5,
+        "within_median": 0.09999999999999999,
+        "within_frac_pos": 0.6
+       }
+      ],
+      "long_track_within_median": 0.2402535164616654,
+      "n_long": 334
+     }
+    },
+    "logdstart": {
+     "ridge": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 3801,
+        "pooled_rho": 0.6544805103164503,
+        "n_particles": 285,
+        "within_median": 0.9047619047619048,
+        "within_frac_pos": 0.9614035087719298
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3739,
+        "pooled_rho": 0.3561217061672252,
+        "n_particles": 276,
+        "within_median": 0.6668831168831169,
+        "within_frac_pos": 0.8478260869565217
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6808,
+        "pooled_rho": -0.0031724298066836028,
+        "n_particles": 322,
+        "within_median": -0.11818181818181818,
+        "within_frac_pos": 0.42857142857142855
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 4100,
+        "pooled_rho": 0.00702029162854251,
+        "n_particles": 205,
+        "within_median": -0.5216748768472905,
+        "within_frac_pos": 0.23902439024390243
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 865,
+        "pooled_rho": -0.02836245967665267,
+        "n_particles": 49,
+        "within_median": -0.7460317460317459,
+        "within_frac_pos": 0.12244897959183673
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 52,
+        "pooled_rho": 0.03167420814479638,
+        "n_particles": 5,
+        "within_median": 0.38181818181818183,
+        "within_frac_pos": 0.6
+       }
+      ],
+      "long_track_within_median": 0.33868308788986307,
+      "n_long": 334
+     },
+     "mlp": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 3801,
+        "pooled_rho": 0.7083857711750977,
+        "n_particles": 285,
+        "within_median": 0.9215686274509803,
+        "within_frac_pos": 0.9754385964912281
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3739,
+        "pooled_rho": 0.40518107463149794,
+        "n_particles": 276,
+        "within_median": 0.7027472527472528,
+        "within_frac_pos": 0.8804347826086957
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6808,
+        "pooled_rho": 0.18808721867536632,
+        "n_particles": 322,
+        "within_median": 0.31186591186591184,
+        "within_frac_pos": 0.6739130434782609
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 4100,
+        "pooled_rho": 0.06406892119499068,
+        "n_particles": 205,
+        "within_median": -0.020024474481458693,
+        "within_frac_pos": 0.4878048780487805
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 865,
+        "pooled_rho": 0.019347122836329587,
+        "n_particles": 49,
+        "within_median": -0.18238283455674761,
+        "within_frac_pos": 0.3877551020408163
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 52,
+        "pooled_rho": 0.25288141381371126,
+        "n_particles": 5,
+        "within_median": 0.4125874125874127,
+        "within_frac_pos": 1.0
+       }
+      ],
+      "long_track_within_median": 0.6659602786535521,
+      "n_long": 334
+     },
+     "input": {
+      "windows": [
+       {
+        "window": [
+         0.0,
+         10.0
+        ],
+        "n_points": 3801,
+        "pooled_rho": 0.0546075812561097,
+        "n_particles": 285,
+        "within_median": 0.03571428571428572,
+        "within_frac_pos": 0.5403508771929825
+       },
+       {
+        "window": [
+         10.0,
+         20.0
+        ],
+        "n_points": 3739,
+        "pooled_rho": 0.03079115094248704,
+        "n_particles": 276,
+        "within_median": 0.017424242424242425,
+        "within_frac_pos": 0.5289855072463768
+       },
+       {
+        "window": [
+         20.0,
+         40.0
+        ],
+        "n_points": 6808,
+        "pooled_rho": -0.017484552742333927,
+        "n_particles": 322,
+        "within_median": -0.10747763281718462,
+        "within_frac_pos": 0.391304347826087
+       },
+       {
+        "window": [
+         40.0,
+         80.0
+        ],
+        "n_points": 4100,
+        "pooled_rho": 0.036470120782726136,
+        "n_particles": 205,
+        "within_median": -0.09605911330049259,
+        "within_frac_pos": 0.3463414634146341
+       },
+       {
+        "window": [
+         80.0,
+         160.0
+        ],
+        "n_points": 865,
+        "pooled_rho": 0.020116083626986702,
+        "n_particles": 49,
+        "within_median": -0.2087912087912088,
+        "within_frac_pos": 0.20408163265306123
+       },
+       {
+        "window": [
+         160.0,
+         1000000000.0
+        ],
+        "n_points": 52,
+        "pooled_rho": -0.3283531119269188,
+        "n_particles": 5,
+        "within_median": -0.4424242424242424,
+        "within_frac_pos": 0.2
+       }
+      ],
+      "long_track_within_median": -0.18041909144332585,
+      "n_long": 334
+     }
+    }
+   }
+  }
+ },
+ "windows": [
+  0.0,
+  10.0,
+  20.0,
+  40.0,
+  80.0,
+  160.0,
+  1000000000.0
+ ],
+ "min_window_points": 6
+}

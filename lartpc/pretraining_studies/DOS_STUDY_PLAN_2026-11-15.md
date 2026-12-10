@@ -1050,3 +1050,23 @@ PI: "launch the continuation run for the M model to epoch 18 ... compare the gai
 - S LR bracket (generator: P5E.Sc4.{lr16,lr64}wei5r70m4u2son = the converged recipe at lr 1.6e-3 / 6.4e-3, one 9-epoch cell each, standard snapshot ladder): lr16 8175102 + link 8175103 (running); lr64 8175108 + link 8175109 queued afterany:8175107 (the physics array) so the evals get the 4 free GPUs first. ~13.8 h each at 0.637 s/step. Read at epoch 9 (3.74M) vs the lr32 trunk P5E.Sc12.lr32wei5r70m4u2son: probe first, per-term train-log losses second (same objective and weights -> loss comparable across LR here).
 - pacer.conf PROBE_FIRST: M, lr16, lr64 cells first (largest snapshot first within a cell).
 - Physics probes: the existing S series (2026-11-28/29) is the OLDER recipe P5E.Sc12.lr32wei5r70son (no m4u2), so S is rerun on the converged recipe with the other widths. Array 8175107 (15 tasks, %4, H200|B200, cu128, 400 G; cmdfile physics_probes/results/val5k/cmds_width_series_2026-12-09.txt; per task extract_feature_cache ; run_readouts --global 0 --class-fit-readouts ridge,input,mlp ; endpoint_window ; feature cache removed when both jsons exist). Checkpoints at matched images: 0.83M (early) / 3.74M (mid) / 7.48M (late) for S, L, XL; M 0.83M / 3.74M now, 7.48M after its continuation and probe; saturation = XL 11.22M, S 11.22M + 14.96M; plus the XL Gram branch end r27t2 12.47M. S took 25 min per checkpoint in November; XL cost unknown until the first task ends.
+
+### 2026-12-09 22:30 — Physics-probe width series DONE (array 8175107, 15/15 COMPLETED)
+
+Cost per checkpoint (extract + readouts + window, val5k, one B200): S 24 min / 33-43 GB RSS, M 26 min / 52-62 GB, L 34 min / 101-104 GB,
+XL 49 min / 193-200 GB. Feature caches removed by each task. Results `physics_probes/results/val5k/<cell>_img<N>.{json,_rhos.npz,_window.json}`;
+width figures and tables from the new `physics_probes/plot_physics_width.py` (`results/val5k/width_m4u2_*`), paired on the same test particles.
+
+Within-particle Spearman of the ridge readout, paired Fisher-z differences, all particle sizes:
+- Width ordering XL > L > M > S holds for the track targets (s, log d_start, log d_end) at every matched checkpoint. XL - S at 7.48M for `s`:
+  proton +0.164+-0.010, pion +0.105+-0.021, muon:nu +0.163+-0.019, michel +0.157+-0.011, gamma +0.106+-0.018, electron +0.122+-0.024.
+- XL - L is small for pion / michel / gamma (<= 0.02 at 3.74M and 7.48M for `s`) and clear for proton (+0.04) and neutrino muons (+0.09).
+- Training gain (last - 0.83M) is the same size as the S -> XL width gap: e.g. `s` proton XL +0.208, S +0.186; muon:nu XL +0.315, S +0.283.
+- S is flat from 7.48M to 14.96M on every class; XL still rises 7.48M -> 11.22M for muon:nu and muon:cosmic.
+- XL Gram branch 12.47M - parent 11.22M: within +-0.02 for proton / michel / gamma on all targets; pion -0.02..-0.03; muon:nu log d_end -0.051+-0.016.
+  No physics-readout gain to match the dense-clustering recovery.
+- muon:cosmic is below its input control for `s` (cosmic geometry, as before): read it as feature content relative to coordinates, not as skill.
+- Direction (which end is the start) is 0.96-0.99 for every width from 0.83M (coordinate control 0.77-0.87): saturated, no width lever.
+- Horizon (windowed rho = 0.5) is a threshold-crossing estimate and noisy point to point (S muon:nu 35 -> 14 -> 32 cm); XL muon:nu 31 -> 53 cm is the
+  only clear trend.
+Pending: M at 7.48M after its continuation and probe.
