@@ -1070,3 +1070,13 @@ Within-particle Spearman of the ridge readout, paired Fisher-z differences, all 
 - Horizon (windowed rho = 0.5) is a threshold-crossing estimate and noisy point to point (S muon:nu 35 -> 14 -> 32 cm); XL muon:nu 31 -> 53 cm is the
   only clear trend.
 Pending: M at 7.48M after its continuation and probe.
+
+### 2026-12-10 09:20 — t-SNE of XL end (11.22M) and XL Gram branch end (12.47M)
+
+PI request. Job 8178107 (45 min on one B200: re-extract both val5k caches, then tools/visualize_sonata_tsne_probe_features.py with
+defaults, same 36,000 balanced points for both; caches removed). Outputs exp/probes/analysis/tsne/XL_2026-12-10_*.
+Feature-space 20-NN purity (euclidean, PCA-50; chance 0.11): XL 0.588, Gram 0.584 (S cd36 on 11-29: 0.574). Per class XL / Gram:
+electron .51/.50, gamma .49/.47, michel .78/.78, muon:nu .46/.48, muon:cosmic .54/.57, pion .37/.36, proton .67/.62, delta .70/.70,
+led .76/.76. Embedding purity 0.56 / 0.55-0.56. Picture: the trunk map has a detached island that mixes michel, neutrino and cosmic
+muons and pions (most of the michel points sit there); in the Gram map that island is gone and michel is one compact cluster attached
+to the shower region. What the island encodes is not identified.
