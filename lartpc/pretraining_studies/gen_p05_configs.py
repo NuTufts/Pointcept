@@ -3163,6 +3163,11 @@ for _tag, _lr in (("lr16", 1.6e-3), ("lr64", 6.4e-3), ("lr8", 0.8e-3), ("lr4", 0
                lr=_lr, epochs=9, batch=48, momentum="0.994", objective_extra=SONATA_VISIBLE_EXTRA,
                overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8",
                               ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
+# Cooled read of the S LR bracket (PI 2026-12-10): the constant-LR loss at a fixed horizon mixes progress with the rate's own
+# noise floor, so the bracket is read again after the standard cd9 cooldown (20 % = 15,588 steps, to 4,489,344 images), the
+# same branch the lr32 trunk already has (P5E.Sc12.lr32wei5r70m4u2son.cd9). Launch after the epoch-9 probes, on the PI's call.
+for _tag in ("lr16", "lr64", "lr8", "lr4"):
+    _dosw_branch(f"P5E.Sc4.{_tag}wei5r70m4u2son", 9, round(0.2 * 9 * _ipe48), "cd9")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With

@@ -1091,3 +1091,11 @@ PI 2026-12-10: extend below. P5E.Sc4.lr8wei5r70m4u2son (8190187/8) and P5E.Sc4.l
 Caveat for the read: with a constant rate and no cooldown, part of a lower rate's late loss advantage is the smaller noise floor
 (the lq9 LR-cut branches showed the same), so the loss optimum should move down with run length; the probe at epoch 9 is the check.
 Probes: MAX_PROBE 4 while the two runs hold 8 GPUs; bracket cells first in PROBE_FIRST.
+
+### 2026-12-10 13:30 — S LR bracket: plan agreed with the PI
+
+1. Let the constant runs (lr4 / lr8 / lr16 / lr64, with the lr32 trunk at 3.74M = 0.6301) and their epoch-9 probes finish; order the rates on the probe.
+2. Then cd9 cooldown-to-zero branches from each epoch_9.pth (20 % = 15,588 steps, to 4,489,344 images) + probes. Configs DRAFTED
+   (P5E.Sc4.{lr4,lr8,lr16,lr64}wei5r70m4u2son.cd9), not launched. The lr32 branch already exists (P5E.Sc12.lr32wei5r70m4u2son.cd9):
+   cooled probe 0.6386 at 4.49M, last-epoch train loss 4.516 (mask 4.692 / roll 4.718 / unmask 3.962).
+   Branch runs get no config.py from the trainer: write it with dump_run_config.py at submit.
