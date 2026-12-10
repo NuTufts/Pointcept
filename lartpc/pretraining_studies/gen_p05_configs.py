@@ -3153,7 +3153,7 @@ _dosw_continuation("P5E.Mc1.lr32wei5r70m4u2son", 18, "pretrain-sonata-p5e-mc1-lr
 # inside an S bracket under the constant schedule (it was bracketed for the cosine tiers)? lr/2 and 2 x lr, everything else
 # = P5E.Sc12.lr32wei5r70m4u2son, run as ONE 9-epoch cell each; read at epoch 9 (3,741,120 images) against the lr32 trunk's
 # 3.74M snapshot: probe first, train-log per-term losses second (same objective and weights, so the loss IS comparable here).
-for _tag, _lr in (("lr16", 1.6e-3), ("lr64", 6.4e-3)):
+for _tag, _lr in (("lr16", 1.6e-3), ("lr64", 6.4e-3), ("lr8", 0.8e-3), ("lr4", 0.4e-3)):
     _dosw_cell(f"P5E.Sc4.{_tag}wei5r70m4u2son", f"mc_lm_416k_c4_{_tag}_wei5r70m4u2_son",
                f"pretrain-sonata-p5e-sc4-{_tag}wei5r70m4u2son-mc-lm-416k.py",
                f"S LR BRACKET of the converged recipe (PI 2026-12-09): P5E.Sc12.lr32wei5r70m4u2son (Sonata loss, visible-only student,\n"

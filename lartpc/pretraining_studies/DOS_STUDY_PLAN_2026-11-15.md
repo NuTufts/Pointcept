@@ -1080,3 +1080,14 @@ electron .51/.50, gamma .49/.47, michel .78/.78, muon:nu .46/.48, muon:cosmic .5
 led .76/.76. Embedding purity 0.56 / 0.55-0.56. Picture: the trunk map has a detached island that mixes michel, neutrino and cosmic
 muons and pions (most of the michel points sit there); in the Gram map that island is gone and michel is one compact cluster attached
 to the shower region. What the island encodes is not identified.
+
+### 2026-12-10 12:55 — S LR bracket at epoch 9: lr16 < lr32 < lr64 on train loss, not bracketed below; lr8 + lr4 LAUNCHED
+
+M e18 continuation (8175100) and both bracket runs (8175102 lr16, 8175108 lr64) COMPLETED. Epoch-9 mean train loss
+(total / mask / roll / unmask; same objective and weights, so comparable across LR):
+lr16 4.565 / 4.739 / 4.765 / 4.018; lr32 (Sc12 trunk, epoch 9) 4.613 / 4.785 / 4.812 / 4.069; lr64 4.800 / 4.985 / 5.012 / 4.220.
+Monotone in LR on every term; lr16 leads lr32 from epoch 3 (gap 0.02-0.07 per epoch). Epoch 1 runs the other way (lr64 best).
+PI 2026-12-10: extend below. P5E.Sc4.lr8wei5r70m4u2son (8190187/8) and P5E.Sc4.lr4wei5r70m4u2son (8190189/90), 4 GPU each, 9 epochs.
+Caveat for the read: with a constant rate and no cooldown, part of a lower rate's late loss advantage is the smaller noise floor
+(the lq9 LR-cut branches showed the same), so the loss optimum should move down with run length; the probe at epoch 9 is the check.
+Probes: MAX_PROBE 4 while the two runs hold 8 GPUs; bracket cells first in PROBE_FIRST.
