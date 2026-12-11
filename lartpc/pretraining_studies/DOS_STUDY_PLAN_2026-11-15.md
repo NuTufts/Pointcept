@@ -1099,3 +1099,21 @@ Probes: MAX_PROBE 4 while the two runs hold 8 GPUs; bracket cells first in PROBE
    (P5E.Sc4.{lr4,lr8,lr16,lr64}wei5r70m4u2son.cd9), not launched. The lr32 branch already exists (P5E.Sc12.lr32wei5r70m4u2son.cd9):
    cooled probe 0.6386 at 4.49M, last-epoch train loss 4.516 (mask 4.692 / roll 4.718 / unmask 3.962).
    Branch runs get no config.py from the trainer: write it with dump_run_config.py at submit.
+
+### 2026-12-11 10:10 — S LR bracket at epoch 9 (constant LR): all five rates; cd9 branches LAUNCHED
+
+lr8 (8190187) and lr4 (8190189) COMPLETED. Epoch-9 mean train loss (total / mask / roll / unmask) and final probe mIoU at 3.74M:
+| lr | loss | mask | roll | unmask | probe |
+|---|---|---|---|---|---|
+| 0.4e-3 | 4.561 | 4.736 | 4.760 | 4.013 | 0.6312 |
+| 0.8e-3 | 4.553 | 4.725 | 4.751 | 4.011 | 0.6338 |
+| 1.6e-3 | 4.565 | 4.739 | 4.765 | 4.018 | 0.6329 |
+| 3.2e-3 (Sc12 trunk) | 4.613 | 4.785 | 4.812 | 4.069 | 0.6301 |
+| 6.4e-3 | 4.800 | 4.985 | 5.012 | 4.220 | 0.6184 |
+Loss: interior minimum at 0.8e-3, 0.4e-3..1.6e-3 within 0.012 (inside the seed SD 0.01-0.025); 3.2e-3 +0.05..0.06; 6.4e-3 +0.24.
+Probe: flat 0.630-0.634 from 0.4e-3 to 3.2e-3 (spread 0.004), 6.4e-3 -0.012..-0.015. Per class the rate trades showers for michel:
+electron .754/.747/.735/.733/.718 and gamma .590/.574/.554/.552/.527 fall with the rate; michel .520/.569/.583/.580/.536 peaks at 1.6e-3.
+Epoch-9 probes for lr4/lr8/lr64 were submitted directly (8204023-25, --images 3741120): the pacer was walking lr16's small snapshots first.
+cd9 cooldown branches (PI 2026-12-10, to zero over 15,588 steps, to 4,489,344 images): lr8 8210270, lr16 8210272, lr4 8210274,
+lr64 8210276 (+ afternotok links); config.py written with dump_run_config.py. lr32 reference already done (cooled probe 0.6386, loss 4.516).
+MAX_PROBE 0 while the branches wait on the 12-GPU cap. M 7.48M physics probe (8204026) done.
