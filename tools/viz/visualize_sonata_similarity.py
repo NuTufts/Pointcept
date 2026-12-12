@@ -15,7 +15,7 @@ true points only, no ghosts, ssnet labels) without the sphere crop, so the whole
 Three sub-commands (features are extracted once, on a GPU, and viewed / plotted from the saved file):
 
   extract   GPU. One event through N checkpoints -> <out>.npz
-      python3 tools/visualize_sonata_similarity.py extract --entry 0 --out exp/probes/analysis/simvis/ev0.npz \\
+      python3 tools/viz/visualize_sonata_similarity.py extract --entry 0 --out exp/probes/analysis/simvis/ev0.npz \\
           --model "DOS ep5=sonata/p5e/<dos run>:model/epoch_5.pth" \\
           --model "DOS ep36=sonata/p5e/<dos run>:model/epoch_36.pth" \\
           --model "uniform 15M=sonata/p5e/<uniform run>:snapshot/14964480.pth" \\
@@ -24,7 +24,7 @@ Three sub-commands (features are extracted once, on a GPU, and viewed / plotted 
       or LABEL=random:RUN_DIR for a randomly initialised model of that config.
 
   figure    CPU. Static matplotlib panel: rows = picked points, columns = [true labels] + checkpoints.
-      python3 tools/visualize_sonata_similarity.py figure --npz ev0.npz --select-class muon,proton,gamma --out ev0.png
+      python3 tools/viz/visualize_sonata_similarity.py figure --npz ev0.npz --select-class muon,proton,gamma --out ev0.png
       Pick points by index (--select 1234 --select 777), by position (--select-xyz x,y,z in cm) or by class
       (--select-class muon,proton: a seeded random point of each class). --projection zy|zx|xy (detector cm).
       Each panel's title carries a locality number: the median distance (cm) of the 1 % most similar points to
@@ -35,7 +35,7 @@ Three sub-commands (features are extracted once, on a GPU, and viewed / plotted 
 
   view      CPU. Interactive Dash app, one 3-D panel per checkpoint; clicking a point in any panel recolours all
       panels by similarity to that point; cameras are kept in sync.
-      python3 tools/visualize_sonata_similarity.py view --npz ev0.npz --port 8050
+      python3 tools/viz/visualize_sonata_similarity.py view --npz ev0.npz --port 8050
       (from a compute node: ssh -L 8050:<node>:8050, then http://localhost:8050)
 """
 import argparse
@@ -47,7 +47,7 @@ import time
 
 import numpy as np
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/viz -> repo root
 sys.path.insert(0, REPO)
 
 DEFAULT_DATA_CFG = os.path.join(REPO, "configs/lartpc/p05/linearprobe-sonata-p5e-smallwidth-tufts.py")

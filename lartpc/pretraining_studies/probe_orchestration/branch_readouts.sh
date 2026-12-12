@@ -18,7 +18,7 @@ for s in $(ls $REPO/$R/snapshot/snapshot_iter*_img*.pth | sort); do
   M="$M --model '${TAG} $(python3 -c "print(f'{$img/1e6:.2f}M')")=$R:snapshot/$b'"
 done
 for e in 0 1 2 3 4 5 6 7 8 9 10 11; do
-  echo "tools/visualize_sonata_similarity.py extract --entry $e --out exp/probes/analysis/simvis/ev${e}_${TAG}.npz $M" >> $F
+  echo "tools/viz/visualize_sonata_similarity.py extract --entry $e --out exp/probes/analysis/simvis/ev${e}_${TAG}.npz $M" >> $F
 done
 N=$(($(wc -l < $F) - 1))
 J=$(sbatch --parsable --array=0-$N --job-name=ro_${TAG} --time=0:40:00 analysis_gpu.sbatch --cmdfile $F)

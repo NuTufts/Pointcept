@@ -19,7 +19,7 @@ This script only samples, embeds and draws:
   score      k-NN class purity (fraction of the k nearest neighbours of the same class, mean per class) in the PCA
              feature space and in each 2-D embedding: the number that says whether the picture reflects the features.
 
-    python3 tools/visualize_sonata_tsne_probe_features.py --features <cache dir> [<cache dir> ...] --labels a b \
+    python3 tools/viz/visualize_sonata_tsne_probe_features.py --features <cache dir> [<cache dir> ...] --labels a b \
         --out <stem> [--perplexity 30 100 300] [--metric euclidean cosine] [--per-class 4000] [--per-particle 20]
 Outputs: <stem>_<label>_grid.png (metric x perplexity), <stem>_<label>_classes.png (one class highlighted per panel,
 at --detail-perplexity / first metric), <stem>_<label>_sample.npz (sampled features + embeddings), <stem>_scores.json.

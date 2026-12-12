@@ -22,8 +22,8 @@ cluster purity (fraction of cells whose cluster's majority instance is their own
 each true instance, the fraction of its cells in its largest cluster, weighted by instance size), plus the same
 purity against the class labels. No labels are used by the clustering itself.
 
-  python3 tools/tokencut_sonata_features.py --npz exp/probes/analysis/simvis/ev8.npz --out exp/probes/analysis/simvis/ev8_tokencut.png
-  python3 tools/tokencut_sonata_features.py --npz exp/probes/analysis/simvis/ev*.npz --summary exp/probes/analysis/simvis/tokencut_summary.json
+  python3 tools/viz/tokencut_sonata_features.py --npz exp/probes/analysis/simvis/ev8.npz --out exp/probes/analysis/simvis/ev8_tokencut.png
+  python3 tools/viz/tokencut_sonata_features.py --npz exp/probes/analysis/simvis/ev*.npz --summary exp/probes/analysis/simvis/tokencut_summary.json
       (several files: per-event figures only with --out-dir; the summary averages the scores per checkpoint)
 """
 import argparse

@@ -1,6 +1,6 @@
 """Zero-shot dense readouts (instance ARI, instance silhouette, class purity) vs images seen, one series per width.
 
-Input: tokencut summary jsons (tools/tokencut_sonata_features.py --summary) whose model labels are "<W> <x.xx>M"
+Input: tokencut summary jsons (tools/viz/tokencut_sonata_features.py --summary) whose model labels are "<W> <x.xx>M"
 (W in XL / L / M / S, or XLg = the XL Gram-anchor branch r27t2; x = images seen in millions), as written by the 2026-12-08 width scan
 (exp/probes/analysis/simvis_width_{XL,XL_late,SML}/chunks/summary_*.json). Events are matched by entry, so the same
 100 val events serve every width and the paired per-event differences are the contrasts to read.

@@ -1,6 +1,6 @@
 """Zero-shot dense readouts (instance ARI, instance silhouette) vs images seen, from a tokencut summary json.
 
-Input: the --summary json of tools/tokencut_sonata_features.py (per-event scores for every checkpoint label). Each
+Input: the --summary json of tools/viz/tokencut_sonata_features.py (per-event scores for every checkpoint label). Each
 series below is a list of (label, images seen); the mean and the SE of the mean over the events are recomputed here
 from the per-event scores. The paired per-event difference of every non-ladder point against the uncooled ladder
 point named in PAIRS is printed (the per-event scatter is common to all checkpoints, so the paired SE is the one to

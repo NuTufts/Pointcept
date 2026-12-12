@@ -53,6 +53,13 @@ def build_optimizer(cfg, model, param_dicts=None):
     # torch optimizer kwarg.
     no_decay_spec = cfg.pop("no_decay_on_1d_and_embeddings", False)
     if no_decay_spec:
+        # This path returns before the relative-muP lr-multiplier split below,
+        # so per-parameter muP multipliers would be silently ignored.
+        if any(getattr(p, "mup_lr_mult", 1.0) != 1.0 for p in model.parameters()):
+            raise NotImplementedError(
+                "no_decay_on_1d_and_embeddings does not compose with relative muP "
+                "(parameters carry mup_lr_mult). Use one or the other."
+            )
         if param_dicts is not None:
             raise NotImplementedError(
                 "no_decay_on_1d_and_embeddings does not currently compose with "
