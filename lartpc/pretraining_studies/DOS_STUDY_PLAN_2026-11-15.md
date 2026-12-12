@@ -1117,3 +1117,24 @@ Epoch-9 probes for lr4/lr8/lr64 were submitted directly (8204023-25, --images 37
 cd9 cooldown branches (PI 2026-12-10, to zero over 15,588 steps, to 4,489,344 images): lr8 8210270, lr16 8210272, lr4 8210274,
 lr64 8210276 (+ afternotok links); config.py written with dump_run_config.py. lr32 reference already done (cooled probe 0.6386, loss 4.516).
 MAX_PROBE 0 while the branches wait on the 12-GPU cap. M 7.48M physics probe (8204026) done.
+
+### 2026-12-12 02:30 — S LR bracket after a common cooldown to zero (cd9): RESULT
+
+Branches from each rate's epoch-9 checkpoint, LR to zero over 15,588 steps, end at step 93,528 = 4,489,344 images
+(jobs 8210270/72/74/76, all COMPLETED, ~2 h 37 min on 4 GPUs). lr32 row = existing P5E.Sc12.lr32wei5r70m4u2son.cd9.
+Train loss = the branch's single "Train result" (same window in all five). Probes 64/64 (8219576/77, 8219615, 8220025).
+
+| rate | total | mask | roll | unmask | probe mIoU | electron | gamma | michel | proton |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.4e-3 | 4.518 | 4.700 | 4.724 | 3.946 | 0.6342 | .750 | .587 | .538 | .800 |
+| 0.8e-3 | 4.477 | 4.651 | 4.677 | 3.927 | 0.6390 | .746 | .575 | .583 | .808 |
+| 1.6e-3 | 4.470 | 4.643 | 4.669 | 3.924 | 0.6414 | .742 | .569 | .598 | .815 |
+| 3.2e-3 | 4.516 | 4.692 | 4.718 | 3.962 | 0.6386 | .736 | .558 | .607 | .806 |
+| 6.4e-3 | 4.676 | 4.859 | 4.886 | 4.101 | 0.6301 | .728 | .547 | .571 | .800 |
+
+- Interior optimum on both axes at 1.6e-3; 0.8e-3 / 1.6e-3 / 3.2e-3 are within 0.003 on probe (single seed) and
+  0.8 / 1.6 within 0.007 on loss (seed SD 0.01-0.025). Both ends are bracketed (0.4e-3 and 6.4e-3 worse on both axes).
+- Cooling moved the loss optimum up from 0.8e-3 (constant, epoch 9) to 1.6e-3: the lowest rate gains least
+  (0.4e-3: -0.043; 0.8: -0.076; 1.6: -0.095; 3.2: -0.097; 6.4: -0.124).
+- Per class: electron and gamma fall monotonically with rate, michel rises to 3.2e-3; muon/pion/delta/led flat.
+- Pacer: MAX_PROBE back to 8, held probe 8210262 released (2026-12-11 13:10). Not done: held-out loss, seeds.
