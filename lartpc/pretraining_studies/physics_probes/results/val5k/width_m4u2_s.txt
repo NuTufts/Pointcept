@@ -1,0 +1,17 @@
+paired per-particle differences of the ridge rho for 's' (a - b): Fisher-z mean difference +- SE (n particles), all sizes
+XL - S at 0.83M                      proton +0.151+-0.010  pion +0.149+-0.018  muon:nu +0.153+-0.019  muon:cosmic +0.477+-0.003  michel +0.127+-0.011  gamma +0.063+-0.017  electron +0.026+-0.024
+XL - L at 0.83M                      proton +0.069+-0.008  pion +0.065+-0.015  muon:nu +0.049+-0.014  muon:cosmic +0.207+-0.003  michel +0.096+-0.010  gamma +0.085+-0.014  electron +0.017+-0.019
+L - M at 0.83M                       proton +0.051+-0.009  pion +0.052+-0.015  muon:nu +0.064+-0.016  muon:cosmic +0.210+-0.002  michel +0.011+-0.010  gamma -0.012+-0.015  electron -0.064+-0.021
+M - S at 0.83M                       proton +0.030+-0.009  pion +0.032+-0.016  muon:nu +0.040+-0.015  muon:cosmic +0.059+-0.002  michel +0.021+-0.011  gamma -0.011+-0.015  electron +0.073+-0.016
+XL - S at 3.74M                      proton +0.133+-0.010  pion +0.074+-0.019  muon:nu +0.185+-0.022  muon:cosmic +0.459+-0.004  michel +0.143+-0.011  gamma +0.105+-0.017  electron +0.156+-0.024
+XL - L at 3.74M                      proton +0.041+-0.008  pion +0.005+-0.016  muon:nu +0.087+-0.017  muon:cosmic +0.332+-0.003  michel +0.001+-0.010  gamma +0.023+-0.016  electron +0.016+-0.019
+L - M at 3.74M                       proton +0.049+-0.008  pion +0.084+-0.019  muon:nu +0.029+-0.019  muon:cosmic +0.094+-0.003  michel +0.142+-0.010  gamma +0.069+-0.015  electron +0.130+-0.020
+M - S at 3.74M                       proton +0.043+-0.008  pion -0.014+-0.018  muon:nu +0.069+-0.017  muon:cosmic +0.033+-0.002  michel +0.001+-0.011  gamma +0.013+-0.016  electron +0.010+-0.022
+XL - S at 7.48M                      proton +0.164+-0.010  pion +0.105+-0.021  muon:nu +0.163+-0.019  muon:cosmic +0.483+-0.004  michel +0.157+-0.011  gamma +0.106+-0.018  electron +0.122+-0.024
+XL - L at 7.48M                      proton +0.042+-0.008  pion +0.005+-0.017  muon:nu +0.095+-0.018  muon:cosmic +0.363+-0.003  michel +0.000+-0.010  gamma +0.020+-0.016  electron +0.057+-0.024
+XL - S at 11.22M                     proton +0.174+-0.011  pion +0.082+-0.021  muon:nu +0.162+-0.021  muon:cosmic +0.553+-0.004  michel +0.152+-0.012  gamma +0.163+-0.020  electron +0.060+-0.026
+XL 11.22M - XL 0.83M                 proton +0.208+-0.012  pion +0.189+-0.025  muon:nu +0.315+-0.023  muon:cosmic +0.218+-0.003  michel +0.172+-0.012  gamma +0.152+-0.019  electron +0.119+-0.025
+L 7.48M - L 0.83M                    proton +0.213+-0.012  pion +0.215+-0.026  muon:nu +0.231+-0.023  muon:cosmic -0.004+-0.003  michel +0.275+-0.012  gamma +0.210+-0.019  electron +0.104+-0.024
+M 3.74M - M 0.83M                    proton +0.175+-0.011  pion +0.163+-0.023  muon:nu +0.229+-0.023  muon:cosmic +0.122+-0.003  michel +0.102+-0.012  gamma +0.072+-0.019  electron -0.030+-0.022
+S 14.96M - S 0.83M                   proton +0.186+-0.013  pion +0.229+-0.027  muon:nu +0.283+-0.026  muon:cosmic +0.128+-0.003  michel +0.188+-0.013  gamma +0.119+-0.018  electron -0.018+-0.027
+XL Gram 12.47M - XL parent 11.22M    proton +0.006+-0.007  pion -0.024+-0.015  muon:nu +0.002+-0.014  muon:cosmic +0.040+-0.003  michel -0.006+-0.009  gamma +0.007+-0.015  electron +0.040+-0.017

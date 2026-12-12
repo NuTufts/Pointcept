@@ -48,6 +48,27 @@ class LArTPCDataset(DefaultDataset):
         larmatch_threshold_range (tuple): default (0.15, 0.75). The (low, high) range from
             which the larmatch score threshold is drawn uniformly each time a sample is loaded.
             Points with larmatch_score > threshold are kept.
+        label_version (str): default "asis". Which truth definition to use for the
+            A2 label-completion keys ``trackid``/``pid``/``origin``/``hasmatch``
+            (docs/label_expansion_handoff_for_semseg_probe.md). The 2026-08-19
+            campaign rewrote these IN PLACE on ~52% of the v3_larmatch MC tree,
+            keeping the originals as ``<key>_precomplete`` and adding a per-point
+            ``label_completed`` provenance (0 original, 1 adopted, 255 unlabeled).
+            - 'asis': read the plain keys (legacy; a MIXTURE of definitions on
+              the shared tree since 2026-08-19).
+            - 'precomplete': read ``<key>_precomplete`` when present, else the
+              plain key. Restores the pre-expansion (frozen-probe) protocol
+              exactly on every file, expanded or not.
+            - 'expanded': use expanded labels on every file. Files that lack
+              ``label_completed`` are expanded ON THE FLY (same algorithm and
+              defaults as complete_labels.py, in memory, nothing written). In
+              ``label_mode='ssnet'`` adopted points (which keep ssnet 0 on disk)
+              take the majority ssnet class of the ORIGINAL points sharing
+              their adopted ``trackid``. ``label_completed`` is exported in the
+              data dict for provenance-split metrics.
+        expansion_params (dict): overrides for the on-the-fly expansion
+            (radius [cm], drow, dwire); defaults match the locked A2 operating
+            point radius=0.5, drow=2, dwire=2.
         **kwargs: Additional arguments passed to DefaultDataset
 
     Data Loading Priority:
@@ -169,12 +190,16 @@ class LArTPCDataset(DefaultDataset):
         include_ghosts=False,
         exclude_other=True,
         true_points_only=False,
+        ghost_keep_frac=None,
         drop_cosmics=False,
         drop_cosmics_prob=0.5,
         add_min_pixval=1.0e-2,
         data_only=False,
         filter_larmatch=False,
         larmatch_threshold_range=(0.15, 0.75),
+        larmatch_score_keys=("larmatch_score",),
+        label_version="asis",
+        expansion_params=None,
         **kwargs
     ):
         self.use_reco_coords = use_reco_coords
@@ -188,11 +213,41 @@ class LArTPCDataset(DefaultDataset):
         self.exclude_other = exclude_other
         self.data_list_file = data_list_file
         self.true_points_only = true_points_only
+        # ghost_keep_frac: None disables; float in [0,1] keeps all real points
+        # (hasmatch==1) and each ghost point with this probability. Controlled
+        # contamination for the ghost dose-response studies (P0.4 / P2A).
+        # ghost_keep_frac=0.0 is equivalent to true_points_only=True;
+        # ghost_keep_frac=1.0 keeps everything.
+        if ghost_keep_frac is not None:
+            assert 0.0 <= ghost_keep_frac <= 1.0, \
+                f"ghost_keep_frac must be in [0,1], got {ghost_keep_frac}"
+            assert not true_points_only, \
+                "ghost_keep_frac and true_points_only are mutually exclusive"
+        self.ghost_keep_frac = ghost_keep_frac
         self.drop_cosmics = drop_cosmics
         self.drop_cosmics_prob = drop_cosmics_prob
         self.data_only = data_only
         self.filter_larmatch = filter_larmatch
         self.larmatch_threshold_range = larmatch_threshold_range
+        # HDF5 dataset names tried IN ORDER for the LArMatch score. The MC
+        # production wrote the score as 'lm_score' while the EXTBNB pipeline
+        # wrote 'larmatch_score' (writer naming mismatch, found 2026-07-17),
+        # so with the default single-name tuple the filter silently no-ops on
+        # MC files. The default preserves that legacy behavior exactly (v8 and
+        # every pre-P1A.4b config depends on it); symmetric-filtering configs
+        # opt in with larmatch_score_keys=("larmatch_score", "lm_score").
+        if isinstance(larmatch_score_keys, str):
+            larmatch_score_keys = (larmatch_score_keys,)
+        self.larmatch_score_keys = tuple(larmatch_score_keys)
+        # label_version: which truth definition to use for the four A2
+        # label-completion keys (trackid/pid/origin/hasmatch); see the
+        # docstring. "asis" is byte-for-byte the legacy behavior.
+        assert label_version in ("asis", "precomplete", "expanded"), \
+            f"label_version must be asis|precomplete|expanded, got {label_version}"
+        self.label_version = label_version
+        self.expansion_params = dict(radius=0.5, drow=2, dwire=2)
+        if expansion_params:
+            self.expansion_params.update(expansion_params)
         self.min_points_required = 100
 
         # Call parent init (this will call get_data_list)
@@ -336,16 +391,25 @@ class LArTPCDataset(DefaultDataset):
             has_truth = self._has_truth(f)
 
             if has_truth:
+                # Resolve the four A2 label-completion keys per label_version
+                # (see docstring). truth["label_completed"] is None unless
+                # label_version == "expanded".
+                truth = self._load_truth_keys(f)
                 # Load origin tag
                 # origin flags: 0=no ground truth, 1=neutrino, 2=cosmic
-                origin = f['/entry_0/triplet_data/origin'][:]
+                origin = truth["origin"]
 
                 # Load and map semantic labels
                 if self.label_mode == 'pid':
-                    pid = f['/entry_0/triplet_data/pid'][:]
+                    pid = truth["pid"]
                     segment = self._map_pid_to_class(pid)
                 elif self.label_mode == 'ssnet':
                     ssnetlabels = f['/entry_0/triplet_data/ssnet_label'][:]
+                    if truth["label_completed"] is not None:
+                        # adopted points keep ssnet 0 on disk: inherit the
+                        # majority ssnet class of their (original) track
+                        ssnetlabels = self._complete_ssnet_labels(
+                            ssnetlabels, truth["trackid"], truth["label_completed"])
                     segment = self._map_ssnetlabel_to_class(ssnetlabels)
                 elif self.label_mode == 'origin':
                     segment = self._map_origin_to_class(origin)
@@ -372,11 +436,12 @@ class LArTPCDataset(DefaultDataset):
                     classcounts[0, i] = (segment == class_idx).sum()
 
                 # Load instance labels (track IDs)
-                trackid = f['/entry_0/triplet_data/trackid'][:]
+                trackid = truth["trackid"]
                 instance = trackid.astype(np.int32)
 
                 # Load true-ghost labels. 0=ghost, 1=true
-                hasmatch = np.array(f['/entry_0/triplet_data/hasmatch'], dtype=np.int64)
+                hasmatch = np.asarray(truth["hasmatch"], dtype=np.int64)
+                label_completed = truth["label_completed"]
 
                 # Get keypoints and pass neutrino keypoint for biased sampling
                 keypoint_pos  = np.array(f['/entry_0/mckeypoints/pos'], dtype=np.float32)
@@ -389,6 +454,7 @@ class LArTPCDataset(DefaultDataset):
                 segment = np.full(N, fill_value=-1, dtype=np.int32)
                 instance = np.full(N, fill_value=-1, dtype=np.int32)
                 hasmatch = np.ones(N, dtype=np.int64)
+                label_completed = None
                 nu_vertices = np.zeros((0, 3), dtype=np.float32)
                 classcounts = np.zeros((1, 0), dtype=np.int64)
 
@@ -412,11 +478,15 @@ class LArTPCDataset(DefaultDataset):
             wire_feat *= self.wire_scale
 
             # Load larmatch score if available and filtering is enabled
+            # (first present name in larmatch_score_keys wins; see __init__)
             larmatch_score = None
-            if self.filter_larmatch and 'larmatch_score' in f['/entry_0/triplet_data']:
-                larmatch_score = np.array(
-                    f['/entry_0/triplet_data/larmatch_score'], dtype=np.float32
-                )
+            if self.filter_larmatch:
+                for lm_key in self.larmatch_score_keys:
+                    if lm_key in f['/entry_0/triplet_data']:
+                        larmatch_score = np.array(
+                            f[f'/entry_0/triplet_data/{lm_key}'], dtype=np.float32
+                        )
+                        break
 
         data_dict = {
             "coord": coord,
@@ -445,22 +515,46 @@ class LArTPCDataset(DefaultDataset):
                 "hasmatch", "origin",
             ],
         }
+        if label_completed is not None:
+            # A2 provenance (0 original, 1 adopted, 255 unlabeled) -- lets
+            # evaluators split metrics on original vs adopted points.
+            data_dict["label_completed"] = label_completed
+            data_dict["index_valid_keys"].append("label_completed")
+        # per-point keys that every filter below must keep aligned with coord
+        point_keys = ['coord', 'strength', 'color', 'segment', 'instance',
+                      'origin', 'hasmatch', 'label_completed']
 
         filtered = False
+        # Masks applied so far, in order, each in the coordinates of the array
+        # it was applied to — used to bring the larmatch mask (defined on the
+        # original points) into the current filtered frame.
+        applied_masks = []
         if has_truth and self.true_points_only:
             # mask out ghost points
             ghost_mask = hasmatch == 1
             for k in data_dict:
-                if k in ['coord', 'strength', 'color', 'segment', 'instance', 'origin', 'hasmatch']:
+                if k in point_keys:
                     data_dict[k] = data_dict[k][ghost_mask[:]]
+            applied_masks.append(ghost_mask)
+            filtered = True
+        elif has_truth and self.ghost_keep_frac is not None:
+            # keep all real points and a random ghost_keep_frac of the ghosts
+            keep_mask = (hasmatch == 1) | (
+                np.random.random(hasmatch.shape[0]) < self.ghost_keep_frac
+            )
+            for k in data_dict:
+                if k in point_keys:
+                    data_dict[k] = data_dict[k][keep_mask[:]]
+            applied_masks.append(keep_mask)
             filtered = True
 
         if has_truth and self.drop_cosmics and np.random.random() < self.drop_cosmics_prob:
             nu_mask = data_dict['origin'] == 1
             if nu_mask.sum() > self.min_points_required:
                 for k in data_dict:
-                    if k in ['coord', 'strength', 'color', 'segment', 'instance', 'origin', 'hasmatch']:
+                    if k in point_keys:
                         data_dict[k] = data_dict[k][nu_mask[:]]
+                applied_masks.append(nu_mask)
                 filtered = True
 
         if larmatch_score is not None:
@@ -468,16 +562,14 @@ class LArTPCDataset(DefaultDataset):
             lo, hi = self.larmatch_threshold_range
             threshold = np.random.uniform(lo, hi)
             lm_mask = larmatch_score > threshold
-            # Apply the same mask used by prior filters (true_points_only, drop_cosmics)
+            # Bring the mask (defined on the original points) into the current
+            # filtered frame by replaying the masks that were actually applied.
             if filtered and len(lm_mask) != data_dict['coord'].shape[0]:
-                # Reconstruct mask after prior filtering
-                if has_truth and self.true_points_only:
-                    lm_mask = lm_mask[hasmatch == 1]
-                if has_truth and self.drop_cosmics:
-                    lm_mask = lm_mask[nu_mask[:]]
+                for prior_mask in applied_masks:
+                    lm_mask = lm_mask[prior_mask[:]]
             if lm_mask.sum() >= self.min_points_required:
                 for k in data_dict:
-                    if k in ['coord', 'strength', 'color', 'segment', 'instance', 'origin', 'hasmatch']:
+                    if k in point_keys:
                         data_dict[k] = data_dict[k][lm_mask[:]]
                 filtered = True
 
@@ -510,6 +602,110 @@ class LArTPCDataset(DefaultDataset):
                 return result
 
         return data_dict
+
+    # ------------------------------------------------------------------
+    # A2 label-completion support (label_version); see class docstring and
+    # docs/label_expansion_handoff_for_semseg_probe.md
+    # ------------------------------------------------------------------
+    _A2_KEYS = ("trackid", "pid", "origin", "hasmatch")
+
+    def _load_truth_keys(self, f):
+        """Return dict of trackid/pid/origin/hasmatch (+ label_completed or
+        None) under the configured ``label_version``."""
+        td = f['/entry_0/triplet_data']
+        out = {}
+        # getattr: a dataset pickled by an older __init__ (e.g. a DDP/worker
+        # process re-importing this file while a job was starting) must keep
+        # behaving as the legacy "asis" loader.
+        label_version = getattr(self, "label_version", "asis")
+        if label_version == "precomplete":
+            for k in self._A2_KEYS:
+                src = f"{k}_precomplete" if f"{k}_precomplete" in td else k
+                out[k] = td[src][:]
+            out["label_completed"] = None
+        elif label_version == "expanded":
+            if "label_completed" in td:
+                for k in self._A2_KEYS:
+                    out[k] = td[k][:]
+                out["label_completed"] = td["label_completed"][:]
+            else:
+                out = self._expand_labels_in_memory(td)
+        else:  # "asis"
+            for k in self._A2_KEYS:
+                out[k] = td[k][:]
+            out["label_completed"] = None
+        return out
+
+    def _expand_labels_in_memory(self, td):
+        """On-the-fly port of kpv2 complete_labels.py::complete_file (A2 v1
+        adoption rule): an unlabeled point (trackid<=0) is adopted by its
+        NEAREST labeled donor within ``radius`` cm iff it also lies within
+        |drow| rows (row = tick//6) and |dwire| wires of that donor on ALL
+        three planes. Adopted points inherit trackid/pid/origin and get
+        hasmatch=1. Runs on the full event BEFORE any scaling/cropping (the
+        guards are in raw tick/wire units). Nothing is written to disk."""
+        from scipy.spatial import cKDTree
+        params = getattr(self, "expansion_params", dict(radius=0.5, drow=2, dwire=2))
+        radius = float(params["radius"])
+        drow = int(params["drow"])
+        dwire = int(params["dwire"])
+        out = {k: np.array(td[k][:]) for k in self._A2_KEYS}
+        tid = out["trackid"].astype(np.int64)
+        status = np.full(len(tid), 255, np.uint8)
+        donors = np.flatnonzero(tid > 0)
+        cands = np.flatnonzero(tid <= 0)
+        status[donors] = 0
+        if len(donors) and len(cands):
+            pos = np.ascontiguousarray(td["pos"][:], np.float64)
+            row = td["tick"][:].astype(np.int64) // 6
+            uw = td["uwire"][:].astype(np.int64)
+            vw = td["vwire"][:].astype(np.int64)
+            yw = td["ywire"][:].astype(np.int64)
+            d, ji = cKDTree(pos[donors]).query(pos[cands], distance_upper_bound=radius)
+            near = np.isfinite(d)
+            ci = cands[near]
+            di = donors[ji[near]]
+            ok = ((np.abs(row[ci] - row[di]) <= drow)
+                  & (np.abs(uw[ci] - uw[di]) <= dwire)
+                  & (np.abs(vw[ci] - vw[di]) <= dwire)
+                  & (np.abs(yw[ci] - yw[di]) <= dwire))
+            ci, di = ci[ok], di[ok]
+            for k in self._A2_KEYS:
+                if k == "hasmatch":
+                    out[k][ci] = 1
+                else:
+                    out[k][ci] = out[k][di]
+            status[ci] = 1
+        out["label_completed"] = status
+        return out
+
+    @staticmethod
+    def _complete_ssnet_labels(ssnet, trackid, label_completed):
+        """ssnet_label is NOT rewritten by the expansion (adopted points keep
+        ssnet 0 = bg). Give each adopted point the majority ssnet class of the
+        ORIGINAL points that share its (adopted) trackid. Adopted points whose
+        track has no original ssnet label (should not happen: the donor is an
+        original point) keep their on-disk value."""
+        ssnet = np.array(ssnet)
+        adopted = np.flatnonzero(label_completed == 1)
+        if len(adopted) == 0:
+            return ssnet
+        orig = label_completed == 0
+        tid = trackid.astype(np.int64)
+        ss_o = ssnet[orig].astype(np.int64)
+        base = int(ss_o.max()) + 1 if len(ss_o) else 1
+        keys, cnt = np.unique(tid[orig] * base + ss_o, return_counts=True)
+        k_tid, k_ss = keys // base, keys % base
+        order = np.lexsort((-cnt, k_tid))          # by trackid, then count desc
+        k_tid, k_ss = k_tid[order], k_ss[order]
+        u_tid, first = np.unique(k_tid, return_index=True)
+        vote = k_ss[first]                          # majority ssnet per trackid
+        a_tid = tid[adopted]
+        pos = np.searchsorted(u_tid, a_tid)
+        pos = np.clip(pos, 0, len(u_tid) - 1)
+        hit = u_tid[pos] == a_tid
+        ssnet[adopted[hit]] = vote[pos[hit]].astype(ssnet.dtype)
+        return ssnet
 
     def _map_pid_to_class(self, pid):
         """

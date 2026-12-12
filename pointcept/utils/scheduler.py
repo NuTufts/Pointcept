@@ -537,6 +537,75 @@ class FlatWithDecayLR(lr_scheduler._LRScheduler):
 
 
 @SCHEDULERS.register_module()
+class WSDLR(lr_scheduler.LambdaLR):
+    """Warm-up / Stable / Decay learning rate (Hagele et al. 2024, "Scaling laws and
+    compute-optimal training beyond fixed training durations"). Phases are FIXED lengths in
+    optimizer steps, not fractions of total_steps: linear warm-up from max_lr/div_factor over
+    warmup_iters, constant max_lr until total_steps - cooldown_iters, then a cooldown to
+    max_lr/(div_factor*final_div_factor) over cooldown_iters. cooldown shape: "linear",
+    "cos" (half cosine) or "sqrt" (1 - sqrt(p), the best shape in Hagele et al.).
+    max_lr is each param group's own lr (layer-wise decay groups keep their ratio).
+    Added 2026-11-10 (PI: schedule test of the images-seen saturation at S, C/2).
+    """
+
+    def __init__(
+        self,
+        optimizer,
+        total_steps,
+        warmup_iters,
+        cooldown_iters,
+        div_factor=100.0,
+        final_div_factor=1000.0,
+        cooldown="sqrt",
+        stable_end=None,
+        rewarm_start=None,
+        rewarm_iters=0,
+        cooldown_from=None,
+        last_epoch=-1,
+    ):
+        assert cooldown in ("linear", "cos", "sqrt"), cooldown
+        # cooldown_from (2026-11-30, cooldown BRANCH of an LR-cut branch): the lambda the cooldown starts from
+        # (e.g. 1/16 for a run held at lr/16). Default None = 1.0 (byte-identical lambda values).
+        top = 1.0 if cooldown_from is None else float(cooldown_from)
+        assert warmup_iters + cooldown_iters <= total_steps, (warmup_iters, cooldown_iters, total_steps)
+        start = 1.0 / div_factor
+        final = 1.0 / (div_factor * final_div_factor)
+        # stable_end (2026-11-15, WSD cooldown BRANCHES): absolute optimizer step at which the cooldown
+        # starts. Default None = total_steps - cooldown_iters (byte-identical). A branch resumed from a
+        # stable-phase checkpoint at step B sets stable_end=B and cooldown_iters=0.2*B; the LR reaches the
+        # floor at B + cooldown_iters and stays there (a StopAtIter hook ends the run at that step).
+        stable_end = total_steps - cooldown_iters if stable_end is None else int(stable_end)
+        assert warmup_iters <= stable_end <= total_steps, (warmup_iters, stable_end, total_steps)
+        self.phases = dict(total_steps=total_steps, warmup_iters=warmup_iters,
+                           cooldown_iters=cooldown_iters, stable_end=stable_end, cooldown=cooldown)
+        # rewarm_start / rewarm_iters (2026-11-27, RESTART from a cooled branch checkpoint): a second linear
+        # warm-up from max_lr/div_factor over [rewarm_start, rewarm_start + rewarm_iters), then the stable
+        # rate again. Default None = no re-warm-up (byte-identical lambda values).
+        if rewarm_start is not None:
+            rewarm_start, rewarm_iters = int(rewarm_start), int(rewarm_iters)
+            assert warmup_iters <= rewarm_start and rewarm_start + rewarm_iters <= stable_end, (rewarm_start, rewarm_iters, stable_end)
+            self.phases.update(rewarm_start=rewarm_start, rewarm_iters=rewarm_iters)
+
+        def wsd(s):
+            if rewarm_start is not None and rewarm_start <= s < rewarm_start + rewarm_iters:
+                return start + (1.0 - start) * (s - rewarm_start) / max(rewarm_iters, 1)
+            if s < warmup_iters:
+                return start + (1.0 - start) * s / max(warmup_iters, 1)
+            if s < stable_end:
+                return 1.0
+            p = min((s - stable_end) / max(cooldown_iters, 1), 1.0)
+            if cooldown == "linear":
+                g = 1.0 - p
+            elif cooldown == "cos":
+                g = 0.5 * (1.0 + np.cos(np.pi * p))
+            else:
+                g = 1.0 - np.sqrt(p)
+            return final + (top - final) * g
+
+        super().__init__(optimizer=optimizer, lr_lambda=wsd, last_epoch=last_epoch)
+
+
+@SCHEDULERS.register_module()
 class OneCycleLR(lr_scheduler.OneCycleLR):
     r"""
     torch.optim.lr_scheduler.OneCycleLR, Block total_steps
@@ -622,4 +691,13 @@ class CosineScheduler(object):
 def build_scheduler(cfg, optimizer):
     cfg = copy.deepcopy(cfg)
     cfg.optimizer = optimizer
+    # Relative muP: build_optimizer split the config's param groups into
+    # sub-groups (one per lr multiplier). A list-valued max_lr was written
+    # per ORIGINAL group, so map it through mup_src and scale by the mult.
+    groups = optimizer.param_groups
+    if (isinstance(cfg.get("max_lr", None), (list, tuple))
+            and len(cfg.max_lr) != len(groups)
+            and all("mup_src" in g for g in groups)):
+        cfg.max_lr = [float(cfg.max_lr[g["mup_src"]]) * g["mup_lr_mult"]
+                      for g in groups]
     return SCHEDULERS.build(cfg=cfg)

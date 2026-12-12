@@ -1,0 +1,3 @@
+lartpc/pretraining_studies/probe_orchestration/pretext_val_loss.py --run-dir sonata/p5e/P5E.Sc1.lr4-mc_lm_416k_c1_lr4-s0
+lartpc/pretraining_studies/probe_orchestration/pretext_val_loss.py --run-dir sonata/p5e/P5E.Sc1.lr8-mc_lm_416k_c1_lr8-s0
+lartpc/pretraining_studies/probe_orchestration/pretext_val_loss.py --run-dir sonata/p5e/P5E.Sc1.lr16-mc_lm_416k_c1_lr16-s0

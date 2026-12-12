@@ -1,0 +1,5 @@
+lartpc/pretraining_studies/probe_orchestration/nonlinear_probe.py --probe-dir exp/probes/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0/img002078400
+lartpc/pretraining_studies/probe_orchestration/nonlinear_probe.py --probe-dir exp/probes/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0/img004156800
+lartpc/pretraining_studies/probe_orchestration/nonlinear_probe.py --probe-dir exp/probes/P5E.Sc1.b192lr16m994dosw-mc_lm_416k_c1_b192lr16m994_dosw-s0/img014964480
+lartpc/pretraining_studies/probe_orchestration/nonlinear_probe.py --probe-dir exp/probes/P5E.Sc1.b192lr16m994dosw.cd9-mc_lm_416k_c1_b192lr16m994_dosw_cd9-s0/img004489344
+lartpc/pretraining_studies/probe_orchestration/nonlinear_probe.py --probe-dir exp/probes/P5E.Sc1.b192lr16m994dosw.r36t10-mc_lm_416k_c1_b192lr16m994_dosw_r36t10-s0/img015795840

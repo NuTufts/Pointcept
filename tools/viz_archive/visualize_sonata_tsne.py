@@ -1,4 +1,9 @@
 """
+NOTE (2026-11-29): the extraction front-end of this script is STALE for current checkpoints -- it feeds raw-cm
+coordinates (no NormalizeCoord), pixval/500 strengths (no LogTransform), a hard-coded 20 cm sphere crop and
+up_cast_level=4, and loads weights with strict=False (a key mismatch loads nothing, silently). Use
+tools/visualize_sonata_tsne_probe_features.py, which reads the maintained probe-feature extraction.
+
 t-SNE Visualization of Sonata Encoder Features
 
 Extracts encoder features from a trained Sonata model and creates

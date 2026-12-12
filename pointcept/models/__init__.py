@@ -25,7 +25,7 @@ from .sgiformer import *
 from .masked_scene_contrast import *
 from .point_prompt_training import *
 from .sonata import *
-from .concerto import *
+#from .concerto import *  # disabled on nutufts_isambard; re-enable if it imports in both containers
 
 # Shower Origin Prediction
 from .shower_origin import *
