@@ -23,6 +23,7 @@ from .aeo import AEODataset
 # physics / LArTPC
 from .lartpc import LArTPCDataset, LArTPCInstanceDataset
 from .ndlar_flow import NDLArFlowDataset
+from .ndlar_points import NDLArPointsDataset
 from .shower_origin import ShowerOriginDataset, ShowerOriginDatasetSimple
 from .shower_clustering import ShowerClusteringDataset, shower_clustering_collate
 from .larformer import LArFormerDataset, larformer_collate
