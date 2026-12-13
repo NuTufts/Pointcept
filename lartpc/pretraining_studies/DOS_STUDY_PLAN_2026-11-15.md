@@ -1150,3 +1150,16 @@ Train loss = the branch's single "Train result" (same window in all five). Probe
   lr32 s2 8251637/38 -> 8251639/40. Held-out loss of the four cooled seed branches: array 8251641 (afterany the branches).
 - Probes: the four .cd9 seed cells lead PROBE_FIRST (end snapshot only). Trunk epoch-9 probes not queued.
 - lr32 seed cells run as ONE 9-epoch cell; the seed-0 twin was a 3-epoch trunk + continuation (same constant settings).
+
+### 2026-12-13 03:20 — S LR bracket, cooled (cd9): held-out pretext loss (seed 0, array 8251617, 4 min each)
+
+| rate | val total | mask | roll | unmask | train-subset total |
+|---|---|---|---|---|---|
+| 0.4e-3 | 4.762 | 4.935 | 4.959 | 4.218 | 4.748 |
+| 0.8e-3 | 4.722 | 4.891 | 4.916 | 4.191 | 4.709 |
+| 1.6e-3 | 4.712 | 4.880 | 4.906 | 4.183 | 4.699 |
+| 3.2e-3 | 4.727 | 4.884 | 4.911 | 4.228 | 4.713 |
+| 6.4e-3 | 4.833 | 4.980 | 5.007 | 4.366 | 4.822 |
+
+- Same ordering as the train log: minimum at 1.6e-3; 0.8e-3 / 1.6e-3 / 3.2e-3 within 0.015 on val total. 3.2e-3 matches 1.6e-3 on the masked terms
+  (+0.005) and loses on unmask (+0.044). Seed runs: lr16 s1 running, other three pending (Priority) at 03:20.
