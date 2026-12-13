@@ -1138,3 +1138,15 @@ Train loss = the branch's single "Train result" (same window in all five). Probe
   (0.4e-3: -0.043; 0.8: -0.076; 1.6: -0.095; 3.2: -0.097; 6.4: -0.124).
 - Per class: electron and gamma fall monotonically with rate, michel rises to 3.2e-3; muon/pion/delta/led flat.
 - Pacer: MAX_PROBE back to 8, held probe 8210262 released (2026-12-11 13:10). Not done: held-out loss, seeds.
+
+### 2026-12-13 03:35 — S LR bracket: held-out loss + seed repeats LAUNCHED (PI: "Launch the jobs for the held out loss and seed repeats")
+
+- Held-out loss (pretext_val_loss.py, val 5k + fixed train 5k, asis) of the five cooled seed-0 checkpoints at 4,489,344 images:
+  array 8251617 (cmds_heldout_slr_cd9_2026-12-13.txt), H200/B200, cu128. Output <run>/pretext_loss_asis_seed0_img4489344.json.
+- Seed repeats, my choice of scope: the two leading rates only (1.6e-3, 3.2e-3), seeds 1 and 2 each -> n = 3 per rate with seed 0.
+  Cells P5E.Sc4.{lr16,lr32}wei5r70m4u2sons{1,2} (9 epochs constant, 4 GPUs) + .cd9 branches chained with
+  --dependency=afterok:<link1>?afterok:<link2>. Generator: _dosw_cell(seed=) added (existing configs byte-identical).
+  lr16 s1 8251622/23 -> cd9 8251624/25; lr16 s2 8251626/27 -> 8251628/29; lr32 s1 8251633/34 -> 8251635/36;
+  lr32 s2 8251637/38 -> 8251639/40. Held-out loss of the four cooled seed branches: array 8251641 (afterany the branches).
+- Probes: the four .cd9 seed cells lead PROBE_FIRST (end snapshot only). Trunk epoch-9 probes not queued.
+- lr32 seed cells run as ONE 9-epoch cell; the seed-0 twin was a 3-epoch trunk + continuation (same constant settings).
