@@ -16,7 +16,9 @@ sub () {  # weight save
   mkdir -p "$2"; sbatch --job-name="2x2pr_$(basename $2)" slurm_scripts/dune2x2/submit_probe.sbatch $CFG "$1" "$2"
 }
 sub None $OUT/random_init
-for s in $RUN/snapshot/snapshot_iter*_img*.pth $RUN/model/epoch_*.pth; do
+# weights-only snapshots (log-spaced) + the final epoch only: epoch_N.pth duplicates snapshots at the same steps
+LAST=$(ls $RUN/model/epoch_*.pth 2>/dev/null | sort -t_ -k2 -n | tail -1)
+for s in $RUN/snapshot/snapshot_iter*_img*.pth $LAST; do
   [ -f "$s" ] || continue
   b=$(basename $s .pth); b=${b#snapshot_}
   sub $REPO/$s $OUT/$b
