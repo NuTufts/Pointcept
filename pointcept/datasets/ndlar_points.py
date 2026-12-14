@@ -56,7 +56,7 @@ class NDLArPointsDataset(DefaultDataset):
     def __init__(self, split="train", data_root="data/2x2", data_list_file=None,
                  min_hits=10, min_in_lar_nu=0, strength_key="Q", strength_scale=1.0,
                  coord_scale=1.0, label_mode="sem8", other_as_ignore=True,
-                 drop_disabled=False, return_truth=False, transform=None,
+                 drop_disabled=False, return_truth=False, return_segment_counts=0, transform=None,
                  test_mode=False, test_cfg=None, cache=False, ignore_index=-1, loop=1,
                  **kwargs):
         self.data_list_file = data_list_file
@@ -69,6 +69,9 @@ class NDLArPointsDataset(DefaultDataset):
         self.other_as_ignore = other_as_ignore
         self.drop_disabled = drop_disabled
         self.return_truth = return_truth
+        # >0: also return segment_counts (1, C) = per-class label counts, C = this value
+        # (the FocalLoss inverse-frequency weighting used by the MicroBooNE probes)
+        self.return_segment_counts = int(return_segment_counts)
         self._h5 = {}
         self._pid = None
         super().__init__(split=split, data_root=data_root, transform=transform,
@@ -152,6 +155,10 @@ class NDLArPointsDataset(DefaultDataset):
             mc_event_id=int(s["mc_event_id"]),
             index_valid_keys=["coord", "strength", "segment", "instance", "interaction", "origin"],
         )
+        if self.return_segment_counts:
+            v = seg[seg >= 0]
+            data["segment_counts"] = np.bincount(v, minlength=self.return_segment_counts)[
+                None, :self.return_segment_counts].astype(np.int64)
         if self.return_truth:
             data["hit_rows"] = h["hit_row"].astype(np.int64)
             data["truth_traj_idx"] = h["traj"].astype(np.int64)

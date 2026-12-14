@@ -1,0 +1,23 @@
+#!/bin/bash
+# Submit sem8 linear probes for every snapshot of a 2x2 pretraining run that has no probe yet, plus a random-init control.
+#   bash slurm_scripts/dune2x2/launch_probe_sweep.sh <run_dir> [config] [--dry-run]
+# Safe to rerun as snapshots appear: skips save paths that already exist.
+set -u
+REPO=/cluster/tufts/wongjiradlab/twongj01/dune2x2/pointcept
+RUN=${1:?run_dir e.g. exp/dune2x2/p1_sonata_s_wei5r70m4u2son_b256}
+CFG=${2:-configs/dune2x2/sonata_pretrain/probes/linearprobe-sonata-2x2-s-sem8.py}
+DRY=${3:-}
+cd $REPO; mkdir -p logs
+NAME=$(basename $RUN); PROBE=$(basename $CFG .py | sed 's/^linearprobe-sonata-2x2-//')
+OUT=exp/dune2x2/probes/${NAME}/${PROBE}
+sub () {  # weight save
+  [ -e "$2" ] && { echo "skip $2"; return; }
+  echo "submit $2"; [ "$DRY" = "--dry-run" ] && return
+  mkdir -p "$2"; sbatch --job-name="2x2pr_$(basename $2)" slurm_scripts/dune2x2/submit_probe.sbatch $CFG "$1" "$2"
+}
+sub None $OUT/random_init
+for s in $RUN/snapshot/snapshot_iter*_img*.pth $RUN/model/epoch_*.pth; do
+  [ -f "$s" ] || continue
+  b=$(basename $s .pth); b=${b#snapshot_}
+  sub $REPO/$s $OUT/$b
+done
