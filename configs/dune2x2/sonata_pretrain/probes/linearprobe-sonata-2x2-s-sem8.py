@@ -8,7 +8,7 @@ Focal(+inverse-frequency weights from segment_counts) + 0.1 Lovasz, AdamW lr 1e-
 coord_scale 22.34 cm, x/y/z flips, MiniRun6.5 final train/val lists, spills with >= 50 hits.
 Budget (epoch=2 at lr 1e-3, ~2.8k iters) is provisional: calibrate on 3 snapshots as MicroBooNE WP3.5 did, then freeze.
 
-Per snapshot:  --options weight=<snapshot.pth> save_path=exp/dune2x2/probes/<run>/<imgM>
+Per snapshot:  --options weight=<snapshot.pth> save_path=exp/dune2x2/probes/<run>.<probe>/<snapshot> (wandb name = last two parts)
 Random-init control: weight=None.
 """
 
@@ -29,7 +29,7 @@ flash_backend = "xformers"
 amp_dtype = "float16"
 
 enable_wandb = True
-wandb_project = "dune2x2_probes"
+wandb_project = "dune2x2_semseg"
 save_path = "exp/dune2x2/probes/default"
 
 epoch = 2
