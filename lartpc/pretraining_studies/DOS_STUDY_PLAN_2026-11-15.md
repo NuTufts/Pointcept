@@ -1163,3 +1163,24 @@ Train loss = the branch's single "Train result" (same window in all five). Probe
 
 - Same ordering as the train log: minimum at 1.6e-3; 0.8e-3 / 1.6e-3 / 3.2e-3 within 0.015 on val total. 3.2e-3 matches 1.6e-3 on the masked terms
   (+0.005) and loses on unmask (+0.044). Seed runs: lr16 s1 running, other three pending (Priority) at 03:20.
+
+### 2026-12-14 12:30 — S LR: 1.6e-3 vs 3.2e-3 with three seeds, cooled (cd9, 4,489,344 images): RESULT
+
+All eight seed jobs COMPLETED (trunks 12.6-13.4 h, branches 2.6-2.8 h); probes 64/64; held-out array 8251641.
+
+| rate | seed | train total | held-out val total | val mask | val unmask | probe mIoU |
+|---|---|---|---|---|---|---|
+| 1.6e-3 | 0 | 4.470 | 4.712 | 4.880 | 4.183 | 0.6414 |
+| 1.6e-3 | 1 | 4.484 | 4.695 | 4.855 | 4.190 | 0.6423 |
+| 1.6e-3 | 2 | 4.458 | 4.670 | 4.836 | 4.148 | 0.6392 |
+| 3.2e-3 | 0 | 4.516 | 4.727 | 4.884 | 4.228 | 0.6386 |
+| 3.2e-3 | 1 | 4.525 | 4.725 | 4.880 | 4.234 | 0.6351 |
+| 3.2e-3 | 2 | 4.498 | 4.706 | 4.851 | 4.247 | 0.6420 |
+
+Means (SD), difference 3.2e-3 minus 1.6e-3 +- SE of the difference (n = 3 each):
+- train total 4.471 (0.013) vs 4.513 (0.014): +0.042 +- 0.011
+- held-out total 4.692 (0.021) vs 4.719 (0.012): +0.027 +- 0.014; mask +0.015 +- 0.016; unmask +0.062 +- 0.014
+- probe 0.6410 (0.0016) vs 0.6386 (0.0035): -0.0024 +- 0.0022
+- per class (3-seed means, 1.6 / 3.2): electron .742/.736, gamma .569/.560, michel .591/.599, proton .813/.806, pion .374/.369.
+Reading: 1.6e-3 is better on loss, carried by the unmask term; the probe does not separate the rates. Rate choice = PI call.
+Pacer note: PROBE_FIRST entries match by prefix, so the seed TRUNK ladders were probed too (not intended); MAX_PROBE = 8.
