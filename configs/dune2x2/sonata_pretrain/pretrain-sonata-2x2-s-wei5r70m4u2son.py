@@ -56,7 +56,8 @@ coord_scale = 129.0 * 3**0.5 / 2.0 / 5.0  # = 22.34 cm, normalised coords span ~
 scaled_grid_size = grid_size / coord_scale
 mask_size_cm = 5.0
 
-snapshot_at_iters = []
+# weights-only snapshots for the probe curve (global steps; ~354 steps/epoch at batch 256 -> ~70.8k total)
+snapshot_at_iters = [250, 500, 1000, 2000, 4000, 8000, 12000, 17700, 24000, 35400, 44000, 53100, 62000]
 
 model = dict(
     type="Sonata-v1m1",
@@ -196,7 +197,7 @@ hooks = [
          extend_scheduler=False, original_total_steps=None, cooldown_iters=0),
     dict(type="IterationTimer", warmup_iter=2),
     dict(type="InformationWriter"),
-    dict(type="CheckpointSaver", save_freq=1),
+    dict(type="CheckpointSaver", save_freq=25),  # full state every 25 epochs: epoch 100/150 = LR-cut branch points
     dict(type="IterCheckpointSaver", save_iter_freq=500, keep_history=False,
          snapshot_at_iters=snapshot_at_iters),
     dict(type="SignalCheckpointHook", check_every_n_iter=30),
