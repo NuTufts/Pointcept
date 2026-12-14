@@ -17,7 +17,7 @@ sub () {  # weight save
 }
 sub None $OUT/random_init
 # weights-only snapshots (log-spaced) + the final epoch only: epoch_N.pth duplicates snapshots at the same steps
-LAST=$(ls $RUN/model/epoch_*.pth 2>/dev/null | sort -t_ -k2 -n | tail -1)
+LAST=$(ls $RUN/model/epoch_*.pth 2>/dev/null | sort -V | tail -1)
 for s in $RUN/snapshot/snapshot_iter*_img*.pth $LAST; do
   [ -f "$s" ] || continue
   b=$(basename $s .pth); b=${b#snapshot_}
