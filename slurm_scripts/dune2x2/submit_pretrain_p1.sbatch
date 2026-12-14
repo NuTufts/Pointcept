@@ -22,7 +22,7 @@ echo "=== $(date) $(hostname) ${SLURM_JOB_PARTITION:-?} commit $(git rev-parse -
 RESUME=""
 if [ -f $OUT/model/model_last.pth ]; then RESUME="resume=True weight=$OUT/model/model_last.pth"; echo "resuming from $OUT/model/model_last.pth"; fi
 ( while true; do echo "$(date +%T) $(nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader | tr '\n' ' ')"; sleep 60; done ) > logs/2x2_p1_sonata_s.${SLURM_JOB_ID}.mem 2>&1 &
-apptainer exec --nv --bind /cluster:/cluster "$IMG" bash -c "cd $REPO && export PYTHONPATH=$REPO WANDB_MODE=disabled && \
+apptainer exec --nv --bind /cluster:/cluster "$IMG" bash -c "cd $REPO && export PYTHONPATH=$REPO && \
   python3 tools/train.py --config-file $CFG --num-gpus 4 --options save_path=$OUT num_worker=64 batch_size=256 $RESUME"
 echo "=== rc=$? $(date)"
 kill %1 2>/dev/null

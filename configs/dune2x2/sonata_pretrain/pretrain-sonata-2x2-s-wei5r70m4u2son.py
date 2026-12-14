@@ -29,7 +29,7 @@ resume_seed_strategy = "per_resume"
 
 flash_backend = "flash_attn"
 amp_dtype = "bfloat16"
-enable_wandb = False
+enable_wandb = True
 wandb_project = "dune2x2_sonata"
 
 DATA = "/cluster/tufts/wongjiradlab/twongj01/dune2x2/data/2x2/filelists/"
