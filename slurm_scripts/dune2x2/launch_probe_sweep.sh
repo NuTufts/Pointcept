@@ -9,7 +9,7 @@ CFG=${2:-configs/dune2x2/sonata_pretrain/probes/linearprobe-sonata-2x2-s-sem8.py
 DRY=${3:-}
 cd $REPO; mkdir -p logs
 NAME=$(basename $RUN); PROBE=$(basename $CFG .py | sed 's/^linearprobe-sonata-2x2-//')
-OUT=exp/dune2x2/probes/${NAME}/${PROBE}
+OUT=exp/dune2x2/probes/${NAME}.${PROBE}  # wandb run name = <run>.<probe>/<snapshot>
 sub () {  # weight save
   [ -e "$2" ] && { echo "skip $2"; return; }
   echo "submit $2"; [ "$DRY" = "--dry-run" ] && return
