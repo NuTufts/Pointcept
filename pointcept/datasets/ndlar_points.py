@@ -56,7 +56,8 @@ class NDLArPointsDataset(DefaultDataset):
     def __init__(self, split="train", data_root="data/2x2", data_list_file=None,
                  min_hits=10, min_in_lar_nu=0, strength_key="Q", strength_scale=1.0,
                  coord_scale=1.0, label_mode="sem8", other_as_ignore=True,
-                 drop_disabled=False, return_truth=False, return_segment_counts=0, transform=None,
+                 drop_disabled=False, return_truth=False, return_segment_counts=0,
+                 contained_weight_file=None, contained_weight=1.0, resample_seed=0, transform=None,
                  test_mode=False, test_cfg=None, cache=False, ignore_index=-1, loop=1,
                  **kwargs):
         self.data_list_file = data_list_file
@@ -72,6 +73,12 @@ class NDLArPointsDataset(DefaultDataset):
         # >0: also return segment_counts (1, C) = per-class label counts, C = this value
         # (the FocalLoss inverse-frequency weighting used by the MicroBooNE probes)
         self.return_segment_counts = int(return_segment_counts)
+        # truth-free re-weighting (P2 ablation, plan §1.3): spills flagged with contained activity by
+        # tools/dune2x2/contained_activity_weights.py get weight `contained_weight` (others 1); the sample list is
+        # resampled with replacement to the same length (fixed per resample_seed), so epochs keep their length.
+        self.contained_weight_file = contained_weight_file
+        self.contained_weight = float(contained_weight)
+        self.resample_seed = int(resample_seed)
         self._h5 = {}
         self._pid = None
         super().__init__(split=split, data_root=data_root, transform=transform,
@@ -109,6 +116,14 @@ class NDLArPointsDataset(DefaultDataset):
                 sp = g["spill"][:]
             keep = (sp["hit_count"] >= self.min_hits) & (sp["n_in_lar_nu"] >= self.min_in_lar_nu)
             out += [(path, int(i)) for i in np.nonzero(keep)[0]]
+        if self.contained_weight_file and self.contained_weight != 1.0:
+            z = np.load(self.contained_weight_file)
+            flagged = {(os.path.basename(str(p)), int(s)) for p, s, c in
+                       zip(z["path"], z["spill"], z["n_contained_clusters"]) if c > 0}
+            w = np.array([self.contained_weight if (os.path.basename(p), s) in flagged else 1.0 for p, s in out])
+            rng = np.random.default_rng(self.resample_seed)
+            pick = rng.choice(len(out), size=len(out), replace=True, p=w / w.sum())
+            out = [out[i] for i in pick]
         return out
 
     def get_data_name(self, idx):
