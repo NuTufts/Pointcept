@@ -57,7 +57,8 @@ class NDLArPointsDataset(DefaultDataset):
                  min_hits=10, min_in_lar_nu=0, strength_key="Q", strength_scale=1.0,
                  coord_scale=1.0, label_mode="sem8", other_as_ignore=True,
                  drop_disabled=False, return_truth=False, return_segment_counts=0,
-                 contained_weight_file=None, contained_weight=1.0, resample_seed=0, transform=None,
+                 contained_weight_file=None, contained_weight=1.0, resample_seed=0,
+                 strength_clip_min=None, transform=None,
                  test_mode=False, test_cfg=None, cache=False, ignore_index=-1, loop=1,
                  **kwargs):
         self.data_list_file = data_list_file
@@ -76,6 +77,9 @@ class NDLArPointsDataset(DefaultDataset):
         # truth-free re-weighting (P2 ablation, plan §1.3): spills flagged with contained activity by
         # tools/dune2x2/contained_activity_weights.py get weight `contained_weight` (others 1); the sample list is
         # resampled with replacement to the same length (fixed per resample_seed), so epochs keep their length.
+        # prompt hits carry small negative Q (pedestal-subtracted, ~0.7 % of hits): LogTransform(log10(x + min_val))
+        # gives NaN for x < -min_val, so clip the strength from below (0.0 for prompt hits; None = unchanged)
+        self.strength_clip_min = strength_clip_min
         self.contained_weight_file = contained_weight_file
         self.contained_weight = float(contained_weight)
         self.resample_seed = int(resample_seed)
@@ -148,6 +152,8 @@ class NDLArPointsDataset(DefaultDataset):
             h = h[~h["is_disabled"]]
         coord = np.stack([h["x"], h["y"], h["z"]], 1).astype(np.float32) * self.coord_scale
         strength = (h[self.strength_key] / self.strength_scale).astype(np.float32)[:, None]
+        if self.strength_clip_min is not None:
+            strength = np.maximum(strength, np.float32(self.strength_clip_min))
         sem8 = h["sem8"].astype(np.int64)
         if self.label_mode == "sem8":
             seg = sem8.copy()

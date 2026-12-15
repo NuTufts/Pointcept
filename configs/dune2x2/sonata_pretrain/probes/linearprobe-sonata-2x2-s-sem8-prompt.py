@@ -121,7 +121,8 @@ val_transform = _head + _tail
 
 class_names = ["electron", "muon", "pion", "proton", "gamma", "michel", "delta", "led"]
 _ds = dict(type=dataset_type, data_root=data_root, min_hits=min_hits, strength_key="Q", label_mode="sem8",
-           other_as_ignore=True, return_segment_counts=8, test_mode=False, loop=1)
+           other_as_ignore=True, return_segment_counts=8, test_mode=False, loop=1,
+           strength_clip_min=0.0)  # prompt Q can be negative
 data = dict(
     num_classes=8,
     ignore_index=-1,

@@ -22,7 +22,10 @@ ABLATIONS = {
     "mask8": ("mask patch 8 cm instead of 5 cm", [("mask_size_cm = 5.0", "mask_size_cm = 8.0")]),
     "prompt": ("calib_prompt_hits instead of calib_final_hits (MiniRun6.5 prompt lists)",
                [('MiniRun6.5_1E19_RHC.final.train.txt', 'MiniRun6.5_1E19_RHC.prompt.train.txt'),
-                ('MiniRun6.5_1E19_RHC.final.val.txt', 'MiniRun6.5_1E19_RHC.prompt.val.txt')]),
+                ('MiniRun6.5_1E19_RHC.final.val.txt', 'MiniRun6.5_1E19_RHC.prompt.val.txt'),
+                # prompt Q can be slightly negative -> NaN in LogTransform; clip at 0 (first launch was all-NaN)
+                ('label_mode="sem8", other_as_ignore=True, test_mode=False, loop=1)',
+                 'label_mode="sem8", other_as_ignore=True, test_mode=False, loop=1, strength_clip_min=0.0)')]),
     "contained4": ("truth-free contained-activity re-weighting: flagged spills (14 %) x4 -> 39 % of samples; "
                    "in-LAr nu share 20 % -> 26 %",
                    [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",

@@ -175,7 +175,7 @@ val_transform = [
 
 class_names = ["electron", "muon", "pion", "proton", "gamma", "michel", "delta", "led"]
 _ds = dict(type=dataset_type, data_root=data_root, min_hits=min_hits, strength_key="Q",
-           label_mode="sem8", other_as_ignore=True, test_mode=False, loop=1)
+           label_mode="sem8", other_as_ignore=True, test_mode=False, loop=1, strength_clip_min=0.0)
 data = dict(
     num_classes=8,
     ignore_index=-1,
