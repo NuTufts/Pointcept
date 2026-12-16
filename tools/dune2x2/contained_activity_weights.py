@@ -15,24 +15,17 @@ from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from pointcept.datasets.ndlar_contained import contained_hit_mask
+
 DATA_ROOT = "/cluster/tufts/wongjiradlab/twongj01/dune2x2/data/2x2"
 MARGIN, LINK, MIN_HITS = 5.0, 1.0, 100  # 100: 14 % of spills flagged, 45 % of them with an in-LAr nu (base 20 %)
 
 
 def spill_score(xyz, hi):
-    ax, ay, az = np.abs(xyz[:, 0]), np.abs(xyz[:, 1]), np.abs(xyz[:, 2])
-    d = np.minimum.reduce([ax, hi[0] - ax, hi[1] - ay, az, hi[2] - az])
-    interior = d > MARGIN
-    if len(xyz) < MIN_HITS or interior.sum() < MIN_HITS:
-        return 0, 0
-    pairs = cKDTree(xyz).query_pairs(LINK, output_type="ndarray")
-    n = len(xyz)
-    g = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
-    nc, lab = connected_components(g, directed=False)
-    size = np.bincount(lab, minlength=nc)
-    allin = np.bincount(lab, weights=interior, minlength=nc) == size
-    keep = allin & (size >= MIN_HITS)
-    return int(keep.sum()), int(size[keep].sum())
+    m = contained_hit_mask(xyz, hi, margin=MARGIN, link=LINK, min_hits=MIN_HITS)
+    return int(m.any()), int(m.sum())
 
 
 def one_file(path):

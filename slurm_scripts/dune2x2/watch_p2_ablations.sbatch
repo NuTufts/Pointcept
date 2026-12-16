@@ -11,7 +11,7 @@
 set -u
 REPO=/cluster/tufts/wongjiradlab/twongj01/dune2x2/pointcept; cd $REPO
 P=configs/dune2x2/sonata_pretrain/probes
-ABL="seed1 grid044 mask3 mask8 prompt contained4"
+ABL=${ABL:-"seed1 grid044 mask3 mask8 prompt contained4"}
 while true; do
   all_done=1
   for a in $ABL; do
@@ -21,7 +21,7 @@ while true; do
     if [ ! -f $R/snapshot/snapshot_iter0035400_img9062400.pth ]; then
       all_done=0
       if [ $running -eq 0 ] && [ -f $R/model/model_last.pth ]; then
-        echo "$(date +%T) resume $a"; sbatch --job-name=2x2_abl_$a --partition=gpu --constraint=h200 \
+        echo "$(date +%T) resume $a"; sbatch --job-name=2x2_abl_$a --partition=gpu --constraint="h200|a100-80G" \
           slurm_scripts/dune2x2/submit_pretrain_ablation.sbatch configs/dune2x2/sonata_pretrain/ablation-sonata-2x2-s-$a.py $R
       fi
     fi

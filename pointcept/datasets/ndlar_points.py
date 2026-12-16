@@ -58,7 +58,7 @@ class NDLArPointsDataset(DefaultDataset):
                  coord_scale=1.0, label_mode="sem8", other_as_ignore=True,
                  drop_disabled=False, return_truth=False, return_segment_counts=0,
                  contained_weight_file=None, contained_weight=1.0, resample_seed=0,
-                 strength_clip_min=None, transform=None,
+                 strength_clip_min=None, return_contained=False, transform=None,
                  test_mode=False, test_cfg=None, cache=False, ignore_index=-1, loop=1,
                  **kwargs):
         self.data_list_file = data_list_file
@@ -80,6 +80,8 @@ class NDLArPointsDataset(DefaultDataset):
         # prompt hits carry small negative Q (pedestal-subtracted, ~0.7 % of hits): LogTransform(log10(x + min_val))
         # gives NaN for x < -min_val, so clip the strength from below (0.0 for prompt hits; None = unchanged)
         self.strength_clip_min = strength_clip_min
+        # per-hit bool 'contained' (truth-free, ndlar_contained.py), e.g. to seed local crops (MultiViewGenerator)
+        self.return_contained = return_contained
         self.contained_weight_file = contained_weight_file
         self.contained_weight = float(contained_weight)
         self.resample_seed = int(resample_seed)
@@ -176,6 +178,11 @@ class NDLArPointsDataset(DefaultDataset):
             mc_event_id=int(s["mc_event_id"]),
             index_valid_keys=["coord", "strength", "segment", "instance", "interaction", "origin"],
         )
+        if self.return_contained:
+            from .ndlar_contained import contained_hit_mask
+            hi = np.asarray(g.attrs["lar_bounds"])[1] * self.coord_scale
+            data["contained"] = contained_hit_mask(coord, hi)
+            data["index_valid_keys"].append("contained")
         if self.return_segment_counts:
             v = seg[seg >= 0]
             data["segment_counts"] = np.bincount(v, minlength=self.return_segment_counts)[

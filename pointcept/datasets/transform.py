@@ -1520,7 +1520,14 @@ class MultiViewGenerator(object):
         shared_global_view=False,
         view_keys=("coord", "origin_coord", "color", "normal", "correspondence"),
         static_view_keys=("name", "img_num"),
+        local_center_key=None,
+        local_center_prob=0.0,
     ):
+        # local_center_key / local_center_prob (2x2 P2 ablation): with this probability a local view is centred on a
+        # point where data_dict[local_center_key] (per-point bool, e.g. truth-free "contained" activity) is True,
+        # instead of on any uncovered point. Default None = unchanged behaviour and random stream.
+        self.local_center_key = local_center_key
+        self.local_center_prob = local_center_prob
         self.global_view_num = global_view_num
         self.global_view_scale = global_view_scale
         self.local_view_num = local_view_num
@@ -1635,14 +1642,24 @@ class MultiViewGenerator(object):
 
         # get local views: restrict the center of local view within the major global view
         cover_mask = np.zeros_like(major_view["index"], dtype=bool)
+        pref_mask = None
+        if self.local_center_key is not None and self.local_center_key in data_dict:
+            pref_mask = np.asarray(data_dict[self.local_center_key], bool)[major_view["index"]]
         local_views = []
         for i in range(self.local_view_num):
             if sum(~cover_mask) == 0:
                 # reset cover mask if all points are sampled
                 cover_mask[:] = False
+            candidates = np.where(~cover_mask)[0]
+            if pref_mask is not None and np.random.rand() < self.local_center_prob:
+                preferred = np.where(pref_mask & ~cover_mask)[0]
+                if preferred.size == 0:
+                    preferred = np.where(pref_mask)[0]
+                if preferred.size > 0:
+                    candidates = preferred
             local_view = self.get_view(
                 point=data_dict,
-                center=major_coord[np.random.choice(np.where(~cover_mask)[0])],
+                center=major_coord[np.random.choice(candidates)],
                 scale=self.local_view_scale,
             )
             local_views.append(local_view)

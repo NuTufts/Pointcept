@@ -31,6 +31,18 @@ ABLATIONS = {
                    [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
                      f"    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform,\n"
                      f"               contained_weight_file=\"{W}\", contained_weight=4.0, resample_seed=0, **_ds),")]),
+    "contained16": ("contained-activity re-weighting x16: flagged spills -> 72 % of samples; in-LAr nu share 34 %",
+                    [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
+                      f"    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform,\n"
+                      f"               contained_weight_file=\"{W}\", contained_weight=16.0, resample_seed=0, **_ds),")]),
+    "ccrop4": ("contained4 + crop centring: 75 % of local views are centred on a hit of a contained cluster "
+               "(truth-free per-hit flag); global views unchanged",
+               [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
+                 f"    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform,\n"
+                 f"               contained_weight_file=\"{W}\", contained_weight=4.0, resample_seed=0,\n"
+                 f"               return_contained=True, **_ds),"),
+                ("        max_size=max_points_per_view,\n    ),",
+                 "        max_size=max_points_per_view,\n        local_center_key=\"contained\", local_center_prob=0.75,\n    ),")]),
 }
 
 src = open(os.path.join(D, TRUNK)).read()
