@@ -17,11 +17,12 @@ CFG=${1:?config}; OUT=${2:?save_path}
 module load modtree/deprecated 2>/dev/null; module load apptainer/1.2.4-suid
 cd $REPO
 echo "=== $(date) $(hostname) commit $(git rev-parse --short HEAD) cfg=$CFG out=$OUT"; nvidia-smi --query-gpu=name --format=csv,noheader
-# A100s: the cu128 image has no CUDA kernels for them ("no kernel image is available") -> cu124 image + xformers
+# A100s: the cu128 image has no CUDA kernels for them (torch_scatter: "no kernel image is available") -> cu124 image,
+# which also has flash_attn. Do NOT train with flash_backend=xformers: its attention runs in float16 without gradient
+# scaling and corrupts the qkv gradients (2026-12-16: runs continued on xformers stopped improving on the probe).
 ARCH_OPT=""
 if nvidia-smi --query-gpu=name --format=csv,noheader | grep -q A100; then
   IMG=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
-  ARCH_OPT="model.backbone.flash_backend=xformers"
 fi
 R=""; [ -f $OUT/model/model_last.pth ] && R="resume=True weight=$OUT/model/model_last.pth"
 apptainer exec --nv --bind /cluster:/cluster "$IMG" bash -c "cd $REPO && export PYTHONPATH=$REPO && \
