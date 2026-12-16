@@ -17,7 +17,13 @@ CFG=${1:?config}; OUT=${2:?save_path}
 module load modtree/deprecated 2>/dev/null; module load apptainer/1.2.4-suid
 cd $REPO
 echo "=== $(date) $(hostname) commit $(git rev-parse --short HEAD) cfg=$CFG out=$OUT"; nvidia-smi --query-gpu=name --format=csv,noheader
+# A100s: the cu128 image has no CUDA kernels for them ("no kernel image is available") -> cu124 image + xformers
+ARCH_OPT=""
+if nvidia-smi --query-gpu=name --format=csv,noheader | grep -q A100; then
+  IMG=/cluster/tufts/wongjiradlabnu/larbys/containers/pointcept_cuml.sif
+  ARCH_OPT="model.backbone.flash_backend=xformers"
+fi
 R=""; [ -f $OUT/model/model_last.pth ] && R="resume=True weight=$OUT/model/model_last.pth"
 apptainer exec --nv --bind /cluster:/cluster "$IMG" bash -c "cd $REPO && export PYTHONPATH=$REPO && \
-  python3 tools/train.py --config-file $CFG --num-gpus 2 --options save_path=$OUT num_worker=${NW:-18} batch_size=256 $R"
+  python3 tools/train.py --config-file $CFG --num-gpus 2 --options save_path=$OUT num_worker=${NW:-18} batch_size=256 $ARCH_OPT $R"
 echo "=== rc=$? $(date)"
