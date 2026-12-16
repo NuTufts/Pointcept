@@ -7,8 +7,8 @@
 #SBATCH --nodes=1
 #SBATCH --gres=gpu:2
 #SBATCH --time=12:00:00
-#SBATCH --cpus-per-task=40
-#SBATCH --mem=256G
+#SBATCH --cpus-per-task=20
+#SBATCH --mem=160G
 #SBATCH --output=logs/2x2_abl.%j.log
 set -u
 REPO=/cluster/tufts/wongjiradlab/twongj01/dune2x2/pointcept
@@ -19,5 +19,5 @@ cd $REPO
 echo "=== $(date) $(hostname) commit $(git rev-parse --short HEAD) cfg=$CFG out=$OUT"; nvidia-smi --query-gpu=name --format=csv,noheader
 R=""; [ -f $OUT/model/model_last.pth ] && R="resume=True weight=$OUT/model/model_last.pth"
 apptainer exec --nv --bind /cluster:/cluster "$IMG" bash -c "cd $REPO && export PYTHONPATH=$REPO && \
-  python3 tools/train.py --config-file $CFG --num-gpus 2 --options save_path=$OUT num_worker=36 batch_size=256 $R"
+  python3 tools/train.py --config-file $CFG --num-gpus 2 --options save_path=$OUT num_worker=${NW:-18} batch_size=256 $R"
 echo "=== rc=$? $(date)"
