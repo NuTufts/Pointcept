@@ -35,6 +35,10 @@ ABLATIONS = {
                     [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
                       f"    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform,\n"
                       f"               contained_weight_file=\"{W}\", contained_weight=16.0, resample_seed=0, **_ds),")]),
+    "contained64": ("contained-activity re-weighting x64: flagged spills -> 91 % of samples; only ~20k unique spills per epoch (fixed resample list)",
+                    [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
+                      f"    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform,\n"
+                      f"               contained_weight_file=\"{W}\", contained_weight=64.0, resample_seed=0, **_ds),")]),
     "ccrop4": ("contained4 + crop centring: 75 % of local views are centred on a hit of a contained cluster "
                "(truth-free per-hit flag); global views unchanged",
                [("    train=dict(split=\"train\", data_list_file=TRAIN_FILE_LIST, transform=transform, **_ds),",
