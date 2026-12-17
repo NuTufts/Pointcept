@@ -2,7 +2,7 @@
 LArFormer Stage-2 slicer for the DUNE 2x2, frozen 2x2 Sonata (S) encoder. Plan milestone M4.
 
 Adapted from the MicroBooNE production slicer
-(configs/lartpc/larformer/stage2_slicer/larformer-slicer-v1-cascaded-ptv3hybrid-crosslevel-m2frecipe.py):
+(configs/lartpc/larformer/stage2_slicer/larformer-slicer-v1-cascaded-ptv3hybrid-crosslevel-m2frecipe-v2.py):
 
   * no Stage-1 deghoster: the model is a standalone `LArFormer` (not `CascadedSlicer`), every hit is used;
   * one GT instance per generated interaction with >= 10 hits: class 0 = in-LAr neutrino, class 1 = external
@@ -115,6 +115,9 @@ model = dict(
         use_importance_sampling=True, importance_oversample_ratio=3.0, importance_ratio=0.375,
         importance_hard_neg_ratio=0.375, aux_max_tokens=20_000, no_object_weight=0.1, cost_origin=0.0,
         log_diagnostics=True,
+        # m2frecipe-v2 settings of the MicroBooNE slicer: batched per-pair mask loss (the per-pair Python loop
+        # dominated the step time) and Hungarian matching recomputed per supervision layer
+        use_vectorized_pair_loss=True, match_per_layer=True,
     ),
     mixed_query_selection=dict(source_level="voxel_5cm", score_source="cls_head",
                                selection_mode="top_m_then_fps", score_filter_multiplier=4),
