@@ -119,6 +119,7 @@ class LArFormer(nn.Module):
         mixed_query_selection: Optional[dict] = None,
         mask_denoising: Optional[dict] = None,
         ptv3_decoder_init_scale: float = 0.0,
+        ptv3_decoder_flash_backend: str = "xformers",
         backbone_weight: Optional[str] = None,
         enable_keypoint_head: bool = False,
         keypoint_refine: Optional[dict] = None,
@@ -149,6 +150,11 @@ class LArFormer(nn.Module):
                 else:
                     p.requires_grad = False
         self.ptv3_decoder_init_scale = float(ptv3_decoder_init_scale)
+        # Attention backend of the trainable PT-v3 decoder blocks. "xformers" (default, MicroBooNE behaviour)
+        # runs attention in float16; "flash_attn" keeps the bfloat16 flash-attn path of the encoder (2x2: the
+        # float16 path stalled Sonata pretraining there, see docs of the 2x2 plan section 3.4).
+        assert ptv3_decoder_flash_backend in ("xformers", "flash_attn"), ptv3_decoder_flash_backend
+        self.ptv3_decoder_flash_backend = ptv3_decoder_flash_backend
         if self.unfreeze_decoder:
             # Initialize PT-v3m2 decoder Block weights. `cpe.Linear`
             # always goes to exactly zero (it's the actual NaN source
@@ -729,7 +735,7 @@ class LArFormer(nn.Module):
                 attn = getattr(mod, "attn", None)
                 if attn is not None:
                     if hasattr(attn, "flash_backend"):
-                        attn.flash_backend = "xformers"
+                        attn.flash_backend = self.ptv3_decoder_flash_backend
                     qkv = getattr(attn, "qkv", None)
                     if isinstance(qkv, nn.Linear):
                         if scale == 0.0:

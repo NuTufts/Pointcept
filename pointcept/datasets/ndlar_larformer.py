@@ -1,0 +1,146 @@
+"""
+NDLArLArFormerDataset: LArFormer input pipeline for the DUNE 2x2 (compact point files, one sample = one spill).
+
+Emits the per-event dict of ``LArFormerDataset`` (pointcept/datasets/larformer.py) so ``larformer_collate``, the
+``LArFormer`` model, its losses and ``LArFormerSlicerEvaluator`` work unchanged. Differences from MicroBooNE:
+
+* no deghosting stage and no LArMatch score: every hit is kept (``lm_score`` = 1, ``hasmatch`` = 1,
+  ``wire`` = 0, ``ssnet_label`` = -1 are neutral fillers required by the collate function);
+* ``feat`` = (coord_norm, log-strength), 4 channels, built exactly like the Sonata pretraining / probe transforms
+  (GridSample at ``backbone_grid_size_cm`` -> NormalizeCoord(center, scale) -> LogTransform(min 1, max 1000) ->
+  CenterShift over x, y, z), so a frozen 2x2 Sonata encoder sees the input distribution it was trained on;
+* ``gt_source="slice"``: one instance per generated interaction that left hits in the spill. In-LAr neutrino
+  interactions are class ``slice_class_map[1]`` (default 0, "nu"), interactions outside the LAr (rock muons, hall
+  neutrinos) are class ``slice_class_map[2]`` (default 1, "external"). Slices are NOT merged across interactions.
+
+Per-hit truth comes from the frozen definitions written by the converter (``hits.interaction``, ``hits.origin``).
+``gt_source="particle"`` (Stage 3) is not implemented yet.
+"""
+
+import os
+
+import numpy as np
+
+from .builder import DATASETS
+from .ndlar_points import NDLArPointsDataset
+
+DEFAULT_COORD_SCALE = 129.0 * 3 ** 0.5 / 2.0 / 5.0  # 22.34 cm, as in the 2x2 Sonata recipe
+
+
+@DATASETS.register_module()
+class NDLArLArFormerDataset(NDLArPointsDataset):
+    """
+    Args (in addition to NDLArPointsDataset's file/list arguments):
+        coord_center, coord_scale: NormalizeCoord parameters of the backbone recipe.
+        backbone_grid_size_cm: dedup grid of the backbone (first hit per cell is kept).
+        gt_source: "slice" (one instance per interaction) or "none" (no instances).
+        slice_class_map: hit ``origin`` (1 in-LAr nu, 2 external) -> class slot.
+        slice_origin_kind: "vertex" (interaction vertex, may lie outside the detector) or "centroid".
+        min_slice_hits: interactions with fewer hits (after dedup) are not instances; their hits get slice_id -1.
+        max_spacepoints: random subsample above this many hits (None = keep all).
+        flip_p: per-axis probability of a mirror flip about the spill's box centre (train augmentation).
+        strength_log_min_val / strength_log_max_val: LogTransform parameters.
+    """
+
+    def __init__(self, split="train", data_root="data/2x2", data_list_file=None,
+                 coord_center=(0.0, 0.0, 0.0), coord_scale=DEFAULT_COORD_SCALE, backbone_grid_size_cm=0.3,
+                 gt_source="slice", slice_class_map=None, slice_origin_kind="vertex", min_slice_hits=1,
+                 max_spacepoints=None, flip_p=0.0, strength_log_min_val=1.0, strength_log_max_val=1000.0,
+                 min_hits=50, strength_key="Q", strength_clip_min=None, loop=1, **kwargs):
+        assert gt_source in ("slice", "none"), gt_source
+        assert slice_origin_kind in ("vertex", "centroid"), slice_origin_kind
+        self.lf_center = np.asarray(coord_center, np.float32)
+        self.lf_scale = float(coord_scale)
+        self.backbone_grid_size_cm = float(backbone_grid_size_cm)
+        self.gt_source = gt_source
+        self.slice_class_map = dict(slice_class_map) if slice_class_map is not None else {1: 0, 2: 1}
+        self.slice_origin_kind = slice_origin_kind
+        self.min_slice_hits = int(min_slice_hits)
+        self.max_spacepoints = max_spacepoints
+        self.flip_p = float(flip_p)
+        self.log_min = float(strength_log_min_val)
+        self.log_max = float(strength_log_max_val)
+        kwargs.pop("transform", None)
+        super().__init__(split=split, data_root=data_root, data_list_file=data_list_file, min_hits=min_hits,
+                         strength_key=strength_key, strength_clip_min=strength_clip_min, label_mode="sem8",
+                         other_as_ignore=False, transform=None, loop=loop, **kwargs)
+
+    def __getitem__(self, idx):
+        return self.get_data(idx)
+
+    def get_data(self, idx):
+        path, si = self.data_list[idx % len(self.data_list)]
+        d = super().get_data(idx)
+        g = self.h5(path)
+        s = g["spill"][si]
+        inter = self._slice(g, "inter", s)
+        traj_idx = self._slice(g, "hit", s)["traj"].astype(np.int64)
+        pos = d["coord"].astype(np.float32)
+        q = d["strength"][:, 0].astype(np.float32)
+
+        # ---- backbone grid dedup (as GridSample: floor(x / grid) - min, one hit per cell)
+        gc = np.floor(pos / self.backbone_grid_size_cm).astype(np.int64)
+        gc -= gc.min(0)
+        _, first = np.unique(gc, axis=0, return_index=True)
+        keep = np.sort(first)
+        if self.max_spacepoints is not None and len(keep) > self.max_spacepoints:
+            keep = np.sort(np.random.choice(keep, int(self.max_spacepoints), replace=False))
+        pos, q, gc, traj_idx = pos[keep], q[keep], gc[keep], traj_idx[keep]
+        sem8 = d["segment"].astype(np.int64)[keep]
+        inter_id = d["interaction"].astype(np.int64)[keep]
+        origin = d["origin"].astype(np.int64)[keep]
+        n = len(pos)
+
+        # ---- coordinates: NormalizeCoord then CenterShift (x, y, z) as in the pretraining / probe transforms
+        cn = (pos - self.lf_center) / self.lf_scale
+        shift = (cn.min(0) + cn.max(0)) / 2
+        cn = cn - shift
+        sign = np.ones(3, np.float32)
+        if self.flip_p > 0:
+            sign[np.random.rand(3) < self.flip_p] = -1.0
+            cn = cn * sign
+        cn = cn.astype(np.float32)
+
+        # ---- strength: LogTransform(min_val, max_val, log=True)
+        y0, y1 = np.log10(self.log_min), np.log10(self.log_max + self.log_min)
+        st = (2 * (np.log10(q + self.log_min) - y0) / (y1 - y0) - 1).astype(np.float32)
+        feat = np.concatenate([cn, st[:, None]], 1).astype(np.float32)
+
+        # ---- slices: one instance per interaction with hits
+        slice_id = np.full(n, -1, np.int64)
+        gt = []
+        if self.gt_source == "slice":
+            ids, counts = np.unique(inter_id[inter_id >= 0], return_counts=True)
+            for k, c in zip(ids, counts):
+                if c < self.min_slice_hits:
+                    continue
+                ti = np.nonzero(inter_id == k)[0].astype(np.int64)
+                # origin of the interaction's hits (1 in-LAr nu, 2 external); the converter sets one value per vertex
+                o = int(np.bincount(origin[ti], minlength=3)[1:].argmax()) + 1
+                if self.slice_origin_kind == "centroid":
+                    oc = cn[ti].mean(0)
+                else:
+                    oc = ((np.asarray(inter["xyz"][k], np.float32) - self.lf_center) / self.lf_scale - shift) * sign
+                slice_id[ti] = int(k)
+                gt.append(dict(primary_trackid=int(k), primary_origin=o, pid=int(inter["nu_pdg"][k]),
+                               origin_type=int(self.slice_class_map.get(o, o)),
+                               origin_coord_norm=np.asarray(oc, np.float32), truth_indices=ti,
+                               n_truth_points=int(c)))
+        # per-hit origin label for the per-level class heads: 0 none, 1 in-LAr nu, 2 external (dropped slices -> 0)
+        origin_label = np.where(slice_id >= 0, origin, 0).astype(np.int64) if self.gt_source == "slice" else origin
+
+        name = os.path.basename(path).replace(".points.h5", "")
+        try:
+            run = int(name.split(".")[-1])
+        except ValueError:
+            run = -1
+        return dict(
+            coord=pos, coord_norm=cn, grid_coord=gc, feat=feat,
+            lm_score=np.ones(n, np.float32), wire=np.zeros((n, 3), np.float32),
+            trackid=traj_idx, pid=sem8, origin_label=origin_label,
+            hasmatch=np.ones(n, np.int64), ssnet_label=np.full(n, -1, np.int64), slice_id=slice_id,
+            particle_class_id=np.full(n, -1, np.int64),
+            gt_instances=gt, n_gt_instances=len(gt), n_spacepoints=int(n),
+            n_spacepoints_unfiltered=int(len(d["coord"])), lm_score_threshold=0.0,
+            run=run, subrun=0, event=int(si), name=f"{name}_sp{int(si):05d}",
+        )

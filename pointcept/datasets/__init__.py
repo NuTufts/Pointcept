@@ -24,6 +24,7 @@ from .aeo import AEODataset
 from .lartpc import LArTPCDataset, LArTPCInstanceDataset
 from .ndlar_flow import NDLArFlowDataset
 from .ndlar_points import NDLArPointsDataset
+from .ndlar_larformer import NDLArLArFormerDataset
 from .shower_origin import ShowerOriginDataset, ShowerOriginDatasetSimple
 from .shower_clustering import ShowerClusteringDataset, shower_clustering_collate
 from .larformer import LArFormerDataset, larformer_collate
