@@ -68,7 +68,7 @@ class SonataProfileHook(HookBase):
         if isinstance(sk, staticmethod):
             cls.sinkhorn_knopp = staticmethod(_timed("sinkhorn_knopp", sk.__func__))
         for side in ("teacher", "student"):
-            for k, mod in getattr(m, side).items():
+            for k, mod in (getattr(m, side).items() if hasattr(m, side) else ()):
                 mod.forward = _timed(f"{side}.{k}.forward", mod.forward)
         m.forward = _timed("model.forward(total)", m.forward)
 
