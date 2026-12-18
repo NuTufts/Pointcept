@@ -69,8 +69,18 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--ckpt", default=None, help="full-model checkpoint, instead of config.weight + seg_head_best")
+    ap.add_argument("--no-shuffle", action="store_true",
+                    help="fixed serialisation orders (shuffle_orders=False on every module): deterministic encoder")
+    ap.add_argument("--save-pred", action="store_true", help="also save the per-hit argmax (determinism checks)")
     a = ap.parse_args()
     cfg, model = load_model(a.probe_dir, a.ckpt)
+    if a.no_shuffle:
+        n = 0
+        for m in model.modules():
+            if getattr(m, "shuffle_orders", False):
+                m.shuffle_orders = False
+                n += 1
+        print("shuffle_orders disabled on", n, "modules")
     C = cfg.data.num_classes
     os.makedirs(a.out, exist_ok=True)
     for item in a.lists:
@@ -82,12 +92,14 @@ def main():
         dl = torch.utils.data.DataLoader(ds, batch_size=a.batch_size, shuffle=False, num_workers=a.workers,
                                          collate_fn=partial(point_collate_fn, mix_prob=0),
                                          worker_init_fn=lambda w: np.random.seed(w))
-        conf = []
+        conf, preds = [], []
         with torch.no_grad():
             for b in dl:
                 b = {k: (v.cuda(non_blocking=True) if isinstance(v, torch.Tensor) else v) for k, v in b.items()}
                 pred = model(b)["seg_logits"].argmax(1)
                 seg = b["segment"].long()
+                if a.save_pred:
+                    preds.append(pred.cpu().numpy().astype(np.int8))
                 off = b["offset"].tolist()
                 bi = torch.zeros(len(seg), dtype=torch.long, device=seg.device)
                 bi[torch.as_tensor(off[:-1], device=seg.device, dtype=torch.long)] = 1
@@ -103,6 +115,8 @@ def main():
         mcid = np.array([int(ds.h5(p)["spill"][s]["mc_event_id"]) for p, s in ds.data_list])
         np.savez_compressed(os.path.join(a.out, name + ".npz"), file_index=fidx, spill=spill, mc_event_id=mcid,
                             n_hits=conf.sum((1, 2)), conf=conf)
+        if a.save_pred:
+            np.save(os.path.join(a.out, name + ".pred.npy"), np.concatenate(preds))
         tot = conf.sum(0).astype(np.float64)
         iou = np.diag(tot) / np.maximum(tot.sum(0) + tot.sum(1) - np.diag(tot), 1)
         print(f"{name:28s} spills {len(conf):6d}  mIoU {iou.mean():.4f}  acc {np.diag(tot).sum() / tot.sum():.4f}  "
