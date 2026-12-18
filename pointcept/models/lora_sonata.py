@@ -115,10 +115,18 @@ def inject_lora(
     alpha: float,
     dropout: float,
     verbose: bool = True,
+    scope: Optional[str] = None,
 ) -> int:
     """
     Walk the module tree and replace every nn.Linear whose name (relative
     to the root) contains any string in *target_modules* with a LoRALinear.
+
+    scope: if given, only linears whose full name starts with this prefix are
+    adapted. The Sonata wrapper holds a student and a teacher copy of the
+    encoder and the segmentation forward uses only ``teacher.backbone``, so
+    without a scope half of the adapters sit in a branch that never runs
+    (trainable parameters with no gradient).
+    The rank is capped at min(in_features, out_features) per layer.
     """
     injected = 0
     # collect (parent_module, child_name, child_module) to avoid
@@ -126,6 +134,8 @@ def inject_lora(
     replacements = []
     for full_name, module in model.named_modules():
         if not isinstance(module, nn.Linear):
+            continue
+        if scope and not full_name.startswith(scope):
             continue
         # Check if this linear's local name (last segment) matches a target
         local_name = full_name.split(".")[-1]
@@ -138,12 +148,14 @@ def inject_lora(
             replacements.append((parent, parts[-1], module))
 
     for parent, attr, linear in replacements:
-        lora_layer = LoRALinear(linear, rank=rank, alpha=alpha, dropout=dropout)
+        r = min(rank, linear.in_features, linear.out_features)
+        # keep the configured alpha/rank scale when the rank is capped
+        lora_layer = LoRALinear(linear, rank=r, alpha=alpha * r / rank, dropout=dropout)
         setattr(parent, attr, lora_layer)
         injected += 1
         if verbose:
             print(f"  [LoRA] Injected into: {attr}  "
-                  f"({linear.in_features}→{linear.out_features})  rank={rank}")
+                  f"({linear.in_features}→{linear.out_features})  rank={r}")
     return injected
 
 
@@ -199,6 +211,11 @@ class SonataLoRASegmentor(nn.Module):
     freeze_backbone_non_lora : bool
         If True (default), all backbone parameters outside the LoRA
         adapters are frozen.  Set False for full fine-tuning baseline.
+    lora_scope : str, optional
+        Name prefix (inside the backbone) that restricts where adapters are
+        injected. Use "teacher.backbone" for Sonata: that is the only branch
+        the segmentation forward runs. None (legacy default) adapts the
+        student copy as well, which doubles the adapter count for nothing.
     """
 
     def __init__(
@@ -213,6 +230,7 @@ class SonataLoRASegmentor(nn.Module):
         lora_target_modules: Optional[List[str]] = None,
         class_priors: Optional[List[float]] = None,
         freeze_backbone_non_lora: bool = True,
+        lora_scope: Optional[str] = None,
     ):
         super().__init__()
         if lora_target_modules is None:
@@ -234,8 +252,10 @@ class SonataLoRASegmentor(nn.Module):
             alpha=lora_alpha,
             dropout=lora_dropout,
             verbose=True,
+            scope=lora_scope,
         )
-        print(f"  Total adapters injected: {n_injected}")
+        print(f"  Total adapters injected: {n_injected} (scope: {lora_scope or 'all branches'})")
+        assert n_injected > 0, f"no nn.Linear matched {lora_target_modules} under scope {lora_scope!r}"
 
         # ---- Freeze base weights, keep LoRA trainable ---------------------
         if freeze_backbone_non_lora:
@@ -288,14 +308,19 @@ class SonataLoRASegmentor(nn.Module):
         feat   = point.feat
         logits = self.seg_head(feat)
 
+        # Same loss inputs as SonataSegmentor (per-sample class counts, when the dataset provides them)
+        loss_kwargs = {}
+        if "segment_counts" in data_dict:
+            loss_kwargs["class_counts"] = data_dict["segment_counts"]
+
         if self.training:
         # During training: only return loss (InformationWriter logs all keys as scalars)
-            output = {"loss": self.criteria(logits, data_dict["segment"])}
+            output = {"loss": self.criteria(logits, data_dict["segment"], **loss_kwargs)}
         else:
         # During evaluation: return seg_logits for the evaluator
             output = {"seg_logits": logits}
             if "segment" in data_dict:
-                output["loss"] = self.criteria(logits, data_dict["segment"])
+                output["loss"] = self.criteria(logits, data_dict["segment"], **loss_kwargs)
         return output
 
   

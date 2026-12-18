@@ -20,7 +20,13 @@ class LoRASonataCheckpointLoader(HookBase):
 
     def before_train(self):
         self.trainer.logger.info("=> Loading SONATA checkpoint for LoRA fine-tuning ...")
-        path = self.pretrained_path or self.trainer.cfg.weight
+        # On resume the run's own checkpoint (cfg.weight) must win: it holds the trained LoRA matrices and head.
+        # (Before, pretrained_path always won, so a resumed run silently restarted from the pretrained backbone
+        # with a restored optimizer.)
+        if self.trainer.cfg.resume and self.trainer.cfg.weight:
+            path = self.trainer.cfg.weight
+        else:
+            path = self.pretrained_path or self.trainer.cfg.weight
         if path and os.path.isfile(path):
             self.trainer.logger.info(f"Loading weight at: {path}")
             checkpoint = torch.load(
@@ -28,14 +34,22 @@ class LoRASonataCheckpointLoader(HookBase):
                 map_location=lambda storage, loc: storage.cuda(),
                 weights_only=False,
             )
-            self.trainer.logger.info("Remapping SONATA checkpoint keys (prepending 'backbone.')")
+            # A checkpoint saved by this training already has the model's key layout ('backbone.…', 'seg_head.…');
+            # only a Sonata pretraining checkpoint needs 'backbone.' prepended (else: 'backbone.backbone.…' and,
+            # with strict=False, nothing loads).
+            sample = next(iter(checkpoint["state_dict"].keys()), "")
+            sample = sample[7:] if sample.startswith("module.") else sample
+            already_remapped = sample.startswith(("backbone.", "seg_head.", "deghost_head."))
+            self.trainer.logger.info(
+                "Checkpoint already in model layout, no key remap" if already_remapped
+                else "Remapping SONATA checkpoint keys (prepending 'backbone.')")
             weight = OrderedDict()
             for key, value in checkpoint["state_dict"].items():
                 # Strip DDP prefix if present
                 if key.startswith("module."):
                     key = key[7:]
                 # Prepend backbone. for SonataLoRASegmentor
-                new_key = "backbone." + key
+                new_key = key if already_remapped else "backbone." + key
                 # Re-add module. prefix if running DDP
                 if comm.get_world_size() > 1:
                     new_key = "module." + new_key
