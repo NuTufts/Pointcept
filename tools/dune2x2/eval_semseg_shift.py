@@ -34,9 +34,14 @@ def _strip(sd):
     return OrderedDict((k[7:] if k.startswith("module.") else k, v) for k, v in sd.items())
 
 
-def load_model(probe_dir):
+def load_model(probe_dir, ckpt=None):
     cfg = default_config_parser(os.path.join(probe_dir, "config.py"), None)
     model = build_model(cfg.model)
+    if ckpt:  # fully trained model (e.g. the supervised ceiling): one checkpoint holds backbone and head
+        info = model.load_state_dict(_strip(torch.load(ckpt, map_location="cpu", weights_only=False)["state_dict"]),
+                                     strict=True)
+        print("full checkpoint:", ckpt, info)
+        return cfg, model.cuda().eval()
     w = cfg.get("weight", None)
     if w and os.path.isfile(w):
         sd = _strip(torch.load(w, map_location="cpu", weights_only=False)["state_dict"])
@@ -63,8 +68,9 @@ def main():
     ap.add_argument("--lists", nargs="+", required=True, help="name=filelist")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--ckpt", default=None, help="full-model checkpoint, instead of config.weight + seg_head_best")
     a = ap.parse_args()
-    cfg, model = load_model(a.probe_dir)
+    cfg, model = load_model(a.probe_dir, a.ckpt)
     C = cfg.data.num_classes
     os.makedirs(a.out, exist_ok=True)
     for item in a.lists:
