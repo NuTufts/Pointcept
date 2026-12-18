@@ -12,7 +12,7 @@ hooks = [
     dict(type="SonataCheckpointLoader"),
     dict(type="IterationTimer", warmup_iter=2),
     dict(type="InformationWriter"),
-    dict(type="SemSegEvaluator", write_cls_iou=True, eval_freq=2000),
+    dict(type="SemSegEvaluator", write_cls_iou=True, eval_freq=709),
     dict(type="CheckpointSaver", save_freq=None),
     dict(type="IterCheckpointSaver", save_iter_freq=500, keep_history=False),
 ]

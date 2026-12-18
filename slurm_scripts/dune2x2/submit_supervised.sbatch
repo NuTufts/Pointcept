@@ -11,7 +11,7 @@
 #SBATCH --output=logs/2x2_sup.%j.log
 set -u
 REPO=/cluster/tufts/wongjiradlab/twongj01/dune2x2/pointcept
-IMG=/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/container_build/pointcept_cu128_torch2.7.1.sif
+IMG=${IMG:-/cluster/tufts/wongjiradlabnu/twongj01/pointcept_env/container_build/pointcept_cu128_torch2.7.1.sif}
 CFG=${1:?config}; OUT=${2:?save_path}; EXTRA=${3:-}
 module load modtree/deprecated 2>/dev/null; module load apptainer/1.2.4-suid
 cd $REPO
