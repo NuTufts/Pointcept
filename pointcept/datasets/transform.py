@@ -524,6 +524,26 @@ class RandomFlipAxis(object):
         return data_dict
 
 @TRANSFORMS.register_module()
+class RandomStrengthScale(object):
+    """One random multiplicative factor per sample on a raw (linear) scalar feature, e.g. the hit charge:
+    x *= exp(u), u ~ Uniform(-log_range, +log_range) (log_range may also be a (lo, hi) pair). Models a global
+    charge-scale / gain uncertainty of the detector response. Apply BEFORE LogTransform."""
+
+    def __init__(self, log_range=0.2, keys=("strength",), p=1.0):
+        self.lo, self.hi = (-log_range, log_range) if np.isscalar(log_range) else log_range
+        self.keys = keys if isinstance(keys, tuple) else (keys,)
+        self.p = p
+
+    def __call__(self, data_dict):
+        if random.random() > self.p:
+            return data_dict
+        f = float(np.exp(np.random.uniform(self.lo, self.hi)))
+        for k in self.keys:
+            data_dict[k] = data_dict[k] * np.asarray(f, dtype=data_dict[k].dtype)
+        return data_dict
+
+
+@TRANSFORMS.register_module()
 class RandomJitter(object):
     def __init__(self, sigma=0.01, clip=0.05, keys=("coord",), p=1.0):
         assert clip > 0

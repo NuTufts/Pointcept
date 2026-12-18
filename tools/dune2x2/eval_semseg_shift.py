@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--ckpt", default=None, help="full-model checkpoint, instead of config.weight + seg_head_best")
     ap.add_argument("--no-shuffle", action="store_true",
                     help="fixed serialisation orders (shuffle_orders=False on every module): deterministic encoder")
+    ap.add_argument("--q-scale", type=float, default=1.0, help="multiply every hit charge by this at inference")
     ap.add_argument("--save-pred", action="store_true", help="also save the per-hit argmax (determinism checks)")
     a = ap.parse_args()
     cfg, model = load_model(a.probe_dir, a.ckpt)
@@ -87,6 +88,8 @@ def main():
         name, flist = item.split("=", 1)
         d = dict(cfg.data.val)
         d.update(split="val", data_list_file=flist)
+        if a.q_scale != 1.0:
+            d["strength_scale"] = d.get("strength_scale", 1.0) / a.q_scale
         np.random.seed(0)
         ds = build_dataset(d)
         dl = torch.utils.data.DataLoader(ds, batch_size=a.batch_size, shuffle=False, num_workers=a.workers,
