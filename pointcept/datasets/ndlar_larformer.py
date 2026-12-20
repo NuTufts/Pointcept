@@ -44,6 +44,11 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         sample_unit: "spill" (default) or "nu_slice" (one sample per in-LAr nu interaction, input = its hits).
         min_nu_slice_hits: nu_slice samples need at least this many hits (before dedup) in the interaction.
         min_particle_hits: particles with fewer hits (after dedup) are not instances.
+        nu_paste_prob: (spill samples, training) probability of adding ONE in-LAr nu interaction taken from another
+            spill of the file list ("copy-paste"): its hits are appended at their original detector position as a
+            new nu slice. Donor hits that fall in a 0.45 cm cell already occupied by a host hit are dropped; a donor
+            losing more than ``nu_paste_max_overlap`` of its hits is redrawn (up to 3 tries). Overlaps are rare:
+            98 % of random pairs share no cell.
         particle_origin_kind: "nearest_hit" (default: the particle's hit closest to its first true energy deposit
             ``part.vis_start``) or "vis_start" (the deposit itself). For tracks the two agree within a hit spacing;
             for showers the first deposit leaves no hit within 10 cm in about half of the cases (sub-threshold
@@ -62,7 +67,11 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                  max_spacepoints=None, flip_p=0.0, strength_log_min_val=1.0, strength_log_max_val=1000.0,
                  min_hits=50, strength_key="Q", strength_clip_min=None, loop=1,
                  sample_unit="spill", min_nu_slice_hits=20, min_particle_hits=3,
-                 particle_origin_kind="nearest_hit", **kwargs):
+                 particle_origin_kind="nearest_hit", nu_paste_prob=0.0, nu_paste_max_overlap=0.02, **kwargs):
+        self.nu_paste_prob = float(nu_paste_prob)
+        self.nu_paste_max_overlap = float(nu_paste_max_overlap)
+        self.nu_donors = None
+        assert not (self.nu_paste_prob > 0 and sample_unit != "spill"), "nu_paste_prob needs sample_unit='spill'"
         assert particle_origin_kind in ("nearest_hit", "vis_start"), particle_origin_kind
         self.particle_origin_kind = particle_origin_kind
         assert gt_source in ("slice", "particle", "none"), gt_source
@@ -93,9 +102,20 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
 
     def get_data_list(self):
         out = super().get_data_list()
+        import h5py
+        if self.nu_paste_prob > 0:  # donor table: every in-LAr nu interaction with enough hits
+            don = []
+            for path in sorted({p for p, _ in out}):
+                with h5py.File(path, "r") as g:
+                    sp, it = g["spill"][:], g["inter"][:]
+                for si in range(len(sp)):
+                    a, n = int(sp["inter_start"][si]), int(sp["inter_count"][si])
+                    loc = it[a:a + n]
+                    don += [(path, si, int(k)) for k in
+                            np.nonzero(loc["in_lar"] & (loc["n_hits"] >= max(self.min_slice_hits, 10)))[0]]
+            self.nu_donors = don
         if self.sample_unit != "nu_slice":
             return out
-        import h5py
         exp, inter_k, cache = [], [], {}
         for path, si in out:
             if path not in cache:
@@ -123,6 +143,34 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         sem8_all = d["segment"].astype(np.int64)
         inter_all = d["interaction"].astype(np.int64)
         origin_all = d["origin"].astype(np.int64)
+        pasted = {}  # new interaction id -> (vertex xyz, nu pdg)
+        if self.nu_paste_prob > 0 and self.nu_donors and np.random.rand() < self.nu_paste_prob:
+            cell = 0.45
+            host = {tuple(c) for c in np.floor(pos / cell).astype(np.int64).tolist()}
+            for _ in range(3):
+                dp, dsi, dk = self.nu_donors[np.random.randint(len(self.nu_donors))]
+                if dp == path and dsi == si:
+                    continue
+                gd = self.h5(dp)
+                sd = gd["spill"][dsi]
+                hd = self._slice(gd, "hit", sd)
+                hd = hd[hd["interaction"] == dk]
+                dpos = np.stack([hd["x"], hd["y"], hd["z"]], 1).astype(np.float32) * self.coord_scale
+                free = np.array([tuple(c) not in host for c in np.floor(dpos / cell).astype(np.int64).tolist()], bool)
+                if len(hd) == 0 or 1.0 - free.mean() > self.nu_paste_max_overlap:
+                    continue
+                hd, dpos = hd[free], dpos[free]
+                new_id = int(inter_all.max(initial=-1)) + 1 + len(inter)
+                dq = (hd[self.strength_key] / self.strength_scale).astype(np.float32)
+                pos = np.concatenate([pos, dpos]); q = np.concatenate([q, dq])
+                traj_idx = np.concatenate([traj_idx, np.full(len(hd), -1, np.int64)])
+                part_idx = np.concatenate([part_idx, np.full(len(hd), -1, np.int64)])
+                sem8_all = np.concatenate([sem8_all, hd["sem8"].astype(np.int64)])
+                inter_all = np.concatenate([inter_all, np.full(len(hd), new_id, np.int64)])
+                origin_all = np.concatenate([origin_all, np.ones(len(hd), np.int64)])
+                di = self._slice(gd, "inter", sd)[dk]
+                pasted[new_id] = (np.asarray(di["xyz"], np.float32), int(di["nu_pdg"]))
+                break
         n_unfiltered = len(pos)
         nu_k = -1
         if self.sample_unit == "nu_slice":  # true-slice input: only the hits of this interaction
@@ -168,12 +216,14 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                 ti = np.nonzero(inter_id == k)[0].astype(np.int64)
                 # origin of the interaction's hits (1 in-LAr nu, 2 external); the converter sets one value per vertex
                 o = int(np.bincount(origin[ti], minlength=3)[1:].argmax()) + 1
+                vtx, nu_pdg = pasted[int(k)] if int(k) in pasted else (np.asarray(inter["xyz"][k], np.float32),
+                                                                       int(inter["nu_pdg"][k]))
                 if self.slice_origin_kind == "centroid":
                     oc = cn[ti].mean(0)
                 else:
-                    oc = ((np.asarray(inter["xyz"][k], np.float32) - self.lf_center) / self.lf_scale - shift) * sign
+                    oc = ((vtx - self.lf_center) / self.lf_scale - shift) * sign
                 slice_id[ti] = int(k)
-                gt.append(dict(primary_trackid=int(k), primary_origin=o, pid=int(inter["nu_pdg"][k]),
+                gt.append(dict(primary_trackid=int(k), primary_origin=o, pid=nu_pdg,
                                origin_type=int(self.slice_class_map.get(o, o)),
                                origin_coord_norm=np.asarray(oc, np.float32), truth_indices=ti,
                                n_truth_points=int(c)))
