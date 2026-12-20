@@ -16,6 +16,7 @@ origin head on, per-voxel class from particle_class_id with soft-presence target
 """
 
 _base_ = ["../stage2_slicer/larformer-slicer-2x2-s-v1.py"]
+wandb_project = "dune2x2_larformer_particle"  # Stage 3 runs log separately from the slicer
 
 from pointcept.models.LArFormer import trainer as _larformer_trainer_module
 from pointcept.models.LArFormer import particle_evaluator as _larformer_particle_evaluator_module
