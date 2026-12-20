@@ -313,7 +313,12 @@ class SerializedAttention(PointModule):
             feat = flash_attn.flash_attn_varlen_qkvpacked_func(
                 qkv.to(torch.bfloat16).reshape(-1, 3, H, C // H),
                 cu_seqlens,
-                max_seqlen=self.patch_size,
+                # Longest sequence actually present. The padding layout is
+                # cached on the Point, so a block can inherit a layout built
+                # with a different patch size (e.g. decoder 48 after encoder
+                # 256); passing self.patch_size then understates the length
+                # and flash_attn returns garbage/non-finite rows.
+                max_seqlen=int((cu_seqlens[1:] - cu_seqlens[:-1]).max()),
                 dropout_p=self.attn_drop if self.training else 0,
                 softmax_scale=self.scale,
             ).reshape(-1, C)

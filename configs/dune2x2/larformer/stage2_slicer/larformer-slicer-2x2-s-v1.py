@@ -84,7 +84,7 @@ model = dict(
             enc_depths=(3, 3, 3, 9, 3), enc_channels=(16, 32, 64, 128, 160), enc_num_head=(2, 4, 8, 16, 20),
             enc_patch_size=(256, 256, 256, 256, 256),
             dec_depths=(2, 2, 2, 2), dec_channels=_PTV3_DEC_CHANNELS, dec_num_head=(4, 4, 8, 8),
-            dec_patch_size=(48, 48, 48, 48),
+            dec_patch_size=(256, 256, 256, 256),  # must match enc_patch_size: the padding layout is cached per point level
             mlp_ratio=4, qkv_bias=True, qk_scale=None, attn_drop=0.0, proj_drop=0.0, drop_path=0.0,
             shuffle_orders=False, pre_norm=True, enable_rpe=False, enable_flash=True, flash_backend=flash_backend,
             upcast_attention=False, upcast_softmax=False, traceable=True, enc_mode=False, mask_token=False,

@@ -149,6 +149,15 @@ class LArFormer(nn.Module):
                     p.requires_grad = True
                 else:
                     p.requires_grad = False
+        else:
+            # Sonata-v1m1 builds its teacher with requires_grad=False (it is
+            # an EMA copy during pretraining), but the teacher is the branch
+            # this model runs. Without this, "freeze_backbone=False" trains
+            # nothing in the backbone.
+            inner = self._find_ptv3_inner()
+            if inner is not None:
+                for p in inner.parameters():
+                    p.requires_grad = True
         self.ptv3_decoder_init_scale = float(ptv3_decoder_init_scale)
         # Attention backend of the trainable PT-v3 decoder blocks. "xformers" (default, MicroBooNE behaviour)
         # runs attention in float16; "flash_attn" keeps the bfloat16 flash-attn path of the encoder (2x2: the
