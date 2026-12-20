@@ -14,7 +14,14 @@ Emits the per-event dict of ``LArFormerDataset`` (pointcept/datasets/larformer.p
   neutrinos) are class ``slice_class_map[2]`` (default 1, "external"). Slices are NOT merged across interactions.
 
 Per-hit truth comes from the frozen definitions written by the converter (``hits.interaction``, ``hits.origin``).
-``gt_source="particle"`` (Stage 3) is not implemented yet.
+
+Stage 3 (``gt_source="particle"``, ``sample_unit="nu_slice"``): one sample = ONE in-LAr neutrino interaction of a
+spill, the input restricted to that interaction's hits (the true slice, "oracle" Stage 2). Instances are the visible
+particles of the converter's particle table (``hits.particle`` -> ``part``; showers and sub-threshold daughters are
+already merged into their visible ancestor there), class = ``part.cls`` (0 e, 1 gamma, 2 mu, 3 pi, 4 p,
+5 other track), origin = the particle's first visible point (``part.vis_start``). Hits of the interaction that
+belong to no visible particle stay in the input with ``particle_class_id`` = -1 and are in no instance.
+The CenterShift is recomputed on the slice (the analogue of MicroBooNE's recenter-to-slice).
 """
 
 import os
@@ -33,7 +40,14 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
     Args (in addition to NDLArPointsDataset's file/list arguments):
         coord_center, coord_scale: NormalizeCoord parameters of the backbone recipe.
         backbone_grid_size_cm: dedup grid of the backbone (first hit per cell is kept).
-        gt_source: "slice" (one instance per interaction) or "none" (no instances).
+        gt_source: "slice" (one instance per interaction), "particle" (one per visible particle) or "none".
+        sample_unit: "spill" (default) or "nu_slice" (one sample per in-LAr nu interaction, input = its hits).
+        min_nu_slice_hits: nu_slice samples need at least this many hits (before dedup) in the interaction.
+        min_particle_hits: particles with fewer hits (after dedup) are not instances.
+        particle_origin_kind: "nearest_hit" (default: the particle's hit closest to its first true energy deposit
+            ``part.vis_start``) or "vis_start" (the deposit itself). For tracks the two agree within a hit spacing;
+            for showers the first deposit leaves no hit within 10 cm in about half of the cases (sub-threshold
+            first deposits), so the raw point is not a visible start.
         slice_class_map: hit ``origin`` (1 in-LAr nu, 2 external) -> class slot.
         slice_origin_kind: "vertex" (interaction vertex, may lie outside the detector) or "centroid".
         min_slice_hits: interactions with fewer hits (after dedup) are not instances; their hits get slice_id -1.
@@ -46,8 +60,17 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                  coord_center=(0.0, 0.0, 0.0), coord_scale=DEFAULT_COORD_SCALE, backbone_grid_size_cm=0.3,
                  gt_source="slice", slice_class_map=None, slice_origin_kind="vertex", min_slice_hits=1,
                  max_spacepoints=None, flip_p=0.0, strength_log_min_val=1.0, strength_log_max_val=1000.0,
-                 min_hits=50, strength_key="Q", strength_clip_min=None, loop=1, **kwargs):
-        assert gt_source in ("slice", "none"), gt_source
+                 min_hits=50, strength_key="Q", strength_clip_min=None, loop=1,
+                 sample_unit="spill", min_nu_slice_hits=20, min_particle_hits=3,
+                 particle_origin_kind="nearest_hit", **kwargs):
+        assert particle_origin_kind in ("nearest_hit", "vis_start"), particle_origin_kind
+        self.particle_origin_kind = particle_origin_kind
+        assert gt_source in ("slice", "particle", "none"), gt_source
+        assert sample_unit in ("spill", "nu_slice"), sample_unit
+        self.sample_unit = sample_unit
+        self.min_nu_slice_hits = int(min_nu_slice_hits)
+        self.min_particle_hits = int(min_particle_hits)
+        self.sample_inter = None  # per data_list entry: the spill-local interaction index (nu_slice samples)
         assert slice_origin_kind in ("vertex", "centroid"), slice_origin_kind
         self.lf_center = np.asarray(coord_center, np.float32)
         self.lf_scale = float(coord_scale)
@@ -68,6 +91,25 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
     def __getitem__(self, idx):
         return self.get_data(idx)
 
+    def get_data_list(self):
+        out = super().get_data_list()
+        if self.sample_unit != "nu_slice":
+            return out
+        import h5py
+        exp, inter_k, cache = [], [], {}
+        for path, si in out:
+            if path not in cache:
+                with h5py.File(path, "r") as g:
+                    cache = {path: (g["spill"][:], g["inter"][:])}
+            sp, it = cache[path]
+            a, n = int(sp["inter_start"][si]), int(sp["inter_count"][si])
+            loc = it[a:a + n]
+            for k in np.nonzero(loc["in_lar"] & (loc["n_hits"] >= self.min_nu_slice_hits))[0]:
+                exp.append((path, si))
+                inter_k.append(int(k))
+        self.sample_inter = np.asarray(inter_k, np.int64)
+        return exp
+
     def get_data(self, idx):
         path, si = self.data_list[idx % len(self.data_list)]
         d = super().get_data(idx)
@@ -77,6 +119,17 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         traj_idx = self._slice(g, "hit", s)["traj"].astype(np.int64)
         pos = d["coord"].astype(np.float32)
         q = d["strength"][:, 0].astype(np.float32)
+        part_idx = d["instance"].astype(np.int64)
+        sem8_all = d["segment"].astype(np.int64)
+        inter_all = d["interaction"].astype(np.int64)
+        origin_all = d["origin"].astype(np.int64)
+        n_unfiltered = len(pos)
+        nu_k = -1
+        if self.sample_unit == "nu_slice":  # true-slice input: only the hits of this interaction
+            nu_k = int(self.sample_inter[idx % len(self.data_list)])
+            m = inter_all == nu_k
+            pos, q, traj_idx, part_idx = pos[m], q[m], traj_idx[m], part_idx[m]
+            sem8_all, inter_all, origin_all = sem8_all[m], inter_all[m], origin_all[m]
 
         # ---- backbone grid dedup (as GridSample: floor(x / grid) - min, one hit per cell)
         gc = np.floor(pos / self.backbone_grid_size_cm).astype(np.int64)
@@ -85,10 +138,8 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         keep = np.sort(first)
         if self.max_spacepoints is not None and len(keep) > self.max_spacepoints:
             keep = np.sort(np.random.choice(keep, int(self.max_spacepoints), replace=False))
-        pos, q, gc, traj_idx = pos[keep], q[keep], gc[keep], traj_idx[keep]
-        sem8 = d["segment"].astype(np.int64)[keep]
-        inter_id = d["interaction"].astype(np.int64)[keep]
-        origin = d["origin"].astype(np.int64)[keep]
+        pos, q, gc, traj_idx, part_idx = pos[keep], q[keep], gc[keep], traj_idx[keep], part_idx[keep]
+        sem8, inter_id, origin = sem8_all[keep], inter_all[keep], origin_all[keep]
         n = len(pos)
 
         # ---- coordinates: NormalizeCoord then CenterShift (x, y, z) as in the pretraining / probe transforms
@@ -129,6 +180,31 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         # per-hit origin label for the per-level class heads: 0 none, 1 in-LAr nu, 2 external (dropped slices -> 0)
         origin_label = np.where(slice_id >= 0, origin, 0).astype(np.int64) if self.gt_source == "slice" else origin
 
+        # ---- particles: one instance per visible particle (Stage 3)
+        particle_class_id = np.full(n, -1, np.int64)
+        if self.gt_source == "particle":
+            part = self._slice(g, "part", s)
+            ids, counts = np.unique(part_idx[part_idx >= 0], return_counts=True)
+            for k, c in zip(ids, counts):
+                if c < self.min_particle_hits or (nu_k >= 0 and int(part["interaction"][k]) != nu_k):
+                    continue
+                ti = np.nonzero(part_idx == k)[0].astype(np.int64)
+                cls = int(part["cls"][k])
+                true_start_cm = np.asarray(part["vis_start"][k], np.float32)
+                start_cm = true_start_cm
+                if self.particle_origin_kind == "nearest_hit" or not np.isfinite(true_start_cm).all():
+                    ref = true_start_cm if np.isfinite(true_start_cm).all() else np.asarray(part["start_pos"][k],
+                                                                                           np.float32)
+                    start_cm = pos[ti[np.argmin(((pos[ti] - ref) ** 2).sum(1))]]
+                oc = ((start_cm - self.lf_center) / self.lf_scale - shift) * sign
+                slice_id[ti] = int(k)
+                particle_class_id[ti] = cls
+                gt.append(dict(primary_trackid=int(k), pid=int(part["pdg"][k]), pid_raw=int(part["pdg_raw"][k]),
+                               origin_type=cls, class_id=cls, origin_coord_norm=np.asarray(oc, np.float32),
+                               origin_cm=start_cm, origin_cm_truth=true_start_cm, ke_mev=float(part["KE"][k]),
+                               truth_indices=ti,
+                               n_truth_points=int(c)))
+
         name = os.path.basename(path).replace(".points.h5", "")
         try:
             run = int(name.split(".")[-1])
@@ -139,8 +215,9 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
             lm_score=np.ones(n, np.float32), wire=np.zeros((n, 3), np.float32),
             trackid=traj_idx, pid=sem8, origin_label=origin_label,
             hasmatch=np.ones(n, np.int64), ssnet_label=np.full(n, -1, np.int64), slice_id=slice_id,
-            particle_class_id=np.full(n, -1, np.int64),
+            particle_class_id=particle_class_id,
             gt_instances=gt, n_gt_instances=len(gt), n_spacepoints=int(n),
-            n_spacepoints_unfiltered=int(len(d["coord"])), lm_score_threshold=0.0,
-            run=run, subrun=0, event=int(si), name=f"{name}_sp{int(si):05d}",
+            n_spacepoints_unfiltered=int(n_unfiltered), lm_score_threshold=0.0,
+            run=run, subrun=0, event=int(si),
+            name=f"{name}_sp{int(si):05d}" + (f"_nu{nu_k}" if nu_k >= 0 else ""),
         )
