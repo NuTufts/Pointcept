@@ -29,7 +29,7 @@ sys.path.insert(0, REPO)
 from pointcept.datasets.ndlar_flow_reader import NDLArFlowReader  # noqa: E402
 from pointcept.datasets import ndlar_truth as nt  # noqa: E402
 
-CONVERTER_VERSION = "1.0"
+CONVERTER_VERSION = "1.1"  # 1.1: visible start/end and keypoints ordered by true time (t0), not drift time
 
 HIT_DTYPE = np.dtype([
     ("x", "f4"), ("y", "f4"), ("z", "f4"), ("Q", "f4"), ("E", "f4"), ("t_drift", "f4"),

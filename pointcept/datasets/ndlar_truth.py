@@ -205,10 +205,19 @@ def build_spill_truth(traj, segs, seg_traj_local, inter, lar_bounds, hit_traj_lo
 
     # segments: per-trajectory visible extent and deposited energy
     sok = seg_traj_local >= 0
-    s_t0 = segs["t_start"].astype(np.float64)
-    s_t1 = segs["t_end"].astype(np.float64)
+    # Order segments by the TRUE particle time (t0_*). In larnd-sim output the segments' t_start / t_end are the
+    # drift-arrival times, so ordering by them returns the ends nearest / farthest from the anode instead of the
+    # particle's start and end (converter <= 1.0 did this: start and end were swapped at random).
+    names = segs.dtype.names or ()
+    s_t0 = segs["t0_start" if "t0_start" in names else "t_start"].astype(np.float64)
+    s_t1 = segs["t0_end" if "t0_end" in names else "t_end"].astype(np.float64)
+    # a segment can be stored end-first; take its earlier end as the start
+    swap = s_t1 < s_t0
     s_a = np.stack([segs["x_start"], segs["y_start"], segs["z_start"]], 1).astype(np.float32)
     s_b = np.stack([segs["x_end"], segs["y_end"], segs["z_end"]], 1).astype(np.float32)
+    if swap.any():
+        s_a[swap], s_b[swap] = s_b[swap].copy(), s_a[swap].copy()
+        s_t0[swap], s_t1[swap] = s_t1[swap].copy(), s_t0[swap].copy()
     vs, ve = _group_extremes(np.where(sok, seg_traj_local, -1), s_t0, s_a, s_t1, s_b, nT)
     T["vis_start"], T["vis_end"] = vs, ve
     if nT:

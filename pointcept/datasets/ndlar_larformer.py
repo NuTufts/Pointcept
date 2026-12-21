@@ -67,7 +67,18 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                  max_spacepoints=None, flip_p=0.0, strength_log_min_val=1.0, strength_log_max_val=1000.0,
                  min_hits=50, strength_key="Q", strength_clip_min=None, loop=1,
                  sample_unit="spill", min_nu_slice_hits=20, min_particle_hits=3,
-                 particle_origin_kind="nearest_hit", nu_paste_prob=0.0, nu_paste_max_overlap=0.02, **kwargs):
+                 particle_origin_kind="nearest_hit", nu_paste_prob=0.0, nu_paste_max_overlap=0.02,
+                 emit_keypoints=False, keypoint_sigma_cm=3.0, keypoint_score_threshold=0.01,
+                 keypoint_snap=True, keypoint_min_hits=3, **kwargs):
+        # Stage 4: per-hit keypoint proximity scores from the file's `kp` table (6 types: nu_vertex, track_start,
+        # track_end, shower, michel, delta). keypoint_snap moves every particle-owned keypoint onto the nearest kept
+        # hit of its owner (the "visible" point); the nu vertex keeps its true position. Owners with fewer than
+        # keypoint_min_hits kept hits contribute no keypoint.
+        self.emit_keypoints = bool(emit_keypoints)
+        self.keypoint_sigma_cm = float(keypoint_sigma_cm)
+        self.keypoint_score_threshold = float(keypoint_score_threshold)
+        self.keypoint_snap = bool(keypoint_snap)
+        self.keypoint_min_hits = int(keypoint_min_hits)
         self.nu_paste_prob = float(nu_paste_prob)
         self.nu_paste_max_overlap = float(nu_paste_max_overlap)
         self.nu_donors = None
@@ -252,14 +263,87 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                     ref = true_start_cm if np.isfinite(true_start_cm).all() else np.asarray(part["start_pos"][k],
                                                                                            np.float32)
                     start_cm = pos[ti[np.argmin(((pos[ti] - ref) ** 2).sum(1))]]
+                # tracks: prefer the hits of the root trajectory itself for the two ends
+                root_hits = ti[traj_idx[ti] == int(part["root_traj"][k])] if cls >= 2 else ti
+                has_root = len(root_hits) > 0
+                if cls >= 2 and has_root and self.particle_origin_kind == "nearest_hit" \
+                        and np.isfinite(true_start_cm).all():
+                    start_cm = pos[root_hits[np.argmin(((pos[root_hits] - true_start_cm) ** 2).sum(1))]]
                 oc = ((start_cm - self.lf_center) / self.lf_scale - shift) * sign
+                # far end of the visible particle (own hit nearest the true visible end); equals the start
+                # when the end is unknown
+                true_end_cm = np.asarray(part["vis_end"][k], np.float32)
+                eh = root_hits if has_root else ti
+                end_cm = (pos[eh[np.argmin(((pos[eh] - true_end_cm) ** 2).sum(1))]]
+                          if np.isfinite(true_end_cm).all() else start_cm)
+                ec = ((end_cm - self.lf_center) / self.lf_scale - shift) * sign
                 slice_id[ti] = int(k)
                 particle_class_id[ti] = cls
                 gt.append(dict(primary_trackid=int(k), pid=int(part["pdg"][k]), pid_raw=int(part["pdg_raw"][k]),
                                origin_type=cls, class_id=cls, origin_coord_norm=np.asarray(oc, np.float32),
                                origin_cm=start_cm, origin_cm_truth=true_start_cm, ke_mev=float(part["KE"][k]),
+                               end_coord_norm=np.asarray(ec, np.float32), end_cm=end_cm,
+                               interaction=int(part["interaction"][k]),
+                               start_coord_norm=np.asarray(oc, np.float32), has_start=True,
+                               has_end=bool(cls >= 2 and has_root and np.isfinite(true_end_cm).all()),
+                               has_root_hits=bool(has_root),
                                truth_indices=ti,
                                n_truth_points=int(c)))
+
+        kp_out = {}
+        if self.emit_keypoints:
+            from lartpc.data_prep.labels.keypoint_labels import compute_kpscores
+            kp = self._slice(g, "kp", s)
+            if nu_k >= 0:
+                kp = kp[kp["interaction"] == nu_k]
+            em_hit = None
+            kpos, ktype, kpart, ktrue = [], [], [], []
+            for r in kp:
+                t, p0 = int(r["type"]), np.asarray(r["pos"], np.float32)
+                if not np.isfinite(p0).all():
+                    continue
+                if t == 0:
+                    own = None
+                    if not (inter_id == int(r["interaction"])).any():
+                        continue
+                elif t in (1, 2):
+                    # track ends: hits of the root trajectory itself. Instances whose root left no hits (their
+                    # hits come from merged sub-threshold daughters) have no meaningful start / end.
+                    own = np.nonzero((part_idx == int(r["particle"])) & (traj_idx == int(r["traj"])))[0]
+                    if len(own) == 0:
+                        continue
+                elif t == 3:
+                    own = np.nonzero(part_idx == int(r["particle"]))[0]
+                else:
+                    if em_hit is None:
+                        em = self._slice(g, "traj", s)["em_root"].astype(np.int64)
+                        em_hit = np.where(traj_idx >= 0, em[np.clip(traj_idx, 0, max(len(em) - 1, 0))], -1) \
+                            if len(em) else np.full(n, -1, np.int64)
+                    own = np.nonzero(em_hit == int(r["traj"]))[0]
+                if own is not None:
+                    if t >= 3 and len(own) < self.keypoint_min_hits:
+                        continue
+                    if self.keypoint_snap:
+                        p1 = pos[own[np.argmin(((pos[own] - p0) ** 2).sum(1))]]
+                    else:
+                        p1 = p0
+                else:
+                    p1 = p0
+                kpos.append(p1); ktype.append(t); kpart.append(int(r["particle"])); ktrue.append(p0)
+            kpos = np.asarray(kpos, np.float32).reshape(-1, 3)
+            ktrue = np.asarray(ktrue, np.float32).reshape(-1, 3)
+            ktype = np.asarray(ktype, np.int64)
+            sc, off = compute_kpscores(pos, kpos, ktype, sigma_cm=self.keypoint_sigma_cm,
+                                       score_threshold=self.keypoint_score_threshold, n_types=6, return_offsets=True)
+            to_norm = lambda x: (((x - self.lf_center) / self.lf_scale - shift) * sign).astype(np.float32)  # noqa: E731
+            kp_out = dict(kpscores=sc.astype(np.float32), kpoffsets=(off / self.lf_scale * sign).astype(np.float32),
+                          mckeypoints_pos_norm=to_norm(kpos) if len(kpos) else np.zeros((0, 3), np.float32),
+                          mckeypoints_startpos_norm=to_norm(ktrue) if len(kpos) else np.zeros((0, 3), np.float32),
+                          mckeypoints_pos_cm=kpos, mckeypoints_truepos_cm=ktrue,
+                          mckeypoints_type=ktype, mckeypoints_trackid=np.asarray(kpart, np.int64),
+                          mckeypoints_pid=np.zeros(len(ktype), np.int64),
+                          nu_vertex_coord_norm=(to_norm(kpos[ktype == 0]) if (ktype == 0).any()
+                                                else np.zeros((0, 3), np.float32)))
 
         name = os.path.basename(path).replace(".points.h5", "")
         try:
@@ -276,4 +360,5 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
             n_spacepoints_unfiltered=int(n_unfiltered), lm_score_threshold=0.0,
             run=run, subrun=0, event=int(si),
             name=f"{name}_sp{int(si):05d}" + (f"_nu{nu_k}" if nu_k >= 0 else ""),
+            **kp_out,
         )
