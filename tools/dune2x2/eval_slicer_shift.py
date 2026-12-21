@@ -8,7 +8,8 @@ so two productions can be compared on the same generator spills (file index, mc_
       --lists cv65=<filelist> cv62=<filelist>
 Output <out>/<name>.npz: per spill file_index, spill, mc_event_id, n_hits, n_gt, n_active, nu_q (queries predicting
 nu), nu_q_hit (of those, overlapping a nu GT), loss; per matched pair pair_event, pair_iou, pair_gt, pair_pred,
-pair_gt_hits.
+pair_gt_hits; per query q_event, q_prob (class probabilities), q_nmask (hits in mask), q_nu_hits (of those, true nu
+hits), q_gt (class of the matched GT slice or -1), q_iou.
 """
 import argparse
 import os
@@ -62,6 +63,7 @@ def main():
         ev = dict(n_hits=np.zeros(N, np.int64), n_gt=np.zeros(N, np.int64), n_active=np.zeros(N, np.int64),
                   nu_q=np.zeros(N, np.int64), nu_q_hit=np.zeros(N, np.int64), loss=np.full(N, np.nan))
         pe, pi, pg, pp, ph = [], [], [], [], []
+        Q = dict(ev=[], prob=[], nmask=[], nu_hits=[], gt=[], iou=[])  # per query, for threshold scans
         i0 = 0
         with torch.no_grad():
             for b in dl:
@@ -97,6 +99,15 @@ def main():
                             nu_gt[ti[kk].to(sp.device)] = True
                     for qq in (pc == a.nu_class).nonzero().flatten().tolist():
                         ev["nu_q_hit"][i] += int(((sp[qq] > 0) & nu_gt).any())
+                    m = sp > 0
+                    mgt = np.full(cl.shape[0], -1, np.int64)
+                    miou = np.zeros(cl.shape[0], np.float32)
+                    if len(q):
+                        for n in range(len(q)):
+                            mgt[int(q[n])] = int(gc[int(k[n])]); miou[int(q[n])] = iou[n]
+                    Q["ev"].append(np.full(cl.shape[0], i)); Q["prob"].append(cl.float().softmax(-1).cpu().numpy())
+                    Q["nmask"].append(m.sum(1).cpu().numpy()); Q["nu_hits"].append((m & nu_gt[None]).sum(1).cpu().numpy())
+                    Q["gt"].append(mgt); Q["iou"].append(miou)
                 i0 += nb
         assert i0 == N, (i0, N)
         fidx = np.array([int(re.findall(r"\.(\d{7})\.", os.path.basename(p))[-1]) for p, _ in ds.data_list])
@@ -104,7 +115,10 @@ def main():
         mcid = np.array([int(ds.h5(p)["spill"][s]["mc_event_id"]) for p, s in ds.data_list])
         pi, pg, pp = np.array(pi), np.array(pg), np.array(pp)
         np.savez_compressed(os.path.join(a.out, name + ".npz"), file_index=fidx, spill=spill, mc_event_id=mcid,
-                            pair_event=np.array(pe), pair_iou=pi, pair_gt=pg, pair_pred=pp, pair_gt_hits=np.array(ph),
+                            pair_event=np.array(pe), pair_iou=pi, pair_gt=pg, pair_pred=pp, pair_gt_hits=np.array(ph), no_object_class=no_obj,
+                            q_event=np.concatenate(Q['ev']), q_prob=np.concatenate(Q['prob']),
+                            q_nmask=np.concatenate(Q['nmask']), q_nu_hits=np.concatenate(Q['nu_hits']),
+                            q_gt=np.concatenate(Q['gt']), q_iou=np.concatenate(Q['iou']),
                             **ev)
         nu = pg == a.nu_class
         print(f"{name:8s} spills {N} pairs {len(pi)} iou_mean {pi.mean():.4f} nu_iou {pi[nu].mean():.4f} "
