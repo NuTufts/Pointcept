@@ -89,6 +89,7 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         self.slice_origin_kind = slice_origin_kind
         self.min_slice_hits = int(min_slice_hits)
         self.max_spacepoints = max_spacepoints
+        self.hit_filter = None  # optional callable (idx, pos_cm (N,3)) -> bool mask, set by evaluation tools
         self.flip_p = float(flip_p)
         self.log_min = float(strength_log_min_val)
         self.log_max = float(strength_log_max_val)
@@ -176,6 +177,11 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         if self.sample_unit == "nu_slice":  # true-slice input: only the hits of this interaction
             nu_k = int(self.sample_inter[idx % len(self.data_list)])
             m = inter_all == nu_k
+            pos, q, traj_idx, part_idx = pos[m], q[m], traj_idx[m], part_idx[m]
+            sem8_all, inter_all, origin_all = sem8_all[m], inter_all[m], origin_all[m]
+
+        if self.hit_filter is not None:  # external hit selection (e.g. a predicted slice), before the grid dedup
+            m = np.asarray(self.hit_filter(idx, pos), bool)
             pos, q, traj_idx, part_idx = pos[m], q[m], traj_idx[m], part_idx[m]
             sem8_all, inter_all, origin_all = sem8_all[m], inter_all[m], origin_all[m]
 

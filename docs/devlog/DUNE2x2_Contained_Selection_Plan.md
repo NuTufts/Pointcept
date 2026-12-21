@@ -1,0 +1,123 @@
+# Contained neutrino selection plan for the 2x2 (AGKY hadronization)
+
+2026-12-21. Exported from the project plan doc (https://claude.ai/artifact/GaXgHEFejPsXf1XgDWumYM); that doc is the
+living version.
+
+## Summary
+
+- **Plan:** slicer p(ν) and size cut, then every slice point more than m from a face, then a Stage 3 muon veto, then count p and π instances and their charge. Everything uses hits and model outputs only, so it carries over to data.
+- **Are the outputs enough?** For a first selection, yes. For a measurement, no. There is no handle on contained external blobs, no vertex or primary flag, and no per-instance energy.
+- **Achievable now (validation MC, end to end):** 55 % efficiency at 7 % purity (outer faces, 5 cm, p(ν) ≥ 0.5), or 17 to 19 % efficiency at 17 to 19 % purity with p(ν) ≥ 0.95. About 80 % of the background is small external activity that the slicer calls ν.
+- **Statistics:** fully contained no-muon events are 1 to 4 % of in-LAr ν interactions (25 to 109 per 100 validation files, depending on margin and geometry). Allowing an exiting muon (CC) gives 3 to 7 times more events and 29 to 57 % purity at 54 to 76 % efficiency, so that is the chosen selection (next section).
+
+## Chosen selection: CC with an exiting muon and contained hadrons
+
+Allowing the muon to exit gives 3 to 7 times more signal and 2 to 4 times better purity than the no-muon version: 72 % efficiency at 29 % purity, or 54 % at 50 % with a tight p(ν) cut (outer faces, 5 cm). This is the selection going forward, as decided on 2026-12-21.
+
+**Truth signal at margin m:** in-LAr ν with at least 20 hits and at least one visible muon. The vertex must be more than m from a face. Every hit outside the muon instances must also be more than m from a face, and every other visible track must end more than m from a face. In validation MC that is 168 interactions at outer faces with 5 cm (124 with at least one visible hadron) and 78 at module faces with 5 cm.
+
+**Reco cuts:**
+
+1. Slice p(ν) ≥ t and at least 30 points.
+2. Stage 3 finds a muon instance (argmax). One end of the muon instance (the extreme point along its principal axis) is more than m from a face. This is a vertex proxy that rejects through-going muons.
+3. Every other active instance, and every slice point in no instance, is more than m from a face.
+
+| Geometry, margin | p(ν) min | Truth signal | Selected | Efficiency | Purity |
+| --- | --- | --- | --- | --- | --- |
+| Outer faces, 2 cm | 0.5 | 297 | 784 | 0.76 | 0.36 |
+| Outer faces, 2 cm | 0.95 | 297 | 329 | 0.62 | 0.57 |
+| Outer faces, 5 cm | 0.5 | 168 | 519 | 0.72 | 0.29 |
+| Outer faces, 5 cm | 0.95 | 168 | 187 | 0.54 | 0.50 |
+| Module faces, 5 cm | 0.5 | 78 | 219 | 0.69 | 0.31 |
+| Module faces, 5 cm | 0.95 | 78 | 80 | 0.45 | 0.45 |
+
+All rows come from the same end-to-end inference on the 100 validation files. Requiring at least one non-muon instance, for the hadron-energy fraction, leaves efficiency about the same and lowers purity by a few points. Vetoing stopping muons (both ends inside) or requiring exactly one muon adds only 1 to 2 points of purity.
+
+**Remaining background** (outer faces, 5 cm, p(ν) ≥ 0.5; 368 background slices):
+
+- **185 external.** These are activity from outside the LAr with a muon-like track that has one end inside, such as entering muons that stop. Without a track direction or a vertex these look like a CC muon starting in the detector.
+- **142 CC events whose hadrons do escape, but the selection misses it.** In 61 of them the slicer split off the escaping part (slice completeness below 80 %). In 81 the slice is complete, so Stage 3 likely folded the escaping hadron into the muon instance or called it a muon.
+- **26 CC events with an escaping track end, 15 NC or νe events with a fake muon, and 3 with the vertex outside the fiducial volume.**
+
+Tool: `tools/dune2x2/ana_cc_contained_selection.py` on `exp/dune2x2/contained_sel/val65_v2_c16_cc.npz`.
+
+## Physics goal and signal definition (no-muon version)
+
+The target is a sample of in-LAr neutrino interactions whose hadronic system is fully visible, to measure species multiplicity correlations (protons vs charged pions) and the leading-hadron share of visible hadronic energy as a test of AGKY hadronization. Without a muon, such a sample is dominated by NC interactions in the 2x2 RHC beam: in validation MC (100 files, 2,678 in-LAr ν interactions with at least 20 hits), 774 (29 %) have no visible muon, of which 721 are NC, 16 are CC νe and 37 are CC νμ with a muon below threshold.
+
+Proposed truth signal, at wall margin m:
+
+1. In-LAr ν interaction with at least 20 hits and no visible muon (muon KE > 30 MeV).
+2. Every hit of the interaction is more than m from the nearest active-volume face. Two geometries: strict, where the inner module faces at x = 0 and z = 0 count as walls, and loose, outer faces only (a particle may cross between modules and lose a few cm in the inactive gap).
+3. Every visible track-like particle (p, π, other) ends inside the same fiducial box (catches exits through dead regions).
+
+A relaxed variant, primary charged hadrons contained, is listed below because the strict version leaves very few events.
+
+## Selection chain (no-muon version)
+
+The selection uses only hit positions and model outputs, so it runs unchanged on data. Each cut is a threshold scanned on validation MC and frozen before looking at data.
+
+1. **Slicer (Stage 2, slicer v2):** keep predicted slices with p(ν) above tν and at least N_min points. The contained requirement already removes most external slices (rock muons and through-going tracks touch a face), so tν can sit lower than the 0.95 used for all ν slices.
+2. **Containment:** every point of the slice is more than m from a face (strict or loose geometry). Because the particle instances are subsets of the slice, this is the same as "all instances contained" and does not need Stage 3.
+3. **Muon veto (Stage 3 on the predicted slice):** no active instance with p(μ) above u. At 2x2 energies (median Eν 6.4 GeV) true muons almost never stop inside a module, so containment alone removes nearly all CC νμ; the veto mainly protects against slices where the muon was split off by the slicer.
+4. **Measurement inputs (Stage 3):** count instances classed as p and π±, and sum per-instance visible charge for the leading-hadron energy fraction. Unfolding uses the Stage 3 confusion matrix from MC.
+
+Tool: `tools/dune2x2/eval_contained_selection.py` runs steps 1 and 3 on every validation spill and stores per-slice scores, wall distances and truth matches; the cuts are applied offline so the thresholds can be scanned.
+
+## Gaps in the current slicer and Stage 3 outputs
+
+The outputs are enough to make the selection, but not enough for a usable purity or for the measurement itself. The gaps, in order of impact:
+
+1. **No ν vs external separation for small contained slices.** Slicer p(ν) was tuned on all slices, where size and wall contact do most of the work. Contained external blobs (neutron-induced protons from rock and hall interactions) look like small NC events, and they outnumber the signal about 10 to 1. A vertex-based discriminant is needed: several prongs converging on one point, a vertex score, or a dedicated binary classifier trained on contained slices only.
+2. **No interaction vertex and no primary/secondary flag.** Neutron-induced protons inside a true ν slice look like primary protons, which inflates the proton multiplicity the measurement wants. Stage 3 origins (median error 10 cm) are too coarse to attach prongs to a vertex. Stage 4 (keypoints and vertex) closes this gap.
+3. **Muon/pion confusion.** 19 % of muonless true slices get a muon instance, so the veto loses signal, and π tracks are exactly what the measurement counts. The π IoU is 0.66 and the proton IoU 0.68.
+4. **No per-instance energy.** The leading-hadron energy fraction needs calorimetric energy per instance (summed charge with recombination correction for protons, range for stopping tracks). That can be computed from the masks without retraining but has not been calibrated.
+5. **Cosmics and data pile-up are not in this MC.** Real data will add contained cosmic-induced activity to the external background.
+
+## Purity and efficiency on validation MC (no-muon version)
+
+With the current models the selection reaches 5 to 20 % purity at 17 to 66 % efficiency, and no working point gets both above 20 %. Measured end to end on the 100 MiniRun 6.5 validation files (12,931 spills): slicer v2 on whole spills, then Stage 3 (frozen contained ×16 encoder) on every predicted slice with p(ν) ≥ 0.1, cuts applied offline. A selected slice counts as signal if its majority interaction is a truth-signal interaction supplying at least half its points.
+
+| Geometry, margin | p(ν) min | Min points | Truth signal | Selected | Efficiency | Purity |
+| --- | --- | --- | --- | --- | --- | --- |
+| Outer faces, 2 cm | 0.5 | 30 | 109 | 773 | 0.57 | 0.09 |
+| Outer faces, 5 cm | 0.3 | 10 | 53 | 1,103 | 0.66 | 0.04 |
+| Outer faces, 5 cm | 0.5 | 30 | 53 | 459 | 0.55 | 0.07 |
+| Outer faces, 5 cm | 0.95 | 30 | 53 | 53 | 0.17 | 0.17 |
+| Module faces, 5 cm | 0.5 | 30 | 25 | 264 | 0.44 | 0.05 |
+| Module faces, 2 cm | 0.95 | 30 | 95 | 95 | 0.19 | 0.19 |
+
+All rows include the Stage 3 muon veto (no instance with muon as argmax class). The veto changes purity by only about 10 % relative, because containment already removes almost every slice that still holds its muon.
+
+**What the background is.** At outer faces, 5 cm, p(ν) ≥ 0.5 (459 selected, 32 signal): 381 slices are external activity (mostly small contained blobs from neutrons and other products of rock and hall interactions), 52 are CC ν fragments split off from their muon, and 38 are pieces of no-muon ν interactions that escape elsewhere. Background slices are small (median 74 points, against 126 for signal). Raising the size cut to 100 points only reaches 10 to 13 % purity.
+
+**Signal size is the main limit.** In validation MC only 1 to 4 % of in-LAr ν interactions are fully contained with no muon: 25 at module faces with 5 cm, 53 at outer faces with 5 cm, out of 2,678 (median Eν 6.4 GeV). The full 1,000-file MiniRun 6.5 would have about 10 times that. If only primary charged hadrons have to be contained (neutron-induced protons and π⁰ showers may leak), the count at module faces and 5 cm rises from 42 to 156. Efficiencies above therefore carry ±7 to 10 % statistical uncertainty.
+
+**Stage 3 alone, on true slices:** argmax finds a muon in 88 % of ν slices that have one, and wrongly in 19 % of those without. That false veto costs 13 to 20 % of signal.
+
+Inputs: `exp/dune2x2/contained_sel/val65_v2_c16.npz` and `truth_val65.npz`; scan with `tools/dune2x2/ana_contained_selection.py`.
+
+## Next steps
+
+1. **Done: CC version with an exiting muon (section above).** Next for it: a muon direction or vertex check against entering muons, and a spill-level check that no neighbouring slice carries the hadrons to a wall.
+2. Train a contained-slice ν-vs-external classifier on the predicted slices saved here. It costs little and attacks 80 % of the background.
+3. Build Stage 4 (vertex and keypoints) to tag primary prongs. Recompute multiplicities with primaries only.
+4. Add a per-instance calorimetric energy estimate and check its resolution for the leading proton and pion.
+5. Repeat on the 6.2 and detsys samples to see whether the selection efficiency moves with the detector model, as the slicer shift study did.
+6. Get a ν-only, in-LAr production, or reuse all 1,000 files, before quoting unfolded results. The validation signal is 25 to 109 events.
+
+## Reproducing
+
+```bash
+# truth table (CPU, ~15 s)
+python tools/dune2x2/truth_contained_nomuon.py <val filelist> exp/dune2x2/contained_sel/truth_val65.npz
+# no-muon inputs (slicer + Stage 3 on contained candidates + oracle slices), one GPU, ~25 min
+sbatch slurm_scripts/dune2x2/submit_eval_contained_selection.sbatch exp/dune2x2/larformer/slicer_v2_nupaste_trunk \
+    exp/dune2x2/larformer/particle_v1_contained16 <val filelist> exp/dune2x2/contained_sel/val65_v2_c16.npz --pnu-min 0.1
+# CC inputs (no slice containment pre-cut, per-instance wall distances)
+sbatch slurm_scripts/dune2x2/submit_eval_contained_selection.sbatch exp/dune2x2/larformer/slicer_v2_nupaste_trunk \
+    exp/dune2x2/larformer/particle_v1_contained16 <val filelist> exp/dune2x2/contained_sel/val65_v2_c16_cc.npz \
+    --dmin-min -1 --pnu-min 0.3 --nmin-cand 30 --skip-oracle
+python tools/dune2x2/ana_contained_selection.py exp/dune2x2/contained_sel/val65_v2_c16.npz exp/dune2x2/contained_sel/truth_val65.npz
+python tools/dune2x2/ana_cc_contained_selection.py exp/dune2x2/contained_sel/val65_v2_c16_cc.npz exp/dune2x2/contained_sel/truth_val65.npz
+```
