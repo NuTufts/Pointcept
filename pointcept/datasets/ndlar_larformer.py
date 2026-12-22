@@ -155,6 +155,9 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         sem8_all = d["segment"].astype(np.int64)
         inter_all = d["interaction"].astype(np.int64)
         origin_all = d["origin"].astype(np.int64)
+        # row of each point in the spill's hit table (-1 for pasted hits); emitted as `hit_index` (not collated)
+        hit_row = (np.nonzero(~self._slice(g, "hit", s)["is_disabled"])[0] if self.drop_disabled
+                   else np.arange(len(pos))).astype(np.int64)
         pasted = {}  # new interaction id -> (vertex xyz, nu pdg)
         if self.nu_paste_prob > 0 and self.nu_donors and np.random.rand() < self.nu_paste_prob:
             cell = 0.45
@@ -180,6 +183,7 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                 sem8_all = np.concatenate([sem8_all, hd["sem8"].astype(np.int64)])
                 inter_all = np.concatenate([inter_all, np.full(len(hd), new_id, np.int64)])
                 origin_all = np.concatenate([origin_all, np.ones(len(hd), np.int64)])
+                hit_row = np.concatenate([hit_row, np.full(len(hd), -1, np.int64)])
                 di = self._slice(gd, "inter", sd)[dk]
                 pasted[new_id] = (np.asarray(di["xyz"], np.float32), int(di["nu_pdg"]))
                 break
@@ -189,12 +193,12 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
             nu_k = int(self.sample_inter[idx % len(self.data_list)])
             m = inter_all == nu_k
             pos, q, traj_idx, part_idx = pos[m], q[m], traj_idx[m], part_idx[m]
-            sem8_all, inter_all, origin_all = sem8_all[m], inter_all[m], origin_all[m]
+            sem8_all, inter_all, origin_all, hit_row = sem8_all[m], inter_all[m], origin_all[m], hit_row[m]
 
         if self.hit_filter is not None:  # external hit selection (e.g. a predicted slice), before the grid dedup
             m = np.asarray(self.hit_filter(idx, pos), bool)
             pos, q, traj_idx, part_idx = pos[m], q[m], traj_idx[m], part_idx[m]
-            sem8_all, inter_all, origin_all = sem8_all[m], inter_all[m], origin_all[m]
+            sem8_all, inter_all, origin_all, hit_row = sem8_all[m], inter_all[m], origin_all[m], hit_row[m]
 
         # ---- backbone grid dedup (as GridSample: floor(x / grid) - min, one hit per cell)
         gc = np.floor(pos / self.backbone_grid_size_cm).astype(np.int64)
@@ -204,7 +208,7 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
         if self.max_spacepoints is not None and len(keep) > self.max_spacepoints:
             keep = np.sort(np.random.choice(keep, int(self.max_spacepoints), replace=False))
         pos, q, gc, traj_idx, part_idx = pos[keep], q[keep], gc[keep], traj_idx[keep], part_idx[keep]
-        sem8, inter_id, origin = sem8_all[keep], inter_all[keep], origin_all[keep]
+        sem8, inter_id, origin, hit_row = sem8_all[keep], inter_all[keep], origin_all[keep], hit_row[keep]
         n = len(pos)
 
         # ---- coordinates: NormalizeCoord then CenterShift (x, y, z) as in the pretraining / probe transforms
@@ -358,7 +362,7 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
             particle_class_id=particle_class_id,
             gt_instances=gt, n_gt_instances=len(gt), n_spacepoints=int(n),
             n_spacepoints_unfiltered=int(n_unfiltered), lm_score_threshold=0.0,
-            run=run, subrun=0, event=int(si),
+            run=run, subrun=0, event=int(si), hit_index=hit_row, interaction=inter_id,
             name=f"{name}_sp{int(si):05d}" + (f"_nu{nu_k}" if nu_k >= 0 else ""),
             **kp_out,
         )

@@ -1,6 +1,6 @@
 # Contained neutrino selection plan for the 2x2 (AGKY hadronization)
 
-2026-12-21. Exported from the project plan doc (https://claude.ai/artifact/GaXgHEFejPsXf1XgDWumYM); that doc is the
+2026-12-21, Stage 4 section added 2026-12-22. Exported from the project plan doc (https://claude.ai/artifact/GaXgHEFejPsXf1XgDWumYM); that doc is the
 living version.
 
 ## Summary
@@ -9,6 +9,53 @@ living version.
 - **Are the outputs enough?** For a first selection, yes. For a measurement, no. There is no handle on contained external blobs, no vertex or primary flag, and no per-instance energy.
 - **Achievable now (validation MC, end to end):** 55 % efficiency at 7 % purity (outer faces, 5 cm, p(ν) ≥ 0.5), or 17 to 19 % efficiency at 17 to 19 % purity with p(ν) ≥ 0.95. About 80 % of the background is small external activity that the slicer calls ν.
 - **Statistics:** fully contained no-muon events are 1 to 4 % of in-LAr ν interactions (25 to 109 per 100 validation files, depending on margin and geometry). Allowing an exiting muon (CC) gives 3 to 7 times more events and 29 to 57 % purity at 54 to 76 % efficiency, so that is the chosen selection (next section).
+
+## Stage 4 update: vertex-based CC selection (2026-12-22)
+
+Adding the Stage 4 vertex raises purity from 31 to 55 % at 63 % efficiency (outer faces, 5 cm, p(ν) ≥ 0.5). External
+background falls from 156 to 11 slices. Most of the gain comes from requiring the vertex and the muon start to sit away
+from the inner module faces. Duplicate slices (several slicer queries on the same hits) are removed first: 7,603 of
+10,078 predicted slices remain. Efficiency counts true interactions with a selected slice; purity counts selected slices.
+Earlier numbers in this doc did not remove duplicates, which made purity about 1 to 3 points lower.
+
+**Chain** (`tools/dune2x2/larformer_chain.py`, shared with the reco work): slicer v2 on spills, then Stage 3 v2
+(`particle_v2_contained16`) on every slice with p(ν) ≥ 0.3 and ≥ 30 points, Stage 4 phase 1 (`keypoint2_slice_v1_contained16`)
+for the ν vertex and Stage 4 phase 2 (`keypoint2_particle_v1_contained16`) on Stage 3's predicted masks for start/end.
+On predicted masks: start 1.6 cm median from truth; vertex 1.1 cm median, 78 % within 3 cm.
+
+**Cuts, added in order:**
+
+1. Base: the previous selection on the new chain.
+2. Vertex fiducial: Stage 4 vertex > m from a face, max vertex score ≥ 0.3.
+3. Muon attached: a Stage 3 muon whose Stage 4 start is within 20 cm of the vertex and nearer the vertex than its end;
+   any other muon-labelled instance must be contained.
+4. Module-face vertex: vertex and muon start ≥ 5 cm from every module face, including x = 0 and z = 0. The external
+   background was almost all rock muons crossing between modules, read as a muon starting at the inner face. The truth
+   signal for this row gets the same vertex fiducial (139 of 168 events).
+5. Isolation: at most 5 spill hits outside the slice within 3 cm of it.
+
+| Outer faces, 5 cm | p(ν) ≥ 0.5 | p(ν) ≥ 0.8 | p(ν) ≥ 0.95 |
+| --- | --- | --- | --- |
+| Base (previous selection) | 69 % / 31 % | 64 % / 38 % | 55 % / 49 % |
+| + vertex fiducial, muon attached | 64 % / 34 % | 60 % / 40 % | 52 % / 50 % |
+| + module-face vertex | 66 % / 48 % | 63 % / 52 % | 53 % / 54 % |
+| + isolation | 63 % / 55 % | 60 % / 56 % | 52 % / 59 % |
+
+Cells are efficiency / purity.
+
+**The slicer is now the limit.** On true ν slices the same cuts give 79 % efficiency at 81 % purity (23 CC events with
+escaping hadrons remain). With predicted slices the background after isolation is 59 CC events whose escaping hadron the
+slicer put elsewhere, 11 external slices and 2 events without a true muon.
+
+Reproduce:
+
+```bash
+sbatch --time=04:00:00 slurm_scripts/dune2x2/submit_py_gpu.sbatch \
+    "tools/dune2x2/larformer_chain.py --list <val filelist> --out exp/dune2x2/chain/val65_slicer.npz"
+sbatch --time=02:00:00 slurm_scripts/dune2x2/submit_py_gpu.sbatch \
+    "tools/dune2x2/larformer_chain.py --list <val filelist> --out exp/dune2x2/chain/val65_nuslice.npz --mode nu_slice"
+python tools/dune2x2/ana_cc_stage4_selection.py exp/dune2x2/chain/val65_slicer.npz exp/dune2x2/contained_sel/truth_val65.npz
+```
 
 ## Chosen selection: CC with an exiting muon and contained hadrons
 
