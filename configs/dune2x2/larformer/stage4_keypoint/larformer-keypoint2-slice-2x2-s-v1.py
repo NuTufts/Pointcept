@@ -16,7 +16,7 @@ Launch:
 """
 
 _base_ = ["../stage2_slicer/larformer-slicer-2x2-s-v1.py"]
-wandb_project = "dune2x2_larformer_keypoint"
+wandb_project = "dune2x2_larformer_keypoints"
 
 from pointcept.models.LArFormer import trainer as _larformer_trainer_module
 from pointcept.models.LArFormer import keypoint2_evaluator as _kp2_eval_module

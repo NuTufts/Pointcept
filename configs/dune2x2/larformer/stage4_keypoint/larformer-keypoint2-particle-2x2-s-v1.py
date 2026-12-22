@@ -20,3 +20,5 @@ model = dict(
 )
 
 save_path = "exp/dune2x2/larformer/keypoint2_particle_2x2_s_v1"
+epoch = 20
+eval_epoch = 20
