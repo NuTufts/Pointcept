@@ -43,6 +43,9 @@ On predicted masks: start 1.6 cm median from truth; vertex 1.1 cm median, 78 % w
 
 Cells are efficiency / purity.
 
+**Correction (2026-12-22):** the slicer-split explanation below is mostly wrong. Most of these CC events have only 0 to 3
+non-muon hits near a face; see `DUNE2x2_Slice_Merging.md`.
+
 **The slicer is now the limit.** On true ν slices the same cuts give 79 % efficiency at 81 % purity (23 CC events with
 escaping hadrons remain). With predicted slices the background after isolation is 59 CC events whose escaping hadron the
 slicer put elsewhere, 11 external slices and 2 events without a true muon.
