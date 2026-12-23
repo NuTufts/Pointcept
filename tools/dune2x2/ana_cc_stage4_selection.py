@@ -5,7 +5,7 @@ CC contained-hadron selection on the LArFormer chain output (tools/dune2x2/larfo
   python tools/dune2x2/ana_cc_stage4_selection.py <chain.npz> <truth.npz> [--em-tol 10] [--reco-tol 10]
 
 Truth signal at margin m (--em-tol E): in-LAr nu, >= 20 hits, >= 1 visible muon, vertex > m from a face, every hit made
-by a hadron track > m from a face, every visible non-muon track ends > m from a face, and the EM hits outside the muon
+by a hadron track > m from a face, every visible non-muon track ends > m from a face (neutron end points are ignored), and the EM hits outside the muon
 (photons, electrons, low-energy blips) within m of a face sum to at most E MeV. --em-tol -1 --reco-tol 0 gives the first,
 strict definition and cuts:
 Strict truth signal (as in ana_cc_contained_selection.py) at margin m, geometry g (mod: module faces are walls; out: outer
@@ -50,8 +50,8 @@ def main():
     ap.add_argument("chain")
     ap.add_argument("truth")
     ap.add_argument("--em-tol", type=float, default=10.0, help="MeV of EM hits near a face the truth signal may have; -1 strict")
-    ap.add_argument("--skip-neutron-ends", action="store_true",
-                    help="relaxed signal: ignore the (invisible) end point of particles whose root is a neutron")
+    ap.add_argument("--neutron-ends", action="store_true",
+                    help="relaxed signal: also require the (invisible) end point of neutrons to be contained")
     ap.add_argument("--reco-tol", type=float, default=10.0, help="MeV of non-track hits near a face the reco cut allows")
     ap.add_argument("--save", default="", help="npz with the +iso selection at outer faces, 5 cm, p(nu) >= 0.5")
     a = ap.parse_args()
@@ -123,7 +123,7 @@ def main():
 
     def truth_sig(m, g):
         if a.em_tol >= 0:
-            end = "end_vis" if a.skip_neutron_ends else "end_nonmu"
+            end = "end_nonmu" if a.neutron_ends else "end_vis"
             e = T[f"enear_em_{g}"][:, (2, 5, 10).index(m)]
             return mu_t & (T[f"vtx_d_{g}"] > m) & (T[f"dmin_had_{g}"] > m) & (T[f"{end}_{g}"] > m) & (e <= a.em_tol)
         dn = T["dmin_nonmu"] if g == "mod" else T["dmin_nonmu_out"]

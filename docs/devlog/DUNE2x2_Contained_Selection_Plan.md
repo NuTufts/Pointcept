@@ -17,9 +17,9 @@ hit within the margin of a face. Of 125 selected CC background events (validatio
 such hits; in 87 of them every one is EM (photons, electrons, low-energy blips), with a median summed energy of 1.3 MeV.
 
 **Truth signal at margin m:** in-LAr ν with at least 20 hits and a visible muon; vertex > m from a face; every hit made
-by a hadron track > m from a face; every visible non-muon track ends > m from a face (unchanged); EM hits outside the
+by a hadron track > m from a face; every visible non-muon track ends > m from a face, neutron end points ignored; EM hits outside the
 muon within m of a face sum to at most **10 MeV**. 10 MeV is the threshold above which the truth calls an e or γ
-visible. The signal count has no plateau in this limit: 259 / 295 / 322 validation events at 5 / 10 / 20 MeV (139 strict).
+visible. The signal count has no plateau in this limit: 259 / 295 / 322 validation events at 5 / 10 / 20 MeV with neutron end points required (139 strict).
 
 **Matching reco cut (`--reco-tol 10`):** slice hits near a face are allowed if they are in no track-like instance and sum
 to at most 10 MeV. Chosen on the tuning files (0, 5, 10, 20 MeV scanned).
@@ -30,14 +30,16 @@ Outer faces, 5 cm, p(ν) >= 0.5, all cuts, vertex also > 5 cm from module faces;
 | --- | --- | --- | --- | --- | --- |
 | strict signal, strict cuts | 139 | 62 % / 52 % | 60 % / 54 % | 69 % / 53 % | 68 % / 56 % |
 | relaxed signal, strict cuts | 295 | 38 % / 68 % | 36 % / 69 % | 43 % / 70 % | 41 % / 70 % |
-| **relaxed signal, relaxed cuts** | 295 | **58 % / 64 %** | 58 % / 66 % | 63 % / 69 % | 60 % / 69 % |
-| same, neutron end points ignored | 375 | 57 % / 79 % | 56 % / 82 % | 58 % / 78 % | 56 % / 79 % |
+| relaxed signal, relaxed cuts, neutron end points required | 295 | 58 % / 64 % | 58 % / 66 % | 63 % / 69 % | 60 % / 69 % |
+| **same, neutron end points ignored (default)** | 375 | **57 % / 79 %** | 56 % / 82 % | 58 % / 78 % | 56 % / 79 % |
 
-Correctly selected validation events go from 86 to 172. True ν slices give 62 % / 78 % with the relaxed signal and cuts.
+Correctly selected validation events: 86 (strict), 172 (relaxed), 213 (neutron end points ignored). Of the 55 background
+slices left, 28 are CC events that fail the signal, 23 are external and 4 have no true muon. At p(ν) >= 0.95: 47 % / 87 %.
+True ν slices give 57 % / 92 %.
 
-**Open: neutron end points.** The track-end rule also uses the end point of particles whose root is a neutron (the truth
-table labels them p). Nothing is visible at that point, and their visible hits are already required to be contained.
-Ignoring it (`--skip-neutron-ends`, last row, off by default) adds 80 validation signal events.
+**Neutron end points** are ignored since 2026-12-23 (decided by Taritree). The truth table labels particles whose root is a
+neutron as p, so the track-end rule used the neutron's own end point, where nothing is visible. Their visible hits must
+still be contained. This adds 80 validation signal events; `--neutron-ends` restores the old rule.
 
 Tools: `truth_contained_nomuon.py` (new columns `dmin_had_*`, `enear_em_*`, `end_vis_*`; output
 `exp/dune2x2/contained_sel/truth_{val65,pt65}_em.npz`), `ana_cc_stage4_selection.py`. Results in
