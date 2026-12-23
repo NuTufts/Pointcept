@@ -10,6 +10,38 @@ living version.
 - **Achievable now (validation MC, end to end):** 55 % efficiency at 7 % purity (outer faces, 5 cm, p(ν) ≥ 0.5), or 17 to 19 % efficiency at 17 to 19 % purity with p(ν) ≥ 0.95. About 80 % of the background is small external activity that the slicer calls ν.
 - **Statistics:** fully contained no-muon events are 1 to 4 % of in-LAr ν interactions (25 to 109 per 100 validation files, depending on margin and geometry). Allowing an exiting muon (CC) gives 3 to 7 times more events and 29 to 57 % purity at 54 to 76 % efficiency, so that is the chosen selection (next section).
 
+## Isolation by position instead of hit count (2026-12-23)
+
+**Result:** on validation the efficiency rises from 71 % to 78 % at an unchanged purity of 78 to 79 %; isolation now removes
+5 signal events instead of 30. On the tuning files it is 71 % / 77 % to 74 % / 75 %, so the purity cost is 0 to 2 points.
+
+**Why the old cut failed.** It allowed at most 5 hits outside the slice within 3 cm of it, anywhere. On the tuning files,
+16 signal events failed only this cut, and in all of them the touching hits were at least 12 cm from the vertex (often
+another interaction, or leftovers of the same one). In 17 of the 20 external slices it rejected, they were within 5 cm of
+the (false) vertex.
+
+**New rule (`--iso vertex`, default; `--iso count` is the old one):**
+
+1. at most 2 touching hits within 10 cm of the vertex;
+2. the outside objects that touch the slice (hits linked within 3 cm) deposit at most 10 MeV within the margin of a face.
+
+The scan on the tuning files (5 / 10 / 15 cm, 0 / 2 / 5 hits, 5 / 10 / 20 MeV) is flat: 73 to 75 % efficiency at 74 to 76 %
+purity for every combination. The middle values were taken, not the best ones.
+
+Outer faces, 5 cm, all cuts, relaxed signal; efficiency / purity:
+
+| | count rule, p(ν) >= 0.5 | new rule, p(ν) >= 0.5 | new, >= 0.8 | new, >= 0.95 |
+| --- | --- | --- | --- | --- |
+| tuning files | 71 % / 77 % | 74 % / 75 % | 70 % / 78 % | 62 % / 82 % |
+| **validation files** | 71 % / 79 % | **78 % / 78 %** | 74 % / 81 % | 66 % / 84 % |
+| validation, merged slices | 71 % / 80 % | 76 % / 80 % | 73 % / 82 % | 64 % / 85 % |
+| validation, true ν slices | 79 % / 87 % | 80 % / 87 % | | |
+
+Validation: 292 correct of 372 selected (375 signal events). Background: 46 CC events that fail the signal definition, 24
+external, 10 without a true muon. The 83 signal events still lost, by first cut failed: 25 no matched slice, 19 muon
+requirements, 19 other tracks contained, 5 EM near a face, 5 isolation, 6 vertex, 4 p(ν). With true slices the efficiency is
+only 2 points higher, so the slicer now mostly costs purity.
+
 ## Which cuts remove signal, and the low-energy instance rule (2026-12-23)
 
 **Result:** one cut was responsible for about half of the loss. Stage 3 calls isolated low-energy EM deposits "p", and
@@ -45,7 +77,7 @@ Other cuts scanned on the tuning files (with the rule on): isolation limit 10 in
 -1 purity, no limit +4 / -7; dropping the muon-start inner-face cut +3 / -1; muon-to-vertex distance 40 cm instead of
 20 cm +2 / 0. None was changed.
 
-Tool: `tools/dune2x2/ana_cc_cutflow.py`; outputs `exp/dune2x2/chain/merge/em/*_blip{0,10}*.txt`.
+All numbers in this section use `--iso count`. Tool: `tools/dune2x2/ana_cc_cutflow.py`; outputs `exp/dune2x2/chain/merge/em/*_blip{0,10}*.txt`.
 
 ## Relaxed signal: low-energy EM activity near a face is allowed (2026-12-23)
 
@@ -80,7 +112,7 @@ still be contained. This adds 80 validation signal events; `--neutron-ends` rest
 
 Tools: `truth_contained_nomuon.py` (new columns `dmin_had_*`, `enear_em_*`, `end_vis_*`; output
 `exp/dune2x2/contained_sel/truth_{val65,pt65}_em.npz`), `ana_cc_stage4_selection.py`. Results in
-`exp/dune2x2/chain/merge/em/`. The sections below use the strict signal; `--em-tol -1 --reco-tol 0` reproduces them. The numbers in this section are for `--blip 0`.
+`exp/dune2x2/chain/merge/em/`. The sections below use the strict signal; `--em-tol -1 --reco-tol 0 --iso count` reproduces them. The numbers in this section are for `--blip 0 --iso count`.
 
 ## Stage 4 update: vertex-based CC selection (2026-12-22)
 

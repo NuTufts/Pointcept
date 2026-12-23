@@ -18,8 +18,11 @@ Reco cuts, applied cumulatively (each row adds one):
   +mustart a muon instance whose Stage 4 START is within DV cm of the vertex; that muon is "the" muon, any other
            muon-labelled instance must be contained like a hadron (replaces the principal-axis end test)
   +dir     the attached muon's START is closer to the vertex than its END (direction check against entering muons)
-  +iso     at most ISO_MAX spill hits outside the slice lie within ISO cm of a slice hit (an escaping hadron that the
-           slicer put in another slice, or left unsliced, sits right next to the slice)
+  +iso     "touching" = spill hits outside the slice within ISO cm of a slice hit. At most ISO_NV touching hits lie
+           within ISO_RV cm of the vertex (rock activity continues past its false vertex), and the outside objects they
+           belong to (hits linked within ISO cm) deposit at most ISO_EF MeV within m of a face (escaping hadrons that the
+           slicer split off). --iso count: the first version, at most ISO_MAX touching hits anywhere, which also fired
+           when another interaction crossed the muon far from the vertex
   +modvtx  the vertex and the attached muon's START are > max(m, 5 cm) from every module face, including the inner
            faces at x = 0 and z = 0 (rock muons crossing from one module into the next look like a muon starting there)
 --reco-tol E applies the same idea to the reco containment cut: slice hits within m of a face are allowed if they are in
@@ -35,7 +38,8 @@ import numpy as np
 MU = 2
 import os
 DV = float(os.environ.get("DV", 20.0))  # cm: muon START to vertex for "attached"
-ISO, ISO_MAX = 3.0, 5  # +iso: at most ISO_MAX spill hits outside the slice within ISO cm of it
+ISO_RV, ISO_NV, ISO_EF = 10.0, 2, 10.0  # +iso, see above
+ISO, ISO_MAX = 3.0, 5  # --iso count +iso: at most ISO_MAX spill hits outside the slice within ISO cm of it
 MODVTX = 5.0  # cm from any module face for the vertex and the muon start (+modvtx)
 HI = np.array([64.0897522, 62.07600021, 64.53800201])
 
@@ -56,6 +60,7 @@ def main():
     ap.add_argument("--reco-tol", type=float, default=10.0, help="MeV of non-track hits near a face the reco cut allows")
     ap.add_argument("--blip", type=float, default=10.0, help="MeV: with --reco-tol, mu / pi / p / other instances up to "
                     "this energy are not tracks, their hits near a face count in the energy sum (0: off)")
+    ap.add_argument("--iso", default="vertex", choices=["vertex", "count"], help="isolation rule, see above")
     ap.add_argument("--save", default="", help="npz with the +iso selection at outer faces, 5 cm, p(nu) >= 0.5")
     a = ap.parse_args()
     C = dict(np.load(a.chain))
@@ -156,7 +161,8 @@ def main():
         if level in ("+dir", "+modvtx", "+iso"):
             att &= dvs < dve
         if level == "+iso":
-            ok &= (niso >= 0) & (niso <= ISO_MAX)
+            ok &= (niso >= 0) & ((niso <= ISO_MAX) if a.iso == "count" else
+                                 (niso_v <= ISO_NV) & (iso_ef[g][:, (2, 5, 10).index(m)] <= ISO_EF))
         if level in ("+modvtx", "+iso"):  # vertex and muon start away from the INNER module faces too (entering muons cross them)
             ok &= wall(C["sl_vtx"], "mod") > max(m, MODVTX)
             att &= wall(C["in_start"], "mod") > max(m, MODVTX)
@@ -189,9 +195,12 @@ def main():
 
     # isolation: spill hits outside the slice within ISO cm of a slice hit (slicer splits that hide an escape)
     import h5py
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
     pre = (pnu >= 0.3) & (C["sl_npts"] >= 30)
-    niso = np.full(ns, -1)
+    niso, niso_v = np.full(ns, -1), np.zeros(ns, int)     # touching hits: all, near the vertex
+    iso_ef = {g: np.zeros((ns, 3)) for g in ("out", "mod")}  # MeV near a face (2, 5, 10 cm) of the touching objects
     sl_of = np.repeat(np.arange(ns), np.diff(ho))
     H = {}
     for s_ in np.nonzero(pre)[0]:
@@ -210,7 +219,17 @@ def main():
         mine = j >= 0
         hit_e[ho[s_]:ho[s_ + 1]] = np.bincount(j[mine], h["E"][mine], minlength=ho[s_ + 1] - ho[s_])
         other = allpos[~mine]
-        niso[s_] = 0 if len(other) == 0 else int((cKDTree(allpos[mine]).query(other, distance_upper_bound=ISO)[0] < ISO).sum())
+        touch = cKDTree(allpos[mine]).query(other, distance_upper_bound=ISO)[0] < ISO if len(other) else np.zeros(0, bool)
+        niso[s_] = touch.sum()
+        if touch.any():
+            niso_v[s_] = (np.linalg.norm(other[touch] - C["sl_vtx"][s_], axis=1) < ISO_RV).sum()
+            pr = cKDTree(other).query_pairs(ISO, output_type="ndarray")
+            lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(other),) * 2),
+                                       directed=False)[1]
+            obj = np.isin(lab, lab[touch])
+            for g in iso_ef:
+                dw = wall(other[obj], g)
+                iso_ef[g][s_] = [h["E"][~mine][obj][dw <= x].sum() for x in (2, 5, 10)]
 
     # Stage 3 often calls isolated low-energy EM deposits p: small instances are blips, not tracks
     if a.blip > 0 and a.reco_tol > 0:
@@ -225,7 +244,9 @@ def main():
         sig_v = truth_sig(5, "out") & (T["vtx_d_mod"] > MODVTX)
         sel = select(5, "out", 0.5, "+iso")
         np.savez(a.save, sel=sel, good=score(sel, sig_v)[3], srow=srow, sig_v=sig_v,
-                 uniq=uniq, smaj=smaj, pnu=pnu, niso=niso, hit_e=hit_e, blip=a.blip)  # rest: for ana_cc_cutflow.py
+                 uniq=uniq, smaj=smaj, pnu=pnu, niso=niso, hit_e=hit_e, blip=a.blip,
+                 iso_ok=(niso >= 0) & ((niso <= ISO_MAX) if a.iso == "count" else
+                                       (niso_v <= ISO_NV) & (iso_ef["out"][:, 1] <= ISO_EF)))  # rest: for ana_cc_cutflow.py
     print(f"truth signal: {'strict' if a.em_tol < 0 else f'EM near a face <= {a.em_tol:g} MeV'}; reco tolerance {a.reco_tol:g} MeV")
     levels = ("base", "+vtx", "+mustart", "+dir", "+modvtx", "+iso")
     for g in ("out", "mod"):

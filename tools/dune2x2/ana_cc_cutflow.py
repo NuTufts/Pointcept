@@ -51,7 +51,7 @@ class Data:
         t = lambda n, d: g[d][sp[n + "_start"]:sp[n + "_start"] + sp[n + "_count"]]  # noqa: E731
         return t("hit", "hits"), t("part", "part"), t("inter", "inter")
 
-    def evaluate(self, s, pnu_min=0.5, dv=20.0, iso=5, em=10.0, blip=0.0):
+    def evaluate(self, s, pnu_min=0.5, dv=20.0, em=10.0, blip=0.0):
         """dict cut -> pass for slice s, plus the muon instance and the uncontained instances. blip: track-like instances
         with at most this energy (MeV) are not tracks; their hits count in the EM sum instead."""
         C, Z = self.C, self.Z
@@ -69,7 +69,7 @@ class Data:
              "vertex score >= 0.3": C["sl_vtx_max"][s] >= 0.3, "vertex > 5 cm outer": wout(v) > M,
              "vertex > 5 cm inner": min(abs(v[0]), abs(v[2])) > M,
              "EM near face <= 10 MeV": Z["hit_e"][a:b][soft & (w <= M)].sum() <= em,
-             "isolation": 0 <= Z["niso"][s] <= iso}
+             "isolation": bool(Z["iso_ok"][s])}
         mu = ii[self.cls[ii] == MU]
         ds = np.linalg.norm(C["in_start"][mu] - v, axis=1)
         de = np.linalg.norm(C["in_end"][mu] - v, axis=1)
