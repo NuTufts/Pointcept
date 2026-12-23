@@ -3,6 +3,42 @@
 2026-12-21, Stage 4 section added 2026-12-22. Exported from the project plan doc (https://claude.ai/artifact/GaXgHEFejPsXf1XgDWumYM); that doc is the
 living version.
 
+## 2026-12-23: muons called pions, and duplicate instances
+
+Signal events (pt65 + val65, with a matched slice): 684. How Stage 3 segments the true muon:
+
+| | events | selected |
+|---|---|---|
+| one muon instance | 562 | 85 % |
+| muon plus an e instance on its hits | 93 | 81 % |
+| only pi instance(s) | 16 | 0 % |
+| muon plus a pi instance on its hits | 4 | 3 of 4 |
+| several muon instances | 3 | 0 % |
+| other | 6 | 2 of 6 |
+
+- The failure is a whole, cleanly segmented muon labelled pi, not a muon broken into pieces: 18 lost events have a pi
+  instance on the muon (`exp/dune2x2/chain/merge/fix/muon_called_pion_gallery.png`). Median true muon KE is 0.7 GeV in
+  the "only pi" events (4.8 GeV for the correct ones), visible length 43 cm (63 cm). Most leave the detector, so
+  neither the range nor a decay electron can separate them from an exiting pion.
+- p(mu) is close to calibrated for exiting mu / pi instances (> 30 cm, attached to the vertex): on val65 mean p(mu)
+  0.03 / 0.20 / 0.39 / 0.67 / 0.97 has a true muon fraction of 0.09 / 0.32 / 0.40 / 0.58 / 0.96. Lowering the threshold
+  therefore trades purity for efficiency.
+- Stage 3 often gives several overlapping instances for one particle: with an overlap > 50 % of the smaller mask, 18 %
+  of all instances are duplicates. A duplicate of the muon then fails the containment cut. About 90 % of those dropped
+  belong to a particle that keeps another instance; the rest are mostly small p / gamma / e / pi pieces.
+
+`tools/dune2x2/fix_instances.py <chain> <out>` drops duplicates (`--dedup 0.5`) and can relabel a vertex-attached exiting
+track as the muon when there is none (`--rescue`, off). Settings chosen on pt65 (12 tried); efficiency / purity:
+
+| | pt65 | val65 | val65 correct / selected |
+|---|---|---|---|
+| before | 74 / 75 | 78 / 78 | 292 / 372 |
+| no duplicates | 75 / 75 | 80 / 77 | 299 / 386 |
+| + rescue, p(mu) >= 0.1, > 30 cm | 77 / 74 | 81 / 76 | 304 / 401 |
+
+Only about a third of the events the rescue adds are signal (9 of 27, both samples), so it stays off by default. A real gain needs a better
+mu / pi classifier for exiting tracks, not another cut. The selection itself is unchanged: run it on the output file.
+
 ## Summary
 
 - **Plan:** slicer p(ν) and size cut, then every slice point more than m from a face, then a Stage 3 muon veto, then count p and π instances and their charge. Everything uses hits and model outputs only, so it carries over to data.
