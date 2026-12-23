@@ -23,7 +23,8 @@ Reco cuts, applied cumulatively (each row adds one):
   +modvtx  the vertex and the attached muon's START are > max(m, 5 cm) from every module face, including the inner
            faces at x = 0 and z = 0 (rock muons crossing from one module into the next look like a muon starting there)
 --reco-tol E applies the same idea to the reco containment cut: slice hits within m of a face are allowed if they are in
-no mu / pi / p / other instance and sum to at most E MeV (0: no such hit allowed).
+no mu / pi / p / other instance and sum to at most E MeV (0: no such hit allowed). --blip B: instances of these classes
+with at most B MeV are not counted as tracks there (0: off).
 Signal-matched: majority interaction is signal and supplies >= 50 % of the slice points. Duplicate slices (several
 slicer queries on the same hits) are removed before the cuts. Efficiency counts true interactions with a selected
 slice; purity counts selected slices.
@@ -53,6 +54,8 @@ def main():
     ap.add_argument("--neutron-ends", action="store_true",
                     help="relaxed signal: also require the (invisible) end point of neutrons to be contained")
     ap.add_argument("--reco-tol", type=float, default=10.0, help="MeV of non-track hits near a face the reco cut allows")
+    ap.add_argument("--blip", type=float, default=10.0, help="MeV: with --reco-tol, mu / pi / p / other instances up to "
+                    "this energy are not tracks, their hits near a face count in the energy sum (0: off)")
     ap.add_argument("--save", default="", help="npz with the +iso selection at outer faces, 5 cm, p(nu) >= 0.5")
     a = ap.parse_args()
     C = dict(np.load(a.chain))
@@ -209,10 +212,20 @@ def main():
         other = allpos[~mine]
         niso[s_] = 0 if len(other) == 0 else int((cKDTree(allpos[mine]).query(other, distance_upper_bound=ISO)[0] < ISO).sum())
 
+    # Stage 3 often calls isolated low-energy EM deposits p: small instances are blips, not tracks
+    if a.blip > 0 and a.reco_tol > 0:
+        for i in np.nonzero(trk)[0]:
+            if hit_e[ho[isl[i]] + C["in_mask"][mo[i]:mo[i + 1]]].sum() <= a.blip:
+                trk[i] = False
+        soft[:] = True
+        for i in np.nonzero(trk)[0]:
+            soft[ho[isl[i]] + C["in_mask"][mo[i]:mo[i + 1]]] = False
+
     if a.save:
         sig_v = truth_sig(5, "out") & (T["vtx_d_mod"] > MODVTX)
         sel = select(5, "out", 0.5, "+iso")
-        np.savez(a.save, sel=sel, good=score(sel, sig_v)[3], srow=srow, sig_v=sig_v)
+        np.savez(a.save, sel=sel, good=score(sel, sig_v)[3], srow=srow, sig_v=sig_v,
+                 uniq=uniq, smaj=smaj, pnu=pnu, niso=niso, hit_e=hit_e, blip=a.blip)  # rest: for ana_cc_cutflow.py
     print(f"truth signal: {'strict' if a.em_tol < 0 else f'EM near a face <= {a.em_tol:g} MeV'}; reco tolerance {a.reco_tol:g} MeV")
     levels = ("base", "+vtx", "+mustart", "+dir", "+modvtx", "+iso")
     for g in ("out", "mod"):

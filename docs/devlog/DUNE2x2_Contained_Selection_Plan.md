@@ -10,6 +10,43 @@ living version.
 - **Achievable now (validation MC, end to end):** 55 % efficiency at 7 % purity (outer faces, 5 cm, p(ν) ≥ 0.5), or 17 to 19 % efficiency at 17 to 19 % purity with p(ν) ≥ 0.95. About 80 % of the background is small external activity that the slicer calls ν.
 - **Statistics:** fully contained no-muon events are 1 to 4 % of in-LAr ν interactions (25 to 109 per 100 validation files, depending on margin and geometry). Allowing an exiting muon (CC) gives 3 to 7 times more events and 29 to 57 % purity at 54 to 76 % efficiency, so that is the chosen selection (next section).
 
+## Which cuts remove signal, and the low-energy instance rule (2026-12-23)
+
+**Result:** one cut was responsible for about half of the loss. Stage 3 calls isolated low-energy EM deposits "p", and
+such an instance near a face failed the track containment. Instances of a track class with at most 10 MeV are now treated
+as blips: their hits count in the 10 MeV near-face sum instead (`--blip 10`, default; `--blip 0` restores the old cut).
+The value was chosen on the tuning files (0, 2, 5, 10, 20, 30 MeV scanned; flat from 10 up).
+
+Outer faces, 5 cm, p(ν) >= 0.5, all cuts, relaxed signal; efficiency / purity:
+
+| | without the rule | with the rule |
+| --- | --- | --- |
+| tuning files | 58 % / 78 % | 71 % / 77 % |
+| **validation files** | 57 % / 79 % | **71 % / 79 %** |
+| validation, merged slices | 56 % / 82 % | 71 % / 80 % |
+| validation, true ν slices | 57 % / 92 % | 79 % / 87 % |
+
+At p(ν) >= 0.95 with the rule: 59 % / 84 % (validation).
+
+Lost validation signal events (of 375) by the first cut they fail; "only" = no other cut fails:
+
+| Cut | before: first / only | after: first / only | main cause after |
+| --- | --- | --- | --- |
+| no matched slice | 25 / 25 | 25 / 25 | slicer; 12 of them have > 200 hits |
+| p(ν) >= 0.5 | 4 / 3 | 4 / 3 | |
+| vertex cuts (3) | 6 / 0 | 6 / 1 | |
+| muon found, at the vertex, away from inner faces | 19 / 3 | 19 / 4 | muon called π (9); start point misplaced |
+| other tracks contained | 81 / 71 | 19 / 16 | muon piece called π; p on EM above 10 MeV |
+| EM near a face | 2 / 2 | 5 / 3 | |
+| isolation | 25 / 25 | 30 / 30 | hits of another interaction passing by (22 of 35 failures) |
+| total lost | 162 | 108 | |
+
+Other cuts scanned on the tuning files (with the rule on): isolation limit 10 instead of 5 gives +2 points efficiency for
+-1 purity, no limit +4 / -7; dropping the muon-start inner-face cut +3 / -1; muon-to-vertex distance 40 cm instead of
+20 cm +2 / 0. None was changed.
+
+Tool: `tools/dune2x2/ana_cc_cutflow.py`; outputs `exp/dune2x2/chain/merge/em/*_blip{0,10}*.txt`.
+
 ## Relaxed signal: low-energy EM activity near a face is allowed (2026-12-23)
 
 **This is now the default signal** (decided by Taritree, 2026-12-23). The strict signal rejected an event for one non-muon
@@ -43,7 +80,7 @@ still be contained. This adds 80 validation signal events; `--neutron-ends` rest
 
 Tools: `truth_contained_nomuon.py` (new columns `dmin_had_*`, `enear_em_*`, `end_vis_*`; output
 `exp/dune2x2/contained_sel/truth_{val65,pt65}_em.npz`), `ana_cc_stage4_selection.py`. Results in
-`exp/dune2x2/chain/merge/em/`. The sections below use the strict signal; `--em-tol -1 --reco-tol 0` reproduces them.
+`exp/dune2x2/chain/merge/em/`. The sections below use the strict signal; `--em-tol -1 --reco-tol 0` reproduces them. The numbers in this section are for `--blip 0`.
 
 ## Stage 4 update: vertex-based CC selection (2026-12-22)
 
