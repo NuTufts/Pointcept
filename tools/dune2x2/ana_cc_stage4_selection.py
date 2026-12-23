@@ -2,9 +2,13 @@
 """
 CC contained-hadron selection on the LArFormer chain output (tools/dune2x2/larformer_chain.py), using Stage 4.
 
-  python tools/dune2x2/ana_cc_stage4_selection.py <chain.npz> <truth.npz>
+  python tools/dune2x2/ana_cc_stage4_selection.py <chain.npz> <truth.npz> [--em-tol 10] [--reco-tol 10]
 
-Truth signal (as in ana_cc_contained_selection.py) at margin m, geometry g (mod: module faces are walls; out: outer
+Truth signal at margin m (--em-tol E): in-LAr nu, >= 20 hits, >= 1 visible muon, vertex > m from a face, every hit made
+by a hadron track > m from a face, every visible non-muon track ends > m from a face, and the EM hits outside the muon
+(photons, electrons, low-energy blips) within m of a face sum to at most E MeV. --em-tol -1 --reco-tol 0 gives the first,
+strict definition and cuts:
+Strict truth signal (as in ana_cc_contained_selection.py) at margin m, geometry g (mod: module faces are walls; out: outer
 faces only): in-LAr nu, >= 20 hits, >= 1 visible muon, vertex > m from a face, every hit outside muon instances > m from
 a face, every other visible track ends > m from a face.
 Reco cuts, applied cumulatively (each row adds one):
@@ -18,6 +22,8 @@ Reco cuts, applied cumulatively (each row adds one):
            slicer put in another slice, or left unsliced, sits right next to the slice)
   +modvtx  the vertex and the attached muon's START are > max(m, 5 cm) from every module face, including the inner
            faces at x = 0 and z = 0 (rock muons crossing from one module into the next look like a muon starting there)
+--reco-tol E applies the same idea to the reco containment cut: slice hits within m of a face are allowed if they are in
+no mu / pi / p / other instance and sum to at most E MeV (0: no such hit allowed).
 Signal-matched: majority interaction is signal and supplies >= 50 % of the slice points. Duplicate slices (several
 slicer queries on the same hits) are removed before the cuts. Efficiency counts true interactions with a selected
 slice; purity counts selected slices.
@@ -43,6 +49,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("chain")
     ap.add_argument("truth")
+    ap.add_argument("--em-tol", type=float, default=10.0, help="MeV of EM hits near a face the truth signal may have; -1 strict")
+    ap.add_argument("--skip-neutron-ends", action="store_true",
+                    help="relaxed signal: ignore the (invisible) end point of particles whose root is a neutron")
+    ap.add_argument("--reco-tol", type=float, default=10.0, help="MeV of non-track hits near a face the reco cut allows")
+    ap.add_argument("--save", default="", help="npz with the +iso selection at outer faces, 5 cm, p(nu) >= 0.5")
     a = ap.parse_args()
     C = dict(np.load(a.chain))
     T = dict(np.load(a.truth))
@@ -64,6 +75,11 @@ def main():
 
     # per-instance geometry (both geometries): min wall distance, principal-axis end distances
     geo = {}
+    trk = C["in_prob"][:, :-1].argmax(1) >= 2
+    soft = np.ones(len(C["sl_hits"]), bool)  # slice hits in no track-like instance
+    for i in np.nonzero(trk)[0]:
+        soft[ho[isl[i]] + C["in_mask"][mo[i]:mo[i + 1]]] = False
+    hit_e = np.zeros(len(C["sl_hits"]))      # MeV per slice hit, filled with the isolation below
     for g in ("mod", "out"):
         dmin = np.zeros(len(isl)); emax = np.zeros(len(isl))
         free = np.full(ns, 99.0)
@@ -106,12 +122,22 @@ def main():
     print(f"unique slices {uniq.sum()} of {ns}")
 
     def truth_sig(m, g):
+        if a.em_tol >= 0:
+            end = "end_vis" if a.skip_neutron_ends else "end_nonmu"
+            e = T[f"enear_em_{g}"][:, (2, 5, 10).index(m)]
+            return mu_t & (T[f"vtx_d_{g}"] > m) & (T[f"dmin_had_{g}"] > m) & (T[f"{end}_{g}"] > m) & (e <= a.em_tol)
         dn = T["dmin_nonmu"] if g == "mod" else T["dmin_nonmu_out"]
         return mu_t & (T[f"vtx_d_{g}"] > m) & (dn > m) & (T[f"end_nonmu_{g}"] > m)
 
     def select(m, g, t, level):
         dmin, emax, free = geo[g]
-        ok = uniq & (pnu >= t) & (C["sl_npts"] >= 30) & (free > m)
+        ok = uniq & (pnu >= t) & (C["sl_npts"] >= 30)
+        if a.reco_tol > 0:
+            near = soft & (wall(C["sl_pos"], g) <= m)
+            ok &= np.bincount(sl_of[near], hit_e[near], minlength=ns) <= a.reco_tol
+            dmin = np.where(trk, dmin, 99.0)  # e / gamma instances are covered by the energy sum
+        else:
+            ok &= free > m
         if level == "base":
             mu_ok = ismu & (emax > m)
             hasmu = np.zeros(ns, bool); np.logical_or.at(hasmu, isl[mu_ok], True)
@@ -163,6 +189,7 @@ def main():
     from scipy.spatial import cKDTree
     pre = (pnu >= 0.3) & (C["sl_npts"] >= 30)
     niso = np.full(ns, -1)
+    sl_of = np.repeat(np.arange(ns), np.diff(ho))
     H = {}
     for s_ in np.nonzero(pre)[0]:
         f = str(C["files"][C["sl_file"][s_]])
@@ -175,11 +202,18 @@ def main():
         mine[C["sl_hits"][ho[s_]:ho[s_ + 1]]] = True
         # all hits in the slice's 0.3 cm cells count as the slice (the chain keeps one hit per cell)
         cell = lambda x: np.floor(x / 0.3).astype(np.int64)  # noqa: E731
-        ck = {tuple(c) for c in cell(allpos[mine]).tolist()}
-        mine |= np.array([tuple(c) in ck for c in cell(allpos).tolist()], bool)
+        ck = {tuple(c): j for j, c in enumerate(cell(allpos[C["sl_hits"][ho[s_]:ho[s_ + 1]]]).tolist())}
+        j = np.array([ck.get(tuple(c), -1) for c in cell(allpos).tolist()])
+        mine = j >= 0
+        hit_e[ho[s_]:ho[s_ + 1]] = np.bincount(j[mine], h["E"][mine], minlength=ho[s_ + 1] - ho[s_])
         other = allpos[~mine]
         niso[s_] = 0 if len(other) == 0 else int((cKDTree(allpos[mine]).query(other, distance_upper_bound=ISO)[0] < ISO).sum())
 
+    if a.save:
+        sig_v = truth_sig(5, "out") & (T["vtx_d_mod"] > MODVTX)
+        sel = select(5, "out", 0.5, "+iso")
+        np.savez(a.save, sel=sel, good=score(sel, sig_v)[3], srow=srow, sig_v=sig_v)
+    print(f"truth signal: {'strict' if a.em_tol < 0 else f'EM near a face <= {a.em_tol:g} MeV'}; reco tolerance {a.reco_tol:g} MeV")
     levels = ("base", "+vtx", "+mustart", "+dir", "+modvtx", "+iso")
     for g in ("out", "mod"):
         for m in (2, 5, 10):

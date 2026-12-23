@@ -3,6 +3,9 @@
 Per in-LAr nu interaction with >= MIN_HITS hits: visible particle content (part table), the minimum distance of its
 hits to the nearest module face (modules meet at x=0 and z=0; outer box = lar_bounds), and whether every visible
 track-like particle's true end point lies inside the active volume at that margin. Writes one npz row per interaction.
+For the relaxed CC signal, non-muon hits are split by the trajectory that made them: hadron tracks (dmin_had_*: distance
+of the closest hit) and EM activity (enear_em_*: summed hit energy in MeV within MARGINS cm of a face, one column per
+margin). end_vis_*: as end_nonmu_* but without particles whose root is a neutron, whose own end point is not visible.
 Usage: python truth_contained_nomuon.py <filelist> <out.npz>
 """
 import sys, json
@@ -10,6 +13,8 @@ import numpy as np
 import h5py
 
 MIN_HITS = 20
+MARGINS = (2, 5, 10)
+TRACK_SEM8 = (1, 2, 3, 8)  # muon, pion, proton, other; the rest of sem8 is EM (e, gamma, michel, delta, low-energy)
 import os
 MODULE_FACES = os.environ.get("MODULE_FACES", "1") == "1"  # per-hit category distances: module faces too, or outer box only
 
@@ -27,12 +32,13 @@ def main(flist, out):
     R = {k: [] for k in ["file_index", "spill", "inter", "isCC", "nu_pdg", "Enu", "lep_pdg", "reaction", "n_hits",
                          "vtx_d_mod", "vtx_d_out", "hit_d_mod", "hit_d_out", "end_d_mod", "end_d_out",
                          "n_mu", "n_p", "n_pi", "n_e", "n_g", "n_oth", "mu_hits", "dmin_prim_trk", "dmin_sec_trk", "dmin_shower", "dmin_nolabel",
-                         "n_prim_p", "n_prim_pi", "n_sec_trk", "nhit_sec", "nhit_shower", "n_pi0g", "dmin_nonmu", "dmin_nonmu_out", "end_nonmu_mod", "end_nonmu_out"]}
+                         "n_prim_p", "n_prim_pi", "n_sec_trk", "nhit_sec", "nhit_shower", "n_pi0g", "dmin_nonmu", "dmin_nonmu_out", "end_nonmu_mod", "end_nonmu_out",
+                         "dmin_had_mod", "dmin_had_out", "enear_em_mod", "enear_em_out", "end_vis_mod", "end_vis_out"]}
     for fi, fn in enumerate(files):
         with h5py.File(fn, "r") as f:
             hi = np.asarray(f.attrs["lar_bounds"])[1]
             sp, hits, inter, part, traj = f["spill"][:], f["hits"], f["inter"][:], f["part"][:], f["traj"]
-            hx = hits.fields(["x", "y", "z", "interaction", "particle"])[:]
+            hx = hits.fields(["x", "y", "z", "interaction", "particle", "E", "sem8"])[:]
             tend = traj.fields(["xyz_end"])[:]["xyz_end"] if hasattr(traj, "fields") else traj["xyz_end"][:]
             for s in range(len(sp)):
                 r = sp[s]
@@ -78,6 +84,15 @@ def main(flist, out):
                     en = tend[r["traj_start"] + pk["root_traj"][tn]] if tn.any() else np.zeros((0, 3))
                     R["end_nonmu_mod"].append(wall_dist(en, hi).min() if len(en) else 99.)
                     R["end_nonmu_out"].append(wall_dist(en, hi, False).min() if len(en) else 99.)
+                    had = nm & np.isin(H["sem8"][m], TRACK_SEM8)
+                    em, e = nm & ~had, H["E"][m]
+                    tv = tn & (np.abs(pk["pdg_raw"]) != 2112)
+                    ev = tend[r["traj_start"] + pk["root_traj"][tv]] if tv.any() else np.zeros((0, 3))
+                    for g, mf in (("mod", True), ("out", False)):
+                        dg = wall_dist(xyz, hi, mf)
+                        R[f"dmin_had_{g}"].append(dg[had].min() if had.any() else 99.)
+                        R[f"enear_em_{g}"].append([float(e[em & (dg <= x)].sum()) for x in MARGINS])
+                        R[f"end_vis_{g}"].append(wall_dist(ev, hi, mf).min() if len(ev) else 99.)
                     mm = hp < 0; R["dmin_nolabel"].append(dh[mm].min() if mm.any() else 99.)
                     R["n_prim_p"].append(int((prim & (cls == 4)).sum())); R["n_prim_pi"].append(int((prim & (cls == 3)).sum()))
                     R["n_sec_trk"].append(int((trk & ~prim).sum())); R["n_pi0g"].append(int((cls == 1).sum()))

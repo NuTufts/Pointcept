@@ -54,9 +54,8 @@ Selected CC events that fail the truth containment, by number of true non-muon h
 | true ν slices, validation only | 23 | 18 | 3 | 2 | 0 |
 
 The truth signal rejects an event for a single non-muon hit within 5 cm of a face, and for a true track end there that
-left no hit (most of the "0" column; a few of these fail the vertex cuts instead). Counting events with 1 to 3 such hits
-as contained would put the purity of the selected slices near 70 % on these two samples, with or without merging. The
-efficiency for such a relaxed signal has not been computed.
+left no hit (most of the "0" column; a few of these fail the vertex cuts instead). The signal has since been
+relaxed (2026-12-23); see "Relaxed signal" in `DUNE2x2_Contained_Selection_Plan.md`. The tables here use the strict one.
 
 ## Reproduce
 

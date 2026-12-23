@@ -1,6 +1,6 @@
 #!/bin/bash
 # CC selection and reco (CPU) on one chain npz, to compare slice merging settings.
-#   sbatch submit_merge_compare.sbatch <chain.npz> <selection truth.npz> <reco --truth-list .eval.npz>
+#   sbatch submit_merge_compare.sbatch <chain.npz> <selection truth_*_em.npz> <reco --truth-list .eval.npz>
 # Writes <chain>.ana.txt, <chain>.reco.h5 and <chain>.reco.txt
 #SBATCH --job-name=2x2_mcmp
 #SBATCH --partition=batch

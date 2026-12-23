@@ -10,6 +10,39 @@ living version.
 - **Achievable now (validation MC, end to end):** 55 % efficiency at 7 % purity (outer faces, 5 cm, p(ν) ≥ 0.5), or 17 to 19 % efficiency at 17 to 19 % purity with p(ν) ≥ 0.95. About 80 % of the background is small external activity that the slicer calls ν.
 - **Statistics:** fully contained no-muon events are 1 to 4 % of in-LAr ν interactions (25 to 109 per 100 validation files, depending on margin and geometry). Allowing an exiting muon (CC) gives 3 to 7 times more events and 29 to 57 % purity at 54 to 76 % efficiency, so that is the chosen selection (next section).
 
+## Relaxed signal: low-energy EM activity near a face is allowed (2026-12-23)
+
+**This is now the default signal** (decided by Taritree, 2026-12-23). The strict signal rejected an event for one non-muon
+hit within the margin of a face. Of 125 selected CC background events (validation + tuning files, no merging) 99 have
+such hits; in 87 of them every one is EM (photons, electrons, low-energy blips), with a median summed energy of 1.3 MeV.
+
+**Truth signal at margin m:** in-LAr ν with at least 20 hits and a visible muon; vertex > m from a face; every hit made
+by a hadron track > m from a face; every visible non-muon track ends > m from a face (unchanged); EM hits outside the
+muon within m of a face sum to at most **10 MeV**. 10 MeV is the threshold above which the truth calls an e or γ
+visible. The signal count has no plateau in this limit: 259 / 295 / 322 validation events at 5 / 10 / 20 MeV (139 strict).
+
+**Matching reco cut (`--reco-tol 10`):** slice hits near a face are allowed if they are in no track-like instance and sum
+to at most 10 MeV. Chosen on the tuning files (0, 5, 10, 20 MeV scanned).
+
+Outer faces, 5 cm, p(ν) >= 0.5, all cuts, vertex also > 5 cm from module faces; efficiency / purity:
+
+| | true signal (val) | validation | validation, merged slices | tuning | tuning, merged |
+| --- | --- | --- | --- | --- | --- |
+| strict signal, strict cuts | 139 | 62 % / 52 % | 60 % / 54 % | 69 % / 53 % | 68 % / 56 % |
+| relaxed signal, strict cuts | 295 | 38 % / 68 % | 36 % / 69 % | 43 % / 70 % | 41 % / 70 % |
+| **relaxed signal, relaxed cuts** | 295 | **58 % / 64 %** | 58 % / 66 % | 63 % / 69 % | 60 % / 69 % |
+| same, neutron end points ignored | 375 | 57 % / 79 % | 56 % / 82 % | 58 % / 78 % | 56 % / 79 % |
+
+Correctly selected validation events go from 86 to 172. True ν slices give 62 % / 78 % with the relaxed signal and cuts.
+
+**Open: neutron end points.** The track-end rule also uses the end point of particles whose root is a neutron (the truth
+table labels them p). Nothing is visible at that point, and their visible hits are already required to be contained.
+Ignoring it (`--skip-neutron-ends`, last row, off by default) adds 80 validation signal events.
+
+Tools: `truth_contained_nomuon.py` (new columns `dmin_had_*`, `enear_em_*`, `end_vis_*`; output
+`exp/dune2x2/contained_sel/truth_{val65,pt65}_em.npz`), `ana_cc_stage4_selection.py`. Results in
+`exp/dune2x2/chain/merge/em/`. The sections below use the strict signal; `--em-tol -1 --reco-tol 0` reproduces them.
+
 ## Stage 4 update: vertex-based CC selection (2026-12-22)
 
 Adding the Stage 4 vertex raises purity from 31 to 55 % at 63 % efficiency (outer faces, 5 cm, p(ν) ≥ 0.5). External
