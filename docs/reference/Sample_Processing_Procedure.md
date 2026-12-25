@@ -82,7 +82,7 @@ PDG/time/energy, and the in-time flash-time histogram. Use it to fill this table
 | **WEIGHTS_PKL** | GENIE CV xsec-weight pickle in `pointcept_env/gen2ntuple/event_weighting/` matching the sample (run period and nu flavour), e.g. `weights_forCV_v48_Sep24_{bnb_nu,intrinsic_nue}_run{1,3}.pkl`. Use `none` for data and for non-GENIE samples (particle guns); every event then gets `xsecWeight=-1`. |
 | **LArPID weights** | `larpid/model.py:select_checkpoint`: the substring `run3` in `LARPID_SAMPLE_TAG` → alternate weights, else default. The run-period rule: only run-3 samples get `run3` in the tag. The launcher defaults `LARPID_SAMPLE_TAG=$TAG`, so do **not** put `run3` in TAG unless it is a run-3 sample. |
 | **NINF** | GPU inference shards: ~1 per 5k events (12 for 55k, 16 for 80k, 32 for 180k). |
-| **Disk** | merged_sp is ~5-6 MB/event (measure in the smoke). Downstream adds <10% (keypoint2 ~0.2 MB/event, nu_reco + larpid ~1 GB per 80k events, ntuple ~2 kB/event). `df -h /cluster/tufts/wongjiradlab`: the stager refuses to start a batch below 500 GB free, and the volume runs at 97-98% full. If it does not fit, stop and ask the user (options: squashfs-pack old merged_sp trees, or put DATADIR on `wongjiradlabnu`). |
+| **Disk** | merged_sp is ~5-6 MB/event as converted (measure in the smoke); the **columnar repack** (STEP 7) brings it to ~1-2.5 MB/event. Downstream adds <10% (keypoint2 ~0.2 MB/event, nu_reco + larpid ~1 GB per 80k events, ntuple ~2 kB/event). `df -h /cluster/tufts/wongjiradlab`: the stager refuses to start a batch below 500 GB free, and the volume runs at 97-98% full. If it does not fit, stop and ask the user (options: repack old merged_sp trees first, or put DATADIR on `wongjiradlabnu`). |
 | **Subsets** | an analysis half or a fraction needs a subset list (see `training_data_ledger/` for md5-parity TRAINPOOL/RESERVED splits). Never mix training-pool files into an analysis sample. |
 
 ## STEP 2: smoke test (5 events)
@@ -236,6 +236,55 @@ sibling production in the versions doc.
 3. The **sample table below**.
 4. Commit the spec, `.dropped` lists, finisher and any script generalization
    (never commit data or `logs/`).
+
+## STEP 7: columnar repack of merged_sp (after the chain is done)
+
+The converter writes every big dataset gzip-6 with row-interleaved chunks
+`(10000, 3)` and leaves the Python-added `lm_score` / `pid` / `trackid`
+uncompressed. Rewriting each dataset with one chunk per column (`(N, 1)`) and
+gzip-4 shrinks a file to 0.20x (EXT/data) ... 0.45x (MC overlay) with no change
+in read time (every reader reads whole arrays; disk study 2026-10-26). Run it
+once the sample's chain is finished and nothing is reading the tree:
+
+```bash
+find $DATADIR/merged_sp -name '*.h5' | sort > logs/data_prep/repack_<TAG>.txt
+du -sk $DATADIR/merged_sp > logs/data_prep/repack_<TAG>.du_before.txt
+sbatch --export=ALL,FILELIST=$K/logs/data_prep/repack_<TAG>.txt,NCHUNK=60,REPACK_ARGS="--columnar" \
+  --array=1-60%60 lartpc/data_prep/uboone_official/submit_repack_array.sh
+```
+(~10k files per task-hour; use NCHUNK=120 for trees above ~400k files.) Every
+file is copied to a temp file beside it, verified bitwise (all datasets and
+attrs), then atomically replaced; failures leave the original and print
+`ERROR <file>`. Files carry the root attr `repack_columnar=1` and are skipped on
+a re-run. Verify: `grep -h "^errors:" logs/data_prep/repack.<job>_*.log | sort | uniq -c`
+(all 0), no `*.repack_tmp` left, same file count, `du` after. Done 2026-10-26:
+isogamma_run45 285 -> 109 GB (job 6506924, 13 min); run1_C1_extbnb 2,189 -> 410 GB
+(219,155 files, job 6507199, ~1 h; the one known corrupt file fileno01646_entry000002
+reports ERROR and is left as is); run-3 G1 extbnb full 6,524 -> 1,228 GB (668,388 files,
+job 6507200, ~2.5 h); bnb5e19 (`$L/mcc9_v28_wctagger_bnb5e19/merged_sp`) 1,720 -> 330 GB
+(176,336 files, job 6517790, 40 min). Training trees `ub_on_tufts/hdf5/v3_ext`
+2,444 -> 1,102 GB (600,488 files, job 6522512, 120 tasks, 1 h) and `v3_ext_larmatch`
+2,144 -> 984 GB (552,281 files, job 6522513, 30 min); same file names, so every
+`lartpc/filelists/h5list_v3_extbnb_*` list stays valid. MC merged_sp trees (jobs
+6526584-6526590, 60 tasks each, 20-65 min): run1_bnboverlay_half 928 -> 353 GB,
+run1_bnboverlay_half2 962 -> 365 GB, run1_nueintrinsics_half 494 -> 195 GB,
+run3b_bnb_nu_overlay 354 -> 135 GB, overlay_train/*/merged_sp 1,355 -> 526 GB,
+run3b intrinsic-nue ($N) 493 -> 194 GB, run4ovl_4a ($N) 466 -> 178 GB; 0 errors.
+Every merged_sp tree listed in the versions doc is now columnar; only
+`hdf5/v3_larmatch` (no gain) and `overlay_train/_lantern_val_completed` (training
+files, not merged_sp) were left as is. Volumes after: wongjiradlab 71% (8.3 TB
+free), wongjiradlabnu 63% (6.0 TB free).
+
+**Preemption:** tasks killed on the `preempt` partition are NOT requeued and print
+no `chunk summary`. List them, delete stale `*.repack_tmp` files (originals are
+intact) and resubmit only those ids on `--partition=batch,wongjiradlab`; the
+marker makes already-done files skip (overlay_train: 18 of 60 tasks, rerun job
+6529354):
+```bash
+ids=$(for f in logs/data_prep/repack.<job>_*.log; do grep -q "chunk summary" $f || { t=${f##*_}; echo ${t%.log}; }; done | sort -n | paste -sd,)
+find $DATADIR/merged_sp -name '*.repack_tmp' -delete
+sbatch --partition=batch,wongjiradlab --export=ALL,FILELIST=...,NCHUNK=60,REPACK_ARGS="--columnar" --array=$ids%40 lartpc/data_prep/uboone_official/submit_repack_array.sh
+```
 
 ---
 

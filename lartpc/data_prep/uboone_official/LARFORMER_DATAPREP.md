@@ -56,6 +56,15 @@ reads:
 The full ghost-included triplet set is kept (`hasmatch` 0/1) — that is what
 the deghoster was trained to classify. No pre-filtering.
 
+### Stage A' — columnar repack (disk)
+
+`repack_h5.py --columnar` (+ `submit_repack_array.sh`) rewrites a finished
+merged_sp tree in place with one gzip-4 chunk per column: 0.20x (data) to 0.45x
+(MC) of the converted size, bitwise-verified, idempotent (root attr
+`repack_columnar`), read time unchanged. Procedure and verification:
+`docs/reference/Sample_Processing_Procedure.md` STEP 7. Do not run it on a
+tree a chain or a training job is reading.
+
 ### Stage B — full cascade
 
 Runs the trained `CascadedParticleSegmenter` (LoRA deghoster → ptv3crosslevel

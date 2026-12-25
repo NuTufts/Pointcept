@@ -98,3 +98,13 @@ experiments. Procedure:
   broken; 5/406k is negligible — re-add at the next list rebuild).
   Byproduct entries from the same parents (~90 files) sit unused in the
   restore tree; delete when the backup is no longer wanted.
+
+COLUMNAR REPACK of the EXT training trees (2026-10-26): hdf5/v3_ext
+2,444 -> 1,102 GB (600,488 files, job 6522512) and hdf5/v3_ext_larmatch
+2,144 -> 984 GB (552,281 files, job 6522513), 0 errors, 0 temp files,
+same file names. Tool: uboone_official/repack_h5.py --columnar (every
+non-empty numeric dataset rewritten with one chunk per column, gzip-4,
+no shuffle; bitwise-verified + atomic replace; root attr
+repack_columnar=1). Whole-array read time unchanged, so no list edit and
+no training change. v3_larmatch was NOT repacked (measured ratio 0.90,
+no gain). Procedure: docs/reference/Sample_Processing_Procedure.md STEP 7.

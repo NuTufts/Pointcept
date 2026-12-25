@@ -645,6 +645,20 @@ defaults to the NON-envslicer cascade config; a bad `LARFORMER_SHOWER_BDT` path
 silently DISABLES the BDT (score -9) rather than erroring.
 
 ### 4. Intermediates (per sample dir)
+**merged_sp columnar repack (2026-10-26):** the merged_sp trees of
+isogamma_run45 (285 -> 109 GB), run1_C1_extbnb (2,189 -> 410 GB; shared by the
+EXT halves A/B/C) and the full run-3 G1 extbnb on wongjiradlabnu (6,524 -> 1,228 GB;
+source of the 200k EXT subsets) and bnb5e19 (`$L/mcc9_v28_wctagger_bnb5e19/merged_sp`,
+1,720 -> 330 GB; input of both bnb5e19 tables), and on 2026-10-26 (evening) every
+remaining merged_sp tree: run1_bnboverlay_half/half2 (928/962 -> 353/365 GB),
+run1_nueintrinsics_half (494 -> 195), run3b_bnb_nu_overlay (354 -> 135),
+overlay_train/*/merged_sp (1,355 -> 526), run3b intrinsic nue on $N (493 -> 194)
+and run4ovl_4a (466 -> 178), were rewritten in place with
+`uboone_official/repack_h5.py --columnar` (bitwise-verified, same file names,
+root attr `repack_columnar=1`, read time unchanged). Contents and event order are
+identical, so every list, cascade file and ntuple derived from them stays valid.
+Procedure: `docs/reference/Sample_Processing_Procedure.md` STEP 7.
+
 `keypoint2_streams/` (flash-matched cascade h5, --output-tree layout),
 `nu_reco_streams_{nu,fm}/`, `nu_reco_larpid_{nu,fm}/`, plus
 `$K/lartpc/larformer_reco/inputlists/merged_sp_<TAG>.txt` and
