@@ -1117,3 +1117,70 @@ Epoch-9 probes for lr4/lr8/lr64 were submitted directly (8204023-25, --images 37
 cd9 cooldown branches (PI 2026-12-10, to zero over 15,588 steps, to 4,489,344 images): lr8 8210270, lr16 8210272, lr4 8210274,
 lr64 8210276 (+ afternotok links); config.py written with dump_run_config.py. lr32 reference already done (cooled probe 0.6386, loss 4.516).
 MAX_PROBE 0 while the branches wait on the 12-GPU cap. M 7.48M physics probe (8204026) done.
+
+### 2026-12-12 02:30 — S LR bracket after a common cooldown to zero (cd9): RESULT
+
+Branches from each rate's epoch-9 checkpoint, LR to zero over 15,588 steps, end at step 93,528 = 4,489,344 images
+(jobs 8210270/72/74/76, all COMPLETED, ~2 h 37 min on 4 GPUs). lr32 row = existing P5E.Sc12.lr32wei5r70m4u2son.cd9.
+Train loss = the branch's single "Train result" (same window in all five). Probes 64/64 (8219576/77, 8219615, 8220025).
+
+| rate | total | mask | roll | unmask | probe mIoU | electron | gamma | michel | proton |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.4e-3 | 4.518 | 4.700 | 4.724 | 3.946 | 0.6342 | .750 | .587 | .538 | .800 |
+| 0.8e-3 | 4.477 | 4.651 | 4.677 | 3.927 | 0.6390 | .746 | .575 | .583 | .808 |
+| 1.6e-3 | 4.470 | 4.643 | 4.669 | 3.924 | 0.6414 | .742 | .569 | .598 | .815 |
+| 3.2e-3 | 4.516 | 4.692 | 4.718 | 3.962 | 0.6386 | .736 | .558 | .607 | .806 |
+| 6.4e-3 | 4.676 | 4.859 | 4.886 | 4.101 | 0.6301 | .728 | .547 | .571 | .800 |
+
+- Interior optimum on both axes at 1.6e-3; 0.8e-3 / 1.6e-3 / 3.2e-3 are within 0.003 on probe (single seed) and
+  0.8 / 1.6 within 0.007 on loss (seed SD 0.01-0.025). Both ends are bracketed (0.4e-3 and 6.4e-3 worse on both axes).
+- Cooling moved the loss optimum up from 0.8e-3 (constant, epoch 9) to 1.6e-3: the lowest rate gains least
+  (0.4e-3: -0.043; 0.8: -0.076; 1.6: -0.095; 3.2: -0.097; 6.4: -0.124).
+- Per class: electron and gamma fall monotonically with rate, michel rises to 3.2e-3; muon/pion/delta/led flat.
+- Pacer: MAX_PROBE back to 8, held probe 8210262 released (2026-12-11 13:10). Not done: held-out loss, seeds.
+
+### 2026-12-13 03:35 — S LR bracket: held-out loss + seed repeats LAUNCHED (PI: "Launch the jobs for the held out loss and seed repeats")
+
+- Held-out loss (pretext_val_loss.py, val 5k + fixed train 5k, asis) of the five cooled seed-0 checkpoints at 4,489,344 images:
+  array 8251617 (cmds_heldout_slr_cd9_2026-12-13.txt), H200/B200, cu128. Output <run>/pretext_loss_asis_seed0_img4489344.json.
+- Seed repeats, my choice of scope: the two leading rates only (1.6e-3, 3.2e-3), seeds 1 and 2 each -> n = 3 per rate with seed 0.
+  Cells P5E.Sc4.{lr16,lr32}wei5r70m4u2sons{1,2} (9 epochs constant, 4 GPUs) + .cd9 branches chained with
+  --dependency=afterok:<link1>?afterok:<link2>. Generator: _dosw_cell(seed=) added (existing configs byte-identical).
+  lr16 s1 8251622/23 -> cd9 8251624/25; lr16 s2 8251626/27 -> 8251628/29; lr32 s1 8251633/34 -> 8251635/36;
+  lr32 s2 8251637/38 -> 8251639/40. Held-out loss of the four cooled seed branches: array 8251641 (afterany the branches).
+- Probes: the four .cd9 seed cells lead PROBE_FIRST (end snapshot only). Trunk epoch-9 probes not queued.
+- lr32 seed cells run as ONE 9-epoch cell; the seed-0 twin was a 3-epoch trunk + continuation (same constant settings).
+
+### 2026-12-13 03:20 — S LR bracket, cooled (cd9): held-out pretext loss (seed 0, array 8251617, 4 min each)
+
+| rate | val total | mask | roll | unmask | train-subset total |
+|---|---|---|---|---|---|
+| 0.4e-3 | 4.762 | 4.935 | 4.959 | 4.218 | 4.748 |
+| 0.8e-3 | 4.722 | 4.891 | 4.916 | 4.191 | 4.709 |
+| 1.6e-3 | 4.712 | 4.880 | 4.906 | 4.183 | 4.699 |
+| 3.2e-3 | 4.727 | 4.884 | 4.911 | 4.228 | 4.713 |
+| 6.4e-3 | 4.833 | 4.980 | 5.007 | 4.366 | 4.822 |
+
+- Same ordering as the train log: minimum at 1.6e-3; 0.8e-3 / 1.6e-3 / 3.2e-3 within 0.015 on val total. 3.2e-3 matches 1.6e-3 on the masked terms
+  (+0.005) and loses on unmask (+0.044). Seed runs: lr16 s1 running, other three pending (Priority) at 03:20.
+
+### 2026-12-14 12:30 — S LR: 1.6e-3 vs 3.2e-3 with three seeds, cooled (cd9, 4,489,344 images): RESULT
+
+All eight seed jobs COMPLETED (trunks 12.6-13.4 h, branches 2.6-2.8 h); probes 64/64; held-out array 8251641.
+
+| rate | seed | train total | held-out val total | val mask | val unmask | probe mIoU |
+|---|---|---|---|---|---|---|
+| 1.6e-3 | 0 | 4.470 | 4.712 | 4.880 | 4.183 | 0.6414 |
+| 1.6e-3 | 1 | 4.484 | 4.695 | 4.855 | 4.190 | 0.6423 |
+| 1.6e-3 | 2 | 4.458 | 4.670 | 4.836 | 4.148 | 0.6392 |
+| 3.2e-3 | 0 | 4.516 | 4.727 | 4.884 | 4.228 | 0.6386 |
+| 3.2e-3 | 1 | 4.525 | 4.725 | 4.880 | 4.234 | 0.6351 |
+| 3.2e-3 | 2 | 4.498 | 4.706 | 4.851 | 4.247 | 0.6420 |
+
+Means (SD), difference 3.2e-3 minus 1.6e-3 +- SE of the difference (n = 3 each):
+- train total 4.471 (0.013) vs 4.513 (0.014): +0.042 +- 0.011
+- held-out total 4.692 (0.021) vs 4.719 (0.012): +0.027 +- 0.014; mask +0.015 +- 0.016; unmask +0.062 +- 0.014
+- probe 0.6410 (0.0016) vs 0.6386 (0.0035): -0.0024 +- 0.0022
+- per class (3-seed means, 1.6 / 3.2): electron .742/.736, gamma .569/.560, michel .591/.599, proton .813/.806, pion .374/.369.
+Reading: 1.6e-3 is better on loss, carried by the unmask term; the probe does not separate the rates. Rate choice = PI call.
+Pacer note: PROBE_FIRST entries match by prefix, so the seed TRUNK ladders were probed too (not intended); MAX_PROBE = 8.

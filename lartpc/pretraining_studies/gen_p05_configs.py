@@ -2105,7 +2105,7 @@ def _dos_model_extra(zipf_alpha="1.3"):
 
 
 def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.994",
-               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3", overrides=None, objective_extra=None):
+               model_extra="", runtime_extra="", ga=1, warmup=None, zipf_alpha="1.3", overrides=None, objective_extra=None, seed=0):
     """A DOS warm-up/stable cell (no cooldown; constant LR / momentum / WD after the warm-up).
     batch = the MICRO-batch (cfg.batch_size, one GPU); ga = gradient_accumulation_steps (effective batch
     = batch * ga; the scheduler / WD / Sonata schedules and `warmup` are in OPTIMIZER steps, while
@@ -2116,12 +2116,14 @@ def _dosw_cell(cell, run_tail, fname, hdr, lr, epochs=3, batch=48, momentum="0.9
     warmup = DOSW_WARMUP_ITERS if warmup is None else int(warmup)
     obj_extra = _dos_model_extra(zipf_alpha) if objective_extra is None else objective_extra
     overrides = dict(overrides or {})
+    if seed:   # seed repeat (2026-12-13): run id ends -s<seed>; inherited by the branches through overrides
+        overrides["SEED"] = int(seed)
     if ga > 1:
         runtime_extra = f"gradient_accumulation_steps = {int(ga)}\n" + runtime_extra
     ipe = N_MC_TRAIN_FILES // batch
     snaps = sorted(set([img // batch for img in [24_000 * 2 ** i for i in range(6)] if img // batch <= epochs * ipe]
                        + [e * ipe for e in range(1, epochs + 1)]))
-    run_id = f"{cell}-{run_tail}-s0"
+    run_id = f"{cell}-{run_tail}-s{int(seed)}"
     _p5e(run_id, fname, hdr, EPOCH=epochs, SNAPSHOT_ITERS=snaps, BASE_LR=lr, BATCH_SIZE=batch,
          MOMENTUM_BASE=momentum, MODEL_EXTRA=obj_extra + model_extra, RUNTIME_EXTRA=runtime_extra,
          SCHEDULER_BLOCK=_wsd_sched_block(warmup, 0),
@@ -2152,7 +2154,7 @@ def _dosw_branch(parent, branch_epoch, cooldown_iters, tag, model_extra=None, ho
     bstep_opt, cd_opt = bstep // ga, int(cooldown_iters) // ga   # the same in OPTIMIZER steps (schedules)
     warmup = c.get("warmup", DOSW_WARMUP_ITERS)
     cell = f"{parent}.{tag}"
-    run_id = f"{cell}-{c['run_tail']}_{tag}-s0"
+    run_id = f"{cell}-{c['run_tail']}_{tag}-s{int(c['overrides'].get('SEED', 0))}"
     fname = f"pretrain-sonata-{cell.lower().replace('p5e.', 'p5e-').replace('.', '-')}-mc-lm-416k.py"
     obj_extra = (_dos_model_extra(c.get("zipf_alpha", "1.3")) if c.get("objective_extra") is None else c["objective_extra"])
     hdr = (f"DOS WSD cooldown BRANCH of {parent}: resume from model/epoch_{branch_epoch}.pth (step {bstep:,} =\n"
@@ -3168,6 +3170,21 @@ for _tag, _lr in (("lr16", 1.6e-3), ("lr64", 6.4e-3), ("lr8", 0.8e-3), ("lr4", 0
 # same branch the lr32 trunk already has (P5E.Sc12.lr32wei5r70m4u2son.cd9). Launch after the epoch-9 probes, on the PI's call.
 for _tag in ("lr16", "lr64", "lr8", "lr4"):
     _dosw_branch(f"P5E.Sc4.{_tag}wei5r70m4u2son", 9, round(0.2 * 9 * _ipe48), "cd9")
+# SEED REPEATS of the cooled bracket's two leading rates (PI 2026-12-13): cooled probe 0.6414 (1.6e-3) vs 0.6386 (3.2e-3) and
+# cooled train loss 4.470 vs 4.516 on ONE seed each; two more seeds per rate decide whether 1.6e-3 beats the recipe's 3.2e-3.
+# Each = the 9-epoch constant-LR cell (lr32: same settings as the Sc12 trunk + its e9 continuation, as one cell) + its cd9 branch.
+for _tag, _lr in (("lr16", 1.6e-3), ("lr32", 3.2e-3)):
+    for _seed in (1, 2):
+        _sc = f"P5E.Sc4.{_tag}wei5r70m4u2sons{_seed}"
+        _dosw_cell(_sc, f"mc_lm_416k_c4_{_tag}_wei5r70m4u2_son", f"pretrain-sonata-p5e-sc4-{_tag}wei5r70m4u2son-s{_seed}-mc-lm-416k.py",
+                   f"SEED REPEAT (seed={_seed}, PI 2026-12-13) of the converged S recipe at lr = {_lr:g}: Sonata loss, visible-only student,\n"
+                   f"whole-event global views, 5 cm cube mask @ 0.7, task weights mask 4/8, roll_mask 2/8, unmask 2/8, batch 48, teacher\n"
+                   f"momentum 0.994, WD 0.04, 1,560-step warm-up then constant, 9 epochs (3,741,120 images). Seed-0 twin:\n"
+                   f"{'P5E.Sc4.lr16wei5r70m4u2son' if _tag == 'lr16' else 'P5E.Sc12.lr32wei5r70m4u2son (trunk + e9 continuation)'}. Read after the cd9 cooldown branch.",
+                   lr=_lr, epochs=9, batch=48, momentum="0.994", objective_extra=SONATA_VISIBLE_EXTRA, seed=_seed,
+                   overrides=dict(MASK_SIZE_CM="5.0", MASK_RATIO_BASE="0.7", GLOBAL_VIEW_SCALE=WE_SCALE, MASK_LOSS_W="4 / 8",
+                                  ROLL_MASK_LOSS_W="2 / 8", UNMASK_LOSS_W="2 / 8"))
+        _dosw_branch(_sc, 9, round(0.2 * 9 * _ipe48), "cd9")
 _cell = "P5E.Sc1.b192lr16m994dosw"   # restore
 
 # XS (2026-10-20, PI): the fourth point for the width fit at C/4. With
