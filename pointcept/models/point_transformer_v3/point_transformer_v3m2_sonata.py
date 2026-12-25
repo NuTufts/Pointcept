@@ -86,13 +86,20 @@ class SerializedAttention(PointModule):
         upcast_softmax=True,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
     ):
         super().__init__()
         assert channels % num_heads == 0
         self.channels = channels
         self.num_heads = num_heads
         head_dim = channels // num_heads
-        if mup_enabled:
+        if mup_base_head_dim is not None:
+            # Relative muP (base width = a trained SP model with head_dim
+            # mup_base_head_dim): SP scale at the base, times d_base/d_head
+            # so logits stay O(1) as head_dim grows. Equals SP when
+            # head_dim == mup_base_head_dim.
+            self.scale = (mup_base_head_dim ** -0.5) * (mup_base_head_dim / head_dim)
+        elif mup_enabled:
             # muP: use 1/d_head instead of 1/sqrt(d_head) to keep attention
             # logits O(1) regardless of width
             self.scale = 1.0 / head_dim
@@ -160,6 +167,57 @@ class SerializedAttention(PointModule):
 
     @torch.no_grad()
     def get_padding_and_inverse(self, point):
+        """Vectorised version of `_get_padding_and_inverse_loop` (identical output).
+
+        The loop version issues ~a dozen host syncs per cloud (GPU-scalar slicing), which
+        dominates the step for batches of many small clouds (DUNE 2x2 spills: ~150k syncs
+        per step at batch 256). This one does the same arithmetic with batched tensor ops.
+        """
+        pad_key = "pad"
+        unpad_key = "unpad"
+        cu_seqlens_key = "cu_seqlens_key"
+        if (
+            pad_key not in point.keys()
+            or unpad_key not in point.keys()
+            or cu_seqlens_key not in point.keys()
+        ):
+            K = self.patch_size
+            offset = point.offset
+            device = offset.device
+            bincount = offset2bincount(offset).long()
+            bincount_pad = torch.div(bincount + K - 1, K, rounding_mode="trunc") * K
+            mask_pad = bincount > K
+            bincount_pad = torch.where(mask_pad, bincount_pad, bincount)
+            start = nn.functional.pad(offset.long(), (1, 0))[:-1]                  # o_i
+            start_pad = nn.functional.pad(torch.cumsum(bincount_pad, 0), (1, 0))  # q_i (+ total)
+            shift = start_pad[:-1] - start                                          # q_i - o_i
+            n_pts = int(offset[-1]) if len(offset) else 0
+            n_pad = int(start_pad[-1])
+            # unpad: point j of cloud i -> j + (q_i - o_i)
+            batch = torch.repeat_interleave(torch.arange(len(bincount), device=device), bincount,
+                                            output_size=n_pts)
+            unpad = torch.arange(n_pts, device=device) + shift[batch]
+            # pad: slot r of cloud i -> o_i + r, or o_i + r - K for the wrapped tail (r >= b_i)
+            batch_p = torch.repeat_interleave(torch.arange(len(bincount), device=device), bincount_pad,
+                                              output_size=n_pad)
+            r = torch.arange(n_pad, device=device) - start_pad[:-1][batch_p]
+            r = torch.where(r < bincount[batch_p], r, r - K)
+            pad = start[batch_p] + r
+            # cu_seqlens: q_i + k*K for k < ceil(p_i / K), then the total
+            n_seq = torch.div(bincount_pad + K - 1, K, rounding_mode="trunc")
+            n_cu = int(n_seq.sum())
+            batch_c = torch.repeat_interleave(torch.arange(len(bincount), device=device), n_seq,
+                                              output_size=n_cu)
+            k = torch.arange(n_cu, device=device) - nn.functional.pad(torch.cumsum(n_seq, 0), (1, 0))[:-1][batch_c]
+            cu_seqlens = (start_pad[:-1][batch_c] + k * K).to(torch.int32)
+            point[pad_key] = pad
+            point[unpad_key] = unpad
+            point[cu_seqlens_key] = nn.functional.pad(cu_seqlens, (0, 1), value=n_pad)
+        return point[pad_key], point[unpad_key], point[cu_seqlens_key]
+
+    @torch.no_grad()
+    def _get_padding_and_inverse_loop(self, point):
+        """Original per-cloud loop (kept as the reference for tests)."""
         pad_key = "pad"
         unpad_key = "unpad"
         cu_seqlens_key = "cu_seqlens_key"
@@ -255,7 +313,12 @@ class SerializedAttention(PointModule):
             feat = flash_attn.flash_attn_varlen_qkvpacked_func(
                 qkv.to(torch.bfloat16).reshape(-1, 3, H, C // H),
                 cu_seqlens,
-                max_seqlen=self.patch_size,
+                # Longest sequence actually present. The padding layout is
+                # cached on the Point, so a block can inherit a layout built
+                # with a different patch size (e.g. decoder 48 after encoder
+                # 256); passing self.patch_size then understates the length
+                # and flash_attn returns garbage/non-finite rows.
+                max_seqlen=int((cu_seqlens[1:] - cu_seqlens[:-1]).max()),
                 dropout_p=self.attn_drop if self.training else 0,
                 softmax_scale=self.scale,
             ).reshape(-1, C)
@@ -356,6 +419,7 @@ class Block(PointModule):
         upcast_softmax=True,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
     ):
         super().__init__()
         self.channels = channels
@@ -394,6 +458,7 @@ class Block(PointModule):
             upcast_softmax=upcast_softmax,
             flash_backend=flash_backend,
             mup_enabled=mup_enabled,
+            mup_base_head_dim=mup_base_head_dim,
         )
         self.norm2 = PointSequential(norm_layer(channels))
         self.ls2 = PointSequential(
@@ -665,6 +730,7 @@ class PointTransformerV3(PointModule):
         freeze_encoder=False,
         flash_backend="flash_attn",  # Options: "flash_attn", "xformers", or None
         mup_enabled=False,
+        mup_base_head_dim=None,
         mup_base_width=None,
     ):
         super().__init__()
@@ -675,6 +741,7 @@ class PointTransformerV3(PointModule):
         self.freeze_encoder = freeze_encoder
         self.mup_enabled = mup_enabled
         self.mup_base_width = mup_base_width
+        self.mup_base_head_dim = mup_base_head_dim
 
         assert self.num_stages == len(stride) + 1
         assert self.num_stages == len(enc_depths)
@@ -744,6 +811,7 @@ class PointTransformerV3(PointModule):
                         upcast_softmax=upcast_softmax,
                         flash_backend=flash_backend,
                         mup_enabled=mup_enabled,
+                        mup_base_head_dim=mup_base_head_dim,
                     ),
                     name=f"block{i}",
                 )
@@ -798,6 +866,7 @@ class PointTransformerV3(PointModule):
                             upcast_softmax=upcast_softmax,
                             flash_backend=flash_backend,
                             mup_enabled=mup_enabled,
+                            mup_base_head_dim=mup_base_head_dim,
                         ),
                         name=f"block{i}",
                     )

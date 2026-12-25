@@ -1,0 +1,14 @@
+series,label,images_seen_M,ari_instance_mean,ari_instance_se,silhouette_instance_mean,silhouette_instance_se,purity_class_mean,purity_class_se,n_events
+"wei5r70son, uncooled full-C run",uncooled 0.42M,0.416,0.5650,0.0285,0.2416,0.0119,0.8763,0.0119,100
+"wei5r70son, uncooled full-C run",uncooled 1.25M,1.247,0.4842,0.0242,0.2827,0.0112,0.9069,0.0088,100
+"wei5r70son, uncooled full-C run",uncooled 2.08M,2.078,0.4413,0.0229,0.2815,0.0114,0.9026,0.0091,100
+"wei5r70son, uncooled full-C run",uncooled 3.74M,3.741,0.3910,0.0221,0.2664,0.0110,0.8951,0.0100,100
+"wei5r70son, uncooled full-C run",uncooled 5.40M,5.404,0.3592,0.0219,0.2447,0.0107,0.8872,0.0099,100
+"wei5r70son, uncooled full-C run",uncooled 7.48M,7.482,0.3488,0.0228,0.2274,0.0104,0.8717,0.0114,100
+"wei5r70son, uncooled full-C run",uncooled 11.64M,11.639,0.3519,0.0215,0.2174,0.0102,0.8745,0.0095,100
+cooled branches (cd3 / cd9 / cd18),cd3 1.50M,1.496,0.4893,0.0240,0.2882,0.0109,0.9109,0.0078,100
+cooled branches (cd3 / cd9 / cd18),cd9 4.49M,4.489,0.4503,0.0256,0.2739,0.0104,0.9000,0.0084,100
+cooled branches (cd3 / cd9 / cd18),cd18 8.98M,8.979,0.3639,0.0237,0.2483,0.0104,0.8771,0.0100,100
+LR-cut branch lq9 (lr/4 from 3.74M),lq9 4.49M,4.489,0.4124,0.0256,0.2649,0.0105,0.8959,0.0091,100
+LR-cut branch lq9 (lr/4 from 3.74M),lq9 5.24M,5.238,0.4420,0.0258,0.2585,0.0103,0.8964,0.0087,100
+momentum-freeze branch mf9,mf9 4.49M,4.489,0.3770,0.0207,0.2544,0.0110,0.8905,0.0094,100

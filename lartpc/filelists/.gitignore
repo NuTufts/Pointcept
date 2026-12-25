@@ -1,0 +1,30 @@
+# The large generated lists stay out of git (55-132 MB each) — regenerate with
+# make_filelists.py and verify against the sha256 hashes in filelist_stats.txt.
+# (The repo root .gitignore ignores *.txt globally; rules here override it for
+# this directory.)
+h5list_v3_mc_only_train.txt
+h5list_v3_mc_only_val.txt
+h5list_v3_extbnb_only_train.txt
+h5list_v3_extbnb_only_val.txt
+h5list_v3_combined_train.txt
+h5list_v3_combined_val.txt
+
+# Tufts-remapped variants (remap_filelists_tufts.py) are the same size and stay
+# out of git too; regenerate + verify against filelist_stats_tufts.txt.
+h5list_v3_mc_only_train_tufts.txt
+h5list_v3_mc_only_val_tufts.txt
+# The large Tufts source lists and any unmatched-entry reports are local-only.
+h5list_mcall_lantern_validated.txt
+h5list_tufts_source_mc_plus_extbnb.txt
+*.missing
+
+# Committed exceptions: the frozen 1k-event MC and EXTBNB diagnostic sets
+# (small, and their exact contents define the M1/M2/t-SNE + domain-study
+# diagnostic samples on every cluster) and the stats/hash record of the
+# generated lists.
+!h5list_v3_mc_diag1k.txt
+!h5list_v3_mc_diag1k_tufts.txt
+!h5list_v3_extbnb_diag1k.txt
+!h5list_v3_extbnb_diag1k_tufts.txt
+!filelist_stats.txt
+!filelist_stats_tufts.txt

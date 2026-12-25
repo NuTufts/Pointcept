@@ -1,0 +1,3 @@
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.L7-mc_lm_416k_c4_mup_hd8-s0/img003072000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.L8-mc_lm_416k_c4_mup_hd8_lr8-s0/img003072000
+lartpc/pretraining_studies/probe_orchestration/feature_stats.py --probe-dir exp/probes/P5E.L9-mc_lm_416k_c4_mup_hd8_lr32-s0/img003072000

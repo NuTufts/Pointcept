@@ -524,6 +524,26 @@ class RandomFlipAxis(object):
         return data_dict
 
 @TRANSFORMS.register_module()
+class RandomStrengthScale(object):
+    """One random multiplicative factor per sample on a raw (linear) scalar feature, e.g. the hit charge:
+    x *= exp(u), u ~ Uniform(-log_range, +log_range) (log_range may also be a (lo, hi) pair). Models a global
+    charge-scale / gain uncertainty of the detector response. Apply BEFORE LogTransform."""
+
+    def __init__(self, log_range=0.2, keys=("strength",), p=1.0):
+        self.lo, self.hi = (-log_range, log_range) if np.isscalar(log_range) else log_range
+        self.keys = keys if isinstance(keys, tuple) else (keys,)
+        self.p = p
+
+    def __call__(self, data_dict):
+        if random.random() > self.p:
+            return data_dict
+        f = float(np.exp(np.random.uniform(self.lo, self.hi)))
+        for k in self.keys:
+            data_dict[k] = data_dict[k] * np.asarray(f, dtype=data_dict[k].dtype)
+        return data_dict
+
+
+@TRANSFORMS.register_module()
 class RandomJitter(object):
     def __init__(self, sigma=0.01, clip=0.05, keys=("coord",), p=1.0):
         assert clip > 0
@@ -551,8 +571,28 @@ class RandomJitter(object):
 
 @TRANSFORMS.register_module()
 class MultiplicativeRandomJitter(object):
-    def __init__(self, sigma=0.05, clip=0.05, keys=("energy",), p=0.5, log_space=False):
+    """Multiplicative jitter of scalar features (charge/strength).
+
+    value_space=None (default) preserves the legacy behavior exactly:
+      - log_space=False: x *= (1+n)
+      - log_space=True:  x += log10(1+n), which is multiplicative only if x
+        stores a plain log10. Applied to a LogTransform-RESCALED value
+        y = a*(log10(x+min_val)-log10(min_val)) - 1, it multiplies the
+        underlying (x+min_val) by (1+n)^(1/a) — for the P05 parameters
+        (min_val=0.01, max_val=1000) a nominal ±5% is effectively ±13%.
+        All pre-P05B.5 runs share this; it is kept bit-identical on purpose.
+
+    The value_space modes apply an EXACT multiplicative jitter of the
+    underlying strength through the named transform, y' = T(clip(T_inv(y)
+    * (1+n), 0, max_val)), so the output stays in [-1, 1]:
+      - value_space="scaled_log": T is LogTransform(min_val, max_val, log=True)
+      - value_space="asinh":      T is LogTransform(mode="asinh",
+                                  asinh_scale, max_val)
+    """
+    def __init__(self, sigma=0.05, clip=0.05, keys=("energy",), p=0.5, log_space=False,
+                 value_space=None, min_val=1.0e-2, max_val=1000.0, asinh_scale=50.0):
         assert clip > 0
+        assert value_space in (None, "scaled_log", "asinh"), value_space
         self.sigma = sigma
         self.clip = clip
         if not isinstance(keys, tuple):
@@ -560,6 +600,24 @@ class MultiplicativeRandomJitter(object):
         self.keys = keys
         self.p = p
         self.log_space = log_space
+        self.value_space = value_space
+        self.min_val = min_val
+        self.max_val = max_val
+        self.asinh_scale = asinh_scale
+
+    def jitter_scaled_log(self, y, noise):
+        """Exact multiplicative jitter through the scaled log transform."""
+        denom = np.log10(self.max_val + self.min_val) - np.log10(self.min_val)
+        x = self.min_val * (np.power(10.0, (y + 1) * denom / 2) - 1)
+        x = np.clip(x * (1.0 + noise), 0, self.max_val)
+        return 2 * (np.log10(x + self.min_val) - np.log10(self.min_val)) / denom - 1
+
+    def jitter_asinh(self, y, noise):
+        """Exact multiplicative jitter through the bounded asinh transform."""
+        denom = np.arcsinh(self.max_val / self.asinh_scale)
+        x = self.asinh_scale * np.sinh((y + 1) / 2 * denom)
+        x = np.clip(x * (1.0 + noise), 0, self.max_val)
+        return 2 * np.arcsinh(x / self.asinh_scale) / denom - 1
 
     def __call__(self, data_dict):
         if random.random() > self.p:
@@ -571,7 +629,11 @@ class MultiplicativeRandomJitter(object):
                     -self.clip,
                     self.clip,
                 )
-                if self.log_space:
+                if self.value_space == "scaled_log":
+                    data_dict[k] = self.jitter_scaled_log(data_dict[k], noise)
+                elif self.value_space == "asinh":
+                    data_dict[k] = self.jitter_asinh(data_dict[k], noise)
+                elif self.log_space:
                     # Additive noise in log10 space equivalent to multiplicative
                     # noise in linear space: log10(x*(1+n)) = log10(x) + log10(1+n)
                     data_dict[k] += np.log10(1.0 + noise)
@@ -1478,7 +1540,14 @@ class MultiViewGenerator(object):
         shared_global_view=False,
         view_keys=("coord", "origin_coord", "color", "normal", "correspondence"),
         static_view_keys=("name", "img_num"),
+        local_center_key=None,
+        local_center_prob=0.0,
     ):
+        # local_center_key / local_center_prob (2x2 P2 ablation): with this probability a local view is centred on a
+        # point where data_dict[local_center_key] (per-point bool, e.g. truth-free "contained" activity) is True,
+        # instead of on any uncovered point. Default None = unchanged behaviour and random stream.
+        self.local_center_key = local_center_key
+        self.local_center_prob = local_center_prob
         self.global_view_num = global_view_num
         self.global_view_scale = global_view_scale
         self.local_view_num = local_view_num
@@ -1593,14 +1662,24 @@ class MultiViewGenerator(object):
 
         # get local views: restrict the center of local view within the major global view
         cover_mask = np.zeros_like(major_view["index"], dtype=bool)
+        pref_mask = None
+        if self.local_center_key is not None and self.local_center_key in data_dict:
+            pref_mask = np.asarray(data_dict[self.local_center_key], bool)[major_view["index"]]
         local_views = []
         for i in range(self.local_view_num):
             if sum(~cover_mask) == 0:
                 # reset cover mask if all points are sampled
                 cover_mask[:] = False
+            candidates = np.where(~cover_mask)[0]
+            if pref_mask is not None and np.random.rand() < self.local_center_prob:
+                preferred = np.where(pref_mask & ~cover_mask)[0]
+                if preferred.size == 0:
+                    preferred = np.where(pref_mask)[0]
+                if preferred.size > 0:
+                    candidates = preferred
             local_view = self.get_view(
                 point=data_dict,
-                center=major_coord[np.random.choice(np.where(~cover_mask)[0])],
+                center=major_coord[np.random.choice(candidates)],
                 scale=self.local_view_scale,
             )
             local_views.append(local_view)
@@ -1893,11 +1972,21 @@ class ImgAugmentation(object):
 class LogTransform(object):
     """
     By Sam Young from https://github.com/DeepLearnPhysics/particle-imaging-models/
+
+    `mode` selects the scaling; mode=None (default) derives it from the legacy
+    `log` flag, keeping every existing config bit-identical. mode="asinh"
+    (P05B.5, input_dist_study verdict) expects the LOADER output — already
+    clipped to [0, max_val] and offset by add_min_pixval — so unlike the log
+    branch it must not add min_val again.
     """
-    def __init__(self, min_val=1.0e-2, max_val=20.0, log=True, keys=("energy",)):
+    def __init__(self, min_val=1.0e-2, max_val=20.0, log=True, keys=("energy",),
+                 mode=None, asinh_scale=50.0):
+        assert mode in (None, "log", "linear", "asinh"), mode
         self.min_val = min_val
         self.max_val = max_val
         self.log = log
+        self.mode = mode
+        self.asinh_scale = asinh_scale
         if not isinstance(keys, tuple):
             keys = (keys,)
         self.keys = keys
@@ -1913,14 +2002,21 @@ class LogTransform(object):
         """Transform energy to linear scale on [-1,1]"""
         return 2 * (x - self.min_val) / (self.max_val - self.min_val) - 1
 
+    def asinh_transform(self, x):
+        """Bounded asinh: [0, max_val] -> [-1, 1] with the knee at asinh_scale"""
+        denom = np.arcsinh(self.max_val / self.asinh_scale)
+        return 2 * np.arcsinh(np.clip(x, 0, self.max_val) / self.asinh_scale) / denom - 1
+
     def __call__(self, data_dict):
+        mode = self.mode if self.mode is not None else ("log" if self.log else "linear")
         for k in self.keys:
             if k in data_dict.keys():
-                data_dict[k] = (
-                    self.log_transform(data_dict[k])
-                    if self.log
-                    else self.linear_transform(data_dict[k])
-                )
+                if mode == "log":
+                    data_dict[k] = self.log_transform(data_dict[k])
+                elif mode == "linear":
+                    data_dict[k] = self.linear_transform(data_dict[k])
+                else:
+                    data_dict[k] = self.asinh_transform(data_dict[k])
             else:
                 raise ValueError(f"Key {k} not found in data_dict")
         return data_dict
@@ -2116,5 +2212,71 @@ class HasmatchAsGhost(object):
         seg = np.where(hm == 1, self.real_target_index, self.ghost_target_index)
         seg = seg.astype(np.int64)
         data_dict["segment"] = seg
+        return data_dict
+
+
+@TRANSFORMS.register_module()
+class ZeroKey(object):
+    """
+    Overwrite per-point arrays with a constant, removing their information
+    content while keeping shapes (and hence model in_channels) unchanged.
+
+    Used for the "geometry-only" supervised ceiling (P05A.2) and the
+    charge-ablation diagnostic (M3): place after LogTransform to replace the
+    charge features with an uninformative constant at train and/or test time.
+
+    Args:
+        keys: data_dict keys to overwrite.
+        value: constant fill value.
+    """
+
+    def __init__(self, keys=("strength",), value=0.0):
+        if not isinstance(keys, (tuple, list)):
+            keys = (keys,)
+        self.keys = keys
+        self.value = value
+
+    def __call__(self, data_dict):
+        for k in self.keys:
+            if k in data_dict.keys():
+                data_dict[k] = np.full_like(data_dict[k], self.value)
+            else:
+                raise ValueError(f"Key {k} not found in data_dict")
+        return data_dict
+
+
+@TRANSFORMS.register_module()
+class ChannelReduce(object):
+    """
+    Reduce a multi-channel per-point feature to a single channel.
+
+    Used for the plane-summed charge variant (P05B.4): the three per-plane
+    pixvals are reduced to one scalar, which is more nearly invariant under
+    the detector-symmetry flips (u/v swap leaves the sum unchanged). Place
+    BEFORE LogTransform so the reduction acts on raw charge.
+
+    Args:
+        key: data_dict key holding an (N, C) array.
+        mode: "sum", "mean", or "max" over the channel axis.
+    """
+
+    def __init__(self, key="strength", mode="sum"):
+        assert mode in ("sum", "mean", "max")
+        self.key = key
+        self.mode = mode
+
+    def __call__(self, data_dict):
+        if self.key not in data_dict.keys():
+            raise ValueError(f"Key {self.key} not found in data_dict")
+        x = data_dict[self.key]
+        if x.ndim != 2:
+            raise ValueError(f"{self.key} must be (N, C), got shape {x.shape}")
+        if self.mode == "sum":
+            x = x.sum(axis=1, keepdims=True)
+        elif self.mode == "mean":
+            x = x.mean(axis=1, keepdims=True)
+        else:
+            x = x.max(axis=1, keepdims=True)
+        data_dict[self.key] = x.astype(np.float32)
         return data_dict
 

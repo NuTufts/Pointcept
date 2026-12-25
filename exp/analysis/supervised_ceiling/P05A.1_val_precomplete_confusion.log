@@ -1,0 +1,278 @@
+=== Mon Nov  9 01:14:59 PM EST 2026  host pax052  cmd: python3 lartpc/pretraining_studies/probe_orchestration/semseg_confusion_eval.py --config configs/lartpc/p05/supervised-ceiling-p05a1-mc-noghost.py --weight sonata/p05/P05A.1-mc_noghost-s0/model/model_last.pth --val-list lartpc/filelists/h5list_v3_mc_only_val_tufts.txt --label-version precomplete --out exp/analysis/supervised_ceiling/P05A.1_val_precomplete_confusion.json
+[2026-11-09 13:15:27,393 INFO defaults.py line 80 3241730] Totally 5000 x 1 samples in lartpc val set.
+loaded sonata/p05/P05A.1-mc_noghost-s0/model/model_last.pth (epoch 12) in 6s; val label_version=precomplete
+val: 5000 events, batch 48, 105 batches
+  batch 1/105  12s
+  batch 11/105  16s
+  batch 21/105  21s
+  batch 31/105  27s
+  batch 41/105  33s
+  batch 51/105  37s
+  batch 61/105  41s
+  batch 71/105  46s
+  batch 81/105  52s
+  batch 91/105  59s
+  batch 101/105  64s
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01506_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01507_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01526_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01527_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01527_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01537_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04605_entry000007' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01537_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01538_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01539_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01570_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04154_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04171_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04173_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04174_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04189_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04222_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04248_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04253_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04268_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04269_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04270_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01654_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01654_entry000014' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01658_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01660_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno04243_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno03864_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00563_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03359_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03359_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03362_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03363_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03379_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03396_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03396_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03416_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03419_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00389_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00389_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00408_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00409_entry000011' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00433_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00446_entry000011' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04972_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04974_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02851_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02865_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02869_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02901_entry000001' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02884_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02899_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02901_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno03107_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno03113_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02877_entry000014' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02890_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno02320_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04736_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04741_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04742_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04746_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04747_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04749_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04750_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04755_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01246_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01249_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01535_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01545_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01537_entry000003' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02072_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02091_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02095_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02098_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02121_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02122_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02122_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02125_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02130_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02372_entry000001' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04605_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04666_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04750_entry000016' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04701_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04703_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04705_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno03932_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02125_entry000010' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno03944_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno03944_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01973_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01984_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02517_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02518_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno03193_entry000005' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02519_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02521_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02525_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno01506_entry000000' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02617_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02618_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02619_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02621_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02627_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02628_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04811_entry000018' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02629_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02630_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02631_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04377_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03667_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03667_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03668_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03669_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03780_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03793_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03826_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03869_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03870_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03886_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03886_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03890_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03891_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno03840_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno03841_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00512_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno00790_entry000016' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno03193_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno03195_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04803_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04811_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04072_entry000000' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04840_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04967_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04969_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00531_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00537_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00567_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00592_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00593_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno00596_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04465_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04471_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02370_entry000006' has only 0 true points (< 100). Sampling a different event (retry 2/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04472_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04475_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04492_entry000011' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04536_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04558_entry000014' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04560_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01963_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01964_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01976_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01982_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01984_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01989_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03968_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04008_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04010_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04072_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04126_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04130_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01504_entry000011' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01504_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01549_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01551_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01558_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01573_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01574_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01575_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno01608_entry000014' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00922_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00922_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00925_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno03253_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02360_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02367_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02370_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02372_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02372_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02379_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno02523_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00179_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00180_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00186_entry000002' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno00189_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02681_entry000013' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02693_entry000003' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02698_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02699_entry000006' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_set2_prod2_fileno02701_entry000014' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04381_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04492_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04494_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04496_entry000017' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04497_entry000018' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04498_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04516_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno04518_entry000005' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno01971_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno02137_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04796_entry000012' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04799_entry000007' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno04835_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno01696_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno01700_entry000000' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno01811_entry000015' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_chargedpiplus_corsika_fileno04369_entry000001' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03479_entry000010' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03486_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03487_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03491_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03498_entry000008' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03500_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nu_corsika_prod2_fileno03500_entry000019' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00473_entry000009' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+WARNING: Event 'merged_bnb_nue_corsika_fileno00485_entry000004' has only 0 true points (< 100). Sampling a different event (retry 1/10).
+
+NATIVE 8 classes: mIoU 0.8552  allAcc 0.9701
+  electron  IoU 0.9504  (14.46% of points)
+  muon      IoU 0.9742  (60.29% of points)
+  pion      IoU 0.7686  ( 3.48% of points)
+  proton    IoU 0.9333  ( 6.49% of points)
+  gamma     IoU 0.9113  ( 8.38% of points)
+  michel    IoU 0.8215  ( 0.84% of points)
+  delta     IoU 0.8195  ( 5.13% of points)
+  led       IoU 0.6624  ( 0.92% of points)
+MERGED pilarnet5        mIoU 0.8518  allAcc 0.9837  shower=0.970 track=0.985 michel=0.821 delta=0.820 led=0.662
+MERGED pilarnet4_noled  mIoU 0.9062  allAcc 0.9870  shower=0.980 track=0.986 michel=0.829 delta=0.830
+MERGED ssnet2d5         mIoU 0.9111  allAcc 0.9837  shower=0.980 mip=0.981 hip=0.935 michel=0.829 delta=0.830
+MERGED trackshower2     mIoU 0.9757  allAcc 0.9898  shower=0.966 track=0.986
+
+TOP CONFUSIONS (true -> predicted, points, fraction of the true class):
+  delta     -> muon           146859   7.75%
+  muon      -> delta          130246   0.58%
+  pion      -> muon           114401   8.90%
+  muon      -> pion           112693   0.51%
+  electron  -> gamma           84891   1.59%
+  gamma     -> electron        69042   2.23%
+  proton    -> pion            39972   1.67%
+  led       -> gamma           38100  11.18%
+  pion      -> proton          36117   2.81%
+  proton    -> muon            30367   1.27%
+  gamma     -> delta           20706   0.67%
+  led       -> delta           20691   6.07%
+  delta     -> electron        20024   1.06%
+  electron  -> led             17829   0.33%
+  michel    -> gamma           16672   5.35%
+
+ROW-NORMALISED CONFUSION (rows = true, cols = predicted):
+           electro    muon    pion  proton   gamma  michel   delta     led
+  electron   97.41    0.13    0.12    0.22    1.59    0.07    0.13    0.33
+  muon        0.03   98.78    0.51    0.07    0.01    0.01    0.58    0.00
+  pion        0.54    8.90   87.01    2.81    0.51    0.17    0.02    0.04
+  proton      0.42    1.27    1.67   96.12    0.32    0.02    0.03    0.17
+  gamma       2.23    0.11    0.13    0.20   96.06    0.20    0.67    0.40
+  michel      1.82    1.28    1.11    0.21    5.35   87.28    2.69    0.27
+  delta       1.06    7.75    0.01    0.03    0.60    0.12   90.08    0.35
+  led         4.18    2.08    0.80    0.42   11.18    0.60    6.07   74.67
+
+wrote exp/analysis/supervised_ceiling/P05A.1_val_precomplete_confusion.json  (5000 events, 36960982 points, 72s)
+=== done rc=0 Mon Nov  9 01:16:36 PM EST 2026

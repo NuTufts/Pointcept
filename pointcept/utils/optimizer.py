@@ -53,6 +53,13 @@ def build_optimizer(cfg, model, param_dicts=None):
     # torch optimizer kwarg.
     no_decay_spec = cfg.pop("no_decay_on_1d_and_embeddings", False)
     if no_decay_spec:
+        # This path returns before the relative-muP lr-multiplier split below,
+        # so per-parameter muP multipliers would be silently ignored.
+        if any(getattr(p, "mup_lr_mult", 1.0) != 1.0 for p in model.parameters()):
+            raise NotImplementedError(
+                "no_decay_on_1d_and_embeddings does not compose with relative muP "
+                "(parameters carry mup_lr_mult). Use one or the other."
+            )
         if param_dicts is not None:
             raise NotImplementedError(
                 "no_decay_on_1d_and_embeddings does not currently compose with "
@@ -112,6 +119,29 @@ def build_optimizer(cfg, model, param_dicts=None):
             if not flag:
                 cfg.params[0]["names"].append(n)
                 cfg.params[0]["params"].append(p)
+
+        # Relative muP (pointcept.utils.mup): parameters may carry a
+        # per-parameter lr multiplier; split every group by distinct
+        # multiplier so each sub-group gets lr * mult. Sub-groups record
+        # their source group (mup_src) so list-valued scheduler max_lr
+        # entries can be expanded in build_scheduler. No-op without muP.
+        if any(getattr(p, "mup_lr_mult", 1.0) != 1.0
+               for g in cfg.params for p in g["params"]):
+            split = []
+            for src, g in enumerate(cfg.params):
+                by_mult = {}
+                for n, p in zip(g["names"], g["params"]):
+                    m = float(getattr(p, "mup_lr_mult", 1.0))
+                    by_mult.setdefault(m, (list(), list()))
+                    by_mult[m][0].append(n); by_mult[m][1].append(p)
+                for m in sorted(by_mult, reverse=True):
+                    ng = {k: v for k, v in g.items() if k not in ("names", "params")}
+                    ng["names"], ng["params"] = by_mult[m]
+                    ng["lr"] = g.get("lr", cfg.lr) * m
+                    ng["mup_lr_mult"] = m
+                    ng["mup_src"] = src
+                    split.append(ng)
+            cfg.params = split
 
         logger = get_root_logger()
         for i in range(len(cfg.params)):

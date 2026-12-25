@@ -34,3 +34,15 @@ plots/
 lartpc/larformer_analysis/flashmodel_calib/results/*/records/
 lartpc/larformer_analysis/flashmodel_calib/results/*/viz/
 lartpc/data_prep/squashfs/globus_endpoints.env
+# Source files must never be silently ignored (the blanket *log* rule above
+# once swallowed pointcept/engines/hooks/batch_composition_logger.py, breaking
+# fresh clones with a ModuleNotFoundError).
+!pointcept/**/*.py
+!configs/**/*.py
+!lartpc/**/*.py
+!lartpc_tests/**/*.py
+!tools/**/*.py
+
+# Quarantine for files pulled back from Isambard (see isambard/pull_repair_files.sh)
+data_repair/
+

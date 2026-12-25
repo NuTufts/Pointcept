@@ -2,7 +2,12 @@ import torch
 import torch.nn as nn
 import torch_scatter
 import torch_cluster
-from peft import LoraConfig, get_peft_model
+# peft is optional: present in the cu124 image (pointcept_cuml.sif), missing in the cu128 image.
+try:
+    from peft import LoraConfig, get_peft_model
+except ImportError:
+    LoraConfig = None
+    get_peft_model = None
 from collections import OrderedDict
 
 from pointcept.models.losses import build_criteria
@@ -372,6 +377,20 @@ class SonataSegmentor(nn.Module):
 
         if self.freeze_backbone:
             for p in self.backbone.parameters():
+                p.requires_grad = False
+        elif hasattr(self.backbone, "teacher"):
+            # End-to-end training (supervised ceiling, full fine-tune):
+            # Sonata's __init__ sets requires_grad=False on the WHOLE teacher
+            # branch (EMA teacher), but forward(return_point=True) runs
+            # through teacher.backbone — without re-enabling it, "end-to-end"
+            # training would silently update only the seg head. Enable the
+            # teacher backbone and idle the student/heads (they take no part
+            # in the segmentation forward). PT-v3m2's mask_token remains an
+            # unused trainable param, so DDP still needs
+            # find_unused_parameters=True.
+            for p in self.backbone.teacher["backbone"].parameters():
+                p.requires_grad = True
+            for p in self.backbone.student.parameters():
                 p.requires_grad = False
 
         # Initialize bias with log-prior for imbalanced classification

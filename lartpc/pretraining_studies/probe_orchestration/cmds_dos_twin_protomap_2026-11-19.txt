@@ -1,0 +1,7 @@
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0000500_img24000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0001000_img48000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0002000_img96000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0004000_img192000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0008000_img384000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0016000_img768000.pth
+lartpc/pretraining_studies/probe_orchestration/pretext_loss_by_class.py --run-dir sonata/p5e/P5E.Sc12.lr32dos-mc_lm_416k_c12_lr32_dos-s0 --weight snapshot/snapshot_iter0025980_img1247040.pth

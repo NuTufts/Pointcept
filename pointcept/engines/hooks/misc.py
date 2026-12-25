@@ -373,6 +373,43 @@ def _save_resumable_checkpoint(trainer, iter_in_epoch, save_rng_state=True,
         )
 
 
+def _save_weight_snapshot(trainer, iter_in_epoch, log_prefix="[IterCheckpointSaver]"):
+    """Write a retained, weights-only snapshot for offline probing.
+
+    Unlike :func:`_save_resumable_checkpoint` these are meant to be kept (one
+    per scheduled point) and shipped to another cluster for linear-probe
+    evaluation, so they carry no optimizer/scheduler/scaler/RNG state. The
+    ``state_dict`` key is kept so SonataCheckpointLoader /
+    SonataFinetuneCheckpointLoader consume them unchanged (with
+    ``cfg.resume=False``).
+
+    The filename encodes global images seen (``global_step * cfg.batch_size``,
+    where cfg.batch_size is the global batch across ranks) so probe curves can
+    be plotted against images seen without consulting the run config.
+    """
+    global_step = trainer.epoch * len(trainer.train_loader) + iter_in_epoch
+    images_seen = global_step * trainer.cfg.batch_size
+    ckpt = {
+        "epoch": trainer.epoch,
+        "iter_in_epoch": iter_in_epoch,
+        "global_step": global_step,
+        "images_seen": images_seen,
+        "batch_size": trainer.cfg.batch_size,
+        "state_dict": trainer.model.state_dict(),
+    }
+    snapshot_dir = os.path.join(trainer.cfg.save_path, "snapshot")
+    os.makedirs(snapshot_dir, exist_ok=True)
+    filename = os.path.join(
+        snapshot_dir, f"snapshot_iter{global_step:07d}_img{images_seen}.pth"
+    )
+    trainer.logger.info(
+        f"{log_prefix} Saving weights-only snapshot: global_step={global_step} "
+        f"images_seen={images_seen} -> {filename}"
+    )
+    torch.save(ckpt, filename + ".tmp")
+    os.replace(filename + ".tmp", filename)
+
+
 @HOOKS.register_module()
 class IterCheckpointSaver(HookBase):
     """
@@ -389,18 +426,39 @@ class IterCheckpointSaver(HookBase):
     The ``epoch`` field is the **current** (in-progress) epoch, NOT ``epoch+1``,
     because the epoch hasn't finished yet.
 
+    Independently of the resumable save, the hook can retain **weights-only
+    snapshots** at scheduled global steps for offline linear-probe curves
+    (metric vs images seen); see :func:`_save_weight_snapshot`. Snapshots go to
+    ``save_path/snapshot/snapshot_iter{N}_img{M}.pth`` so the directory can be
+    rsync'd to another cluster as points accumulate.
+
     Args:
         save_iter_freq: save every N dataloader iterations.
-        keep_history: if True, also copy each save to
-            ``model/iter_{global_step}.pth``.
+        keep_history: if True, also copy each resumable save to
+            ``model/iter_{global_step}.pth`` (full training state).
         save_rng_state: if True, snapshot torch / cuda / numpy / python RNG
             (rank-0 state only; restored on every rank at resume).
+        snapshot_at_iters: iterable of global steps (epoch*len(loader)+iter) at
+            which to retain a weights-only snapshot, e.g. a log-spaced list.
+        snapshot_freq: if set, also retain a snapshot every N global steps.
     """
 
-    def __init__(self, save_iter_freq=500, keep_history=False, save_rng_state=True):
+    def __init__(self, save_iter_freq=500, keep_history=False, save_rng_state=True,
+                 snapshot_at_iters=None, snapshot_freq=None):
         self.save_iter_freq = save_iter_freq
         self.keep_history = keep_history
         self.save_rng_state = save_rng_state
+        self.snapshot_at_iters = (
+            set(int(i) for i in snapshot_at_iters) if snapshot_at_iters else set()
+        )
+        self.snapshot_freq = snapshot_freq
+
+    def _snapshot_due(self, global_step):
+        if global_step in self.snapshot_at_iters:
+            return True
+        if self.snapshot_freq and global_step % self.snapshot_freq == 0:
+            return True
+        return False
 
     def after_step(self):
         if not is_main_process():
@@ -411,6 +469,9 @@ class IterCheckpointSaver(HookBase):
         if getattr(self.trainer, "_gradient_accumulation_counter", 0) != 0:
             return
         iter_in_epoch = self.trainer.comm_info["iter"] + 1
+        global_step = self.trainer.epoch * len(self.trainer.train_loader) + iter_in_epoch
+        if self._snapshot_due(global_step):
+            _save_weight_snapshot(self.trainer, iter_in_epoch)
         if iter_in_epoch % self.save_iter_freq != 0:
             return
         # Skip the very last iter of the epoch — CheckpointSaver.after_epoch
@@ -1152,6 +1213,8 @@ class WeightDecaySchedular(HookBase):
         final_value=0.2,
         extend_scheduler=False,
         original_total_steps=None,
+        cooldown_iters=None,
+        cooldown_start=None,
     ):
         """
         Weight decay scheduler with cosine annealing.
@@ -1170,6 +1233,13 @@ class WeightDecaySchedular(HookBase):
         self.final_value = final_value
         self.extend_scheduler = extend_scheduler
         self.original_total_steps = original_total_steps
+        # 2026-11-10 WSD support: when set, WD stays at base_value until
+        # total_steps - cooldown_iters and follows the cosine to final_value only in the cooldown.
+        self.cooldown_iters = cooldown_iters
+        # 2026-11-15 WSD cooldown branches: absolute step at which the WD cooldown starts (default
+        # None = total_steps - cooldown_iters, byte-identical); the cosine then ends at
+        # cooldown_start + cooldown_iters and WD stays at final_value afterwards.
+        self.cooldown_start = cooldown_start
         self.scheduler = None
 
     def before_train(self):
@@ -1180,6 +1250,9 @@ class WeightDecaySchedular(HookBase):
             self.trainer.start_epoch * len(self.trainer.train_loader)
             + getattr(self.trainer, "start_iter", 0)
         )
+        # Gradient accumulation (2026-11-13): the WD schedule advances once per OPTIMIZER step
+        # (total_steps is in optimizer steps); start_iter counts micro-batches. Default 1 -> identical.
+        curr_step //= int(getattr(self.trainer.cfg, "gradient_accumulation_steps", 1) or 1)
         new_total_steps = self.trainer.cfg.scheduler.total_steps
 
         if self.extend_scheduler and self.original_total_steps:
@@ -1214,10 +1287,21 @@ class WeightDecaySchedular(HookBase):
             )
         else:
             # Standard behavior: cosine from base to final over total steps
+            # (with cooldown_iters: constant base, then cosine over the last cooldown_iters)
+            wsd_kw = {}
+            total_iters = new_total_steps
+            if self.cooldown_iters is not None:
+                if self.cooldown_start is None:
+                    cd_start = new_total_steps - int(self.cooldown_iters)
+                else:
+                    cd_start = int(self.cooldown_start)
+                    total_iters = cd_start + int(self.cooldown_iters)
+                wsd_kw = dict(start_value=self.base_value, warmup_iters=cd_start)
             self.scheduler = CosineScheduler(
                 base_value=self.base_value,
                 final_value=self.final_value,
-                total_iters=new_total_steps,
+                total_iters=total_iters,
+                **wsd_kw,
             )
             self.scheduler.iter = curr_step
             current_wd = self.scheduler.get(curr_step)
@@ -1226,6 +1310,10 @@ class WeightDecaySchedular(HookBase):
             )
 
     def before_step(self):
+        # Advance only on the first micro-batch of an accumulation window (counter == 0); with
+        # gradient_accumulation_steps=1 the counter is always 0 -> unchanged behaviour.
+        if getattr(self.trainer, "_gradient_accumulation_counter", 0) != 0:
+            return
         wd = self.scheduler.step()
         for param_group in self.trainer.optimizer.param_groups:
             param_group["weight_decay"] = wd
@@ -1426,3 +1514,48 @@ class LossWeightScheduler(HookBase):
     def after_epoch(self):
         """Increment epoch counter."""
         self.current_epoch += 1
+
+
+@HOOKS.register_module()
+class StopAtIter(HookBase):
+    """Stop training cleanly at a GLOBAL step (epoch * len(loader) + iter_in_epoch), saving a
+    resumable ``model/model_last.pth`` first (same routine as SignalCheckpointHook) and then
+    requesting the trainer stop, so ``after_epoch`` does not run. Added 2026-11-15 for WSD
+    cooldown BRANCHES: a branch resumed from a stable-phase checkpoint at step B cools down over
+    0.2 B steps and must end mid-epoch at B + 0.2 B. Place it AFTER IterCheckpointSaver in the
+    hook list so a weights-only snapshot scheduled at the same step is written before the stop.
+
+    Args:
+        stop_iter: global step at which to stop (the step whose after_step triggers the stop).
+        save_rng_state: snapshot RNG state in the saved checkpoint.
+    """
+
+    def __init__(self, stop_iter, save_rng_state=True):
+        self.stop_iter = int(stop_iter)
+        self.save_rng_state = save_rng_state
+
+    def before_train(self):
+        self.trainer.logger.info(f"[StopAtIter] training will stop at global step {self.stop_iter}")
+
+    def after_step(self):
+        iter_in_epoch = self.trainer.comm_info["iter"] + 1
+        global_step = self.trainer.epoch * len(self.trainer.train_loader) + iter_in_epoch
+        if global_step < self.stop_iter:
+            return
+        # Never stop mid-accumulation (gradient_accumulation_steps > 1); retry on the next step.
+        if getattr(self.trainer, "_gradient_accumulation_counter", 0) != 0:
+            return
+        if is_main_process():
+            self.trainer.logger.info(
+                f"[StopAtIter] global step {global_step} >= {self.stop_iter}: saving and stopping "
+                f"at epoch={self.trainer.epoch} iter={iter_in_epoch}"
+            )
+            _save_resumable_checkpoint(
+                self.trainer,
+                iter_in_epoch,
+                save_rng_state=self.save_rng_state,
+                keep_history=False,
+                log_prefix="[StopAtIter]",
+            )
+        comm.synchronize()
+        self.trainer._stop_requested = True

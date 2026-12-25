@@ -1,0 +1,17 @@
+paired per-particle differences of the ridge rho for 'logdend' (a - b): Fisher-z mean difference +- SE (n particles), all sizes
+XL - S at 0.83M                      proton +0.177+-0.010  pion +0.085+-0.017  muon:nu +0.188+-0.020  muon:cosmic +0.341+-0.003
+XL - L at 0.83M                      proton +0.064+-0.008  pion +0.032+-0.015  muon:nu +0.044+-0.015  muon:cosmic +0.147+-0.003
+L - M at 0.83M                       proton +0.071+-0.008  pion +0.033+-0.015  muon:nu +0.093+-0.015  muon:cosmic +0.158+-0.002
+M - S at 0.83M                       proton +0.042+-0.009  pion +0.020+-0.014  muon:nu +0.051+-0.017  muon:cosmic +0.035+-0.002
+XL - S at 3.74M                      proton +0.159+-0.009  pion +0.117+-0.018  muon:nu +0.158+-0.021  muon:cosmic +0.346+-0.003
+XL - L at 3.74M                      proton +0.026+-0.008  pion +0.038+-0.016  muon:nu +0.084+-0.018  muon:cosmic +0.227+-0.003
+L - M at 3.74M                       proton +0.074+-0.009  pion +0.026+-0.018  muon:nu +0.067+-0.016  muon:cosmic +0.083+-0.003
+M - S at 3.74M                       proton +0.058+-0.009  pion +0.053+-0.016  muon:nu +0.007+-0.017  muon:cosmic +0.037+-0.002
+XL - S at 7.48M                      proton +0.207+-0.010  pion +0.077+-0.019  muon:nu +0.236+-0.022  muon:cosmic +0.366+-0.003
+XL - L at 7.48M                      proton +0.071+-0.008  pion +0.022+-0.015  muon:nu +0.132+-0.020  muon:cosmic +0.261+-0.003
+XL - S at 11.22M                     proton +0.212+-0.011  pion +0.113+-0.019  muon:nu +0.302+-0.023  muon:cosmic +0.401+-0.003
+XL 11.22M - XL 0.83M                 proton +0.215+-0.011  pion +0.125+-0.020  muon:nu +0.265+-0.022  muon:cosmic +0.167+-0.003
+L 7.48M - L 0.83M                    proton +0.195+-0.011  pion +0.113+-0.020  muon:nu +0.107+-0.023  muon:cosmic +0.021+-0.003
+M 3.74M - M 0.83M                    proton +0.169+-0.010  pion +0.109+-0.018  muon:nu +0.112+-0.022  muon:cosmic +0.110+-0.003
+S 14.96M - S 0.83M                   proton +0.200+-0.012  pion +0.136+-0.021  muon:nu +0.138+-0.023  muon:cosmic +0.102+-0.003
+XL Gram 12.47M - XL parent 11.22M    proton -0.019+-0.007  pion -0.008+-0.011  muon:nu -0.051+-0.016  muon:cosmic +0.062+-0.002
