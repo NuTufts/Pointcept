@@ -34,6 +34,18 @@ from .ndlar_points import NDLArPointsDataset
 DEFAULT_COORD_SCALE = 129.0 * 3 ** 0.5 / 2.0 / 5.0  # 22.34 cm, as in the 2x2 Sonata recipe
 
 
+def connected_to(xyz, core, link_cm):
+    """(N,) bool: points of ``xyz`` linked to a ``core`` point by steps <= link_cm between points."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    n = len(xyz)
+    e = cKDTree(xyz).query_pairs(link_cm, output_type="ndarray")
+    lab = connected_components(coo_matrix((np.ones(len(e), np.int8), (e[:, 0], e[:, 1])), shape=(n, n)),
+                               directed=False)[1]
+    return np.isin(lab, np.unique(lab[core]))
+
+
 @DATASETS.register_module()
 class NDLArLArFormerDataset(NDLArPointsDataset):
     """
@@ -53,6 +65,12 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
             ``part.vis_start``) or "vis_start" (the deposit itself). For tracks the two agree within a hit spacing;
             for showers the first deposit leaves no hit within 10 cm in about half of the cases (sub-threshold
             first deposits), so the raw point is not a visible start.
+        clean_track_instances: (Stage 3) take merged low-energy daughters out of the track-class instances (mu, pi, p,
+            other). The hits of the particle's own Geant4 trajectory are always kept, also across module gaps; other
+            hits are kept only if a chain of the instance's hits with steps <= ``clean_link_cm`` connects them to it.
+            An instance without any hit of its own trajectory (mostly neutrons relabelled as protons, whose hits are
+            scattered recoils below the visibility threshold) is dropped. Removed hits stay in the input and belong
+            to no instance, like other sub-threshold deposits. e / gamma instances are not changed.
         slice_class_map: hit ``origin`` (1 in-LAr nu, 2 external) -> class slot.
         slice_origin_kind: "vertex" (interaction vertex, may lie outside the detector) or "centroid".
         min_slice_hits: interactions with fewer hits (after dedup) are not instances; their hits get slice_id -1.
@@ -69,7 +87,10 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                  sample_unit="spill", min_nu_slice_hits=20, min_particle_hits=3,
                  particle_origin_kind="nearest_hit", nu_paste_prob=0.0, nu_paste_max_overlap=0.02,
                  emit_keypoints=False, keypoint_sigma_cm=3.0, keypoint_score_threshold=0.01,
-                 keypoint_snap=True, keypoint_min_hits=3, **kwargs):
+                 keypoint_snap=True, keypoint_min_hits=3,
+                 clean_track_instances=False, clean_link_cm=3.0, **kwargs):
+        self.clean_track_instances = bool(clean_track_instances)
+        self.clean_link_cm = float(clean_link_cm)
         # Stage 4: per-hit keypoint proximity scores from the file's `kp` table (6 types: nu_vertex, track_start,
         # track_end, shower, michel, delta). keypoint_snap moves every particle-owned keypoint onto the nearest kept
         # hit of its owner (the "visible" point); the nu vertex keeps its true position. Owners with fewer than
@@ -261,6 +282,15 @@ class NDLArLArFormerDataset(NDLArPointsDataset):
                     continue
                 ti = np.nonzero(part_idx == k)[0].astype(np.int64)
                 cls = int(part["cls"][k])
+                if self.clean_track_instances and cls >= 2:
+                    own = traj_idx[ti] == int(part["root_traj"][k])
+                    if not own.any():
+                        continue
+                    if not own.all():
+                        ti = ti[own | connected_to(pos[ti], own, self.clean_link_cm)]
+                    c = len(ti)
+                    if c < self.min_particle_hits:
+                        continue
                 true_start_cm = np.asarray(part["vis_start"][k], np.float32)
                 start_cm = true_start_cm
                 if self.particle_origin_kind == "nearest_hit" or not np.isfinite(true_start_cm).all():
